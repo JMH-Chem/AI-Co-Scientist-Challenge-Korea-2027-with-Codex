@@ -71,6 +71,15 @@ def report():
                 raw = read("runs/pursuit/predictions.json")
                 assert all(sub[s] == raw[s] for s in groups["fallback"])
                 print("Dara changed", sum(set(raw[s]) != set(sub[s]) for s in sub))
+                before = read("pursuit-results.json")["samples"]
+                after = result["samples"]
+                lost = Counter(
+                    (len(raw[s]), len(sub[s])) for s in sub if before[s] and not after[s]
+                )
+                gained = Counter(
+                    (len(raw[s]), len(sub[s])) for s in sub if not before[s] and after[s]
+                )
+                print("Dara lost by predicted counts", dict(lost), "gained", dict(gained))
             for group, keys in groups.items():
                 if not keys:
                     continue
