@@ -80,3 +80,9 @@ DB만으로 구조를 읽을 수 있다. 고속 검색을 다시 하려면 spars
 ### 결과 파일 재채점
 
 [재채점 명령](reproduce.md#기존-제출물만-다시-채점하기)과 같은 경로를 사용한다. 대회 폴더가 이전 실험 경로로 연결되어 있을 때도 확장 실험의 예측을 읽도록 현재 작업 폴더에서 절대 경로로 `runs/<방법>`을 지정한다. 예측과 참조 CIF의 파일명을 연결하는 표가 없어도 재채점할 수 있다.
+
+## 그림과 검색용 파일
+
+`progressive.csv`, `coverage.json`, `pursuit-results.json`을 만든 뒤 Noto Sans CJK 글꼴이 있는 Linux 환경에서 `work/bin/python -m pxrd.expand.figure`로 비교 그림을 다시 그릴 수 있다. 글꼴 경로는 `--font-dir`로 지정한다.
+
+이미 구축한 DB와 인덱스를 이용하려면 새 작업 폴더에 `expanded.db`, `spans.bin`, `sparse.bin`, `chemistry.json`, `source_stats.json`을 함께 둔다. DB와 인덱스는 같은 실행에서 생성된 것을 사용한다. 해시를 확인한 뒤 `expand.sh`를 실행하면 원본 DB 다운로드와 병합을 건너뛴다. 평가 결과만 보려면 압축 DB나 검색 인덱스를 준비할 필요가 없다.
