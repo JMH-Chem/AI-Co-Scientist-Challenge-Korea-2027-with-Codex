@@ -22,3 +22,9 @@ XDecomposer/
 PhaseDifformer/
 dara/
 *checkpoints/
+.ruff_cache/
+.coverage
+coverage.json
+partial.json
+comparison.csv
+counts.csv
