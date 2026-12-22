@@ -39,7 +39,7 @@ def candidates(formula):
     ]
 
 
-def evaluate(paths):
+def find_matches(paths, priority=None):
     refs = [Structure.from_file(ROOT / name) for name in paths]
     if not all(r.is_ordered for r in refs):
         raise ValueError("expected ordered references")
@@ -55,7 +55,11 @@ def evaluate(paths):
         # No threshold is applied. Different formulas have disjoint candidate sets.
         volume = ref.volume / len(ref)
         matches = []
-        for candidate, _ in sorted(options, key=lambda kv: abs(kv[1] - volume)):
+
+        def rank(kv, volume=volume):
+            return (0 if priority is None else priority[kv[0]], abs(kv[1] - volume))
+
+        for candidate, _ in sorted(options, key=rank):
             checks += 1
             try:
                 ok = matcher.fit(ref, parse(candidate))
@@ -68,7 +72,12 @@ def evaluate(paths):
                 if len(matches) == multiplicity[key]:
                     break
         groups.append(matches)
-    return len(refs), Counter(
+    return groups, chem, checks
+
+
+def evaluate(paths):
+    groups, chem, checks = find_matches(paths)
+    return len(paths), Counter(
         total=1,
         composition=int(all(chem)),
         structure=int(distinct_match(groups)),

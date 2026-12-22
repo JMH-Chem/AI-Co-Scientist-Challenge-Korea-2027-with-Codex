@@ -9,7 +9,7 @@ export JOBS=${JOBS:-6}
 ulimit -s 65536
 infer() { work/bin/python -m "pxrd.$1" "${@:2}"; }
 score() {
-    (cd pxrd-challenge && ../venv/bin/python -m score_submission "../runs/$1") > "$1-results.json"
+    venv/bin/python pxrd-challenge/score_submission.py "$PWD/runs/$1" > "$1-results.json"
 }
 (cd pxrd-challenge && sha256sum -c --quiet SHA256SUMS-val)
 infer library

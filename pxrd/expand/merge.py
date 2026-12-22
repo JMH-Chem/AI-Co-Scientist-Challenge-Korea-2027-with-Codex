@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.expand.supplement import SHARDS
+from pxrd.expand import SHARDS
 
 ORDER = [
     "mp500",

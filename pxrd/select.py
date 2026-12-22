@@ -1,4 +1,4 @@
-"""Translate patterns into discrete MP500 hypotheses. No access to target data."""
+"""Translate patterns into discrete catalogue hypotheses. No access to target data."""
 
 import json
 from pathlib import Path

@@ -40,3 +40,9 @@ staging/
 *.bz2
 chemistry.json
 source_stats.json
+databases.csv
+delta.csv
+union.sha256
+progressive.csv
+errors.csv
+*.so.new

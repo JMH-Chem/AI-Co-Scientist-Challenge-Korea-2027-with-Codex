@@ -13,10 +13,17 @@ import orjson
 import pyarrow.parquet as pq
 import requests
 
+from pxrd.expand import SHARDS
 from pxrd.expand.import_db import RAW, collect, pymatgen_record
 
 URL = "https://alexandria.icams.rub.de/data/pbe/2025.07.02/"
-SHARDS = [f"pbe{i:02d}" for i in range(58)]
+EXPECTED = {
+    filename: digest
+    for digest, filename in (
+        line.split()
+        for line in Path(__file__).with_name("alexandria.sha256").read_text().splitlines()
+    )
+}
 
 
 def inventory():
@@ -51,9 +58,10 @@ def official(i, counts):
     bits = membership()
     name = f"alexandria_{i:05d}.json.bz2"
     data = download(name)
-    Path(f"staging/pbe{i:02d}.sha256").write_text(
-        hashlib.sha256(data).hexdigest() + "  " + name + "\n"
-    )
+    digest = hashlib.sha256(data).hexdigest()
+    if digest != EXPECTED[name]:
+        raise ValueError(f"Checksum mismatch for {name}")
+    Path(f"staging/pbe{i:02d}.sha256").write_text(digest + "  " + name + "\n")
     header = b'{"@module": "pymatgen.entries.computed_entries", "@class": "ComputedStructureEntry"'
     start = b'{"entries": [' + header
     sep = b", " + header
