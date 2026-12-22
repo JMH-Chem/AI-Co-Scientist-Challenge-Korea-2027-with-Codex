@@ -28,3 +28,15 @@ coverage.json
 partial.json
 comparison.csv
 counts.csv
+# External union and transient indices
+raw/
+staging/
+*.so
+*.bin
+*.partial
+*.data
+*.parquet
+*.hdf5
+*.bz2
+chemistry.json
+source_stats.json

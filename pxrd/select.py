@@ -8,10 +8,14 @@ from pymatgen.io.cif import CifWriter
 from scipy.optimize import nnls
 
 from pxrd.common import GRID, read_inputs
-from pxrd.library import connect, eligible, get_structure, masks
+from pxrd.library import connect, eligible, expanded, get_structure, masks
 
 
 def load_candidates(elements):
+    if expanded():
+        from pxrd.expand.sparse import load
+
+        return load(elements)
     bits = masks(elements)
     with np.load("index.npz") as index:
         keys = index["keys"]
@@ -30,6 +34,18 @@ def normalized(x):
     return x / max(np.linalg.norm(x), 1.0e-8)
 
 
+def coverage_counts(sets, missing):
+    if hasattr(sets, "coverage"):
+        return sets.coverage(missing)
+    return np.array([len(s & missing) for s in sets])
+
+
+def exact_sets(sets, elements):
+    if hasattr(sets, "equal"):
+        return sets.equal(elements)
+    return np.array([s == elements for s in sets])
+
+
 def pursuit(y, refs, sets, elements, second=False):
     """Nonnegative orthogonal matching pursuit with a soft element coverage prior."""
     y = normalized(y)
@@ -38,10 +54,10 @@ def pursuit(y, refs, sets, elements, second=False):
     residual = y
     for _ in range(min(len(sets), 4)):
         similarity = refs @ residual
-        coverage = np.array([len(s & missing) for s in sets])
+        coverage = coverage_counts(sets, missing)
         utility = similarity + 0.065 * coverage
         if not picked:
-            utility += 0.18 * np.array([s == elements for s in sets])
+            utility += 0.18 * exact_sets(sets, elements)
         utility[picked] = -np.inf
         j = int(utility.argmax())
         if not picked and second and len(sets) > 1:
@@ -63,9 +79,9 @@ def select_parts(parts, refs, sets, elements):
     picked = []
     for y in sorted(parts, key=np.linalg.norm, reverse=True):
         sim = refs @ normalized(y)
-        sim += 0.065 * np.array([len(s & missing) for s in sets])
+        sim += 0.065 * coverage_counts(sets, missing)
         if len(parts) == 1:
-            sim += 0.18 * np.array([s == elements for s in sets])
+            sim += 0.18 * exact_sets(sets, elements)
         sim[picked] = -np.inf
         j = int(sim.argmax())
         missing = missing - sets[j]
@@ -81,11 +97,12 @@ def write_submission(name, predictions):
     db = connect()
     manifest = {}
     written = set()
+    prefix = "union" if expanded() else "mp500"
     for sid, row in predictions.items():
         assert 1 <= len(row) <= 4 and len(set(row)) == len(row)
         manifest[sid] = []
         for key in row:
-            path = f"cifs/mp500_{key}.cif"
+            path = f"cifs/{prefix}_{key}.cif"
             if key not in written:
                 CifWriter(get_structure(db, key)).write_file(folder / path)
                 written.add(key)
@@ -96,7 +113,11 @@ def write_submission(name, predictions):
 def run(method):
     ids, elements, y = read_inputs()
     keys, syms, pool, library = load_candidates(elements)
-    print("candidate counts", np.percentile(list(map(len, pool)), [0, 50, 90, 100]), flush=True)
+    print(
+        "candidate counts",
+        np.percentile(pool.counts() if syms is None else list(map(len, pool)), [0, 50, 90, 100]),
+        flush=True,
+    )
     if method != "pursuit":
         pred = np.load("xdec.npz" if method.startswith("xdec") else f"{method}.npz")
         assert ids == pred["ids"].tolist()
@@ -104,11 +125,11 @@ def run(method):
         assert np.isfinite(parts).all() and np.isfinite(prob).all()
     predictions, proposals = {}, {}
     for i, (sid, idx) in enumerate(zip(ids, pool)):
-        if not idx:
+        if not len(idx):
             print("abstain (no eligible structure)", sid, flush=True)
             continue
         refs = library[idx]
-        sets = [syms[j] for j in idx]
+        sets = pool.sets(i, idx, library) if syms is None else [syms[j] for j in idx]
 
         def lookup(selected, idx=idx):
             return [int(keys[idx[j]]) for j in selected]

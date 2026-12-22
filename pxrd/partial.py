@@ -39,7 +39,7 @@ def evaluate(methods):
 
     @lru_cache(maxsize=None)
     def pred_formula(path):
-        key = int(Path(path).stem.removeprefix("mp500_"))
+        key = int(Path(path).stem.rsplit("_", 1)[1])
         (numbers,) = db.execute("select numbers from systems where id=?", (key,)).fetchone()
         return formula(np.frombuffer(numbers, "<i4"))
 
