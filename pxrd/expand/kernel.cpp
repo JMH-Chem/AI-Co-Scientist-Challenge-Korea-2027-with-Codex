@@ -203,9 +203,45 @@ static py::array_t<float> dots(py::array_t<uint8_t, py::array::c_style> buffer,
     }
     return dst;
 }
+// Compute all beam projections in one sequential pass over the sparse bank.
+// Put beam index on the contiguous axis to vectorize the inner accumulation.
+static py::array_t<float> project(py::array_t<uint8_t, py::array::c_style> buffer,
+                                  py::array_t<int64_t, py::array::c_style> spans,
+                                  py::array_t<float, py::array::c_style> probes) {
+    if (spans.ndim() != 2 || spans.shape(1) != 2 || probes.ndim() != 2 || probes.shape(0) != N ||
+        probes.shape(1) < 1 || probes.shape(1) > 16)
+        throw invalid_argument("invalid projection shape");
+    const int width = probes.shape(1);
+    py::array_t<float> dst({spans.shape(0), probes.shape(1)});
+    const float *src = probes.data();
+    for (ssize_t i = 0; i < spans.shape(0); ++i) {
+        auto p = spans.data() + 2 * i;
+        if (p[0] < 0 || p[1] < 0 || p[0] > buffer.size() || p[1] > (buffer.size() - p[0]) / 6)
+            throw invalid_argument("invalid sparse offset");
+        auto row = reinterpret_cast<const Stick *>(buffer.data() + p[0]);
+        alignas(64) float scores[16] = {};
+        for (int64_t k = 0; k < p[1]; ++k) {
+            if (row[k].bin >= N)
+                throw invalid_argument("invalid angle");
+            const float *q = src + row[k].bin * width;
+            float v = row[k].value;
+            if (width == 16) {
+                for (int j = 0; j < 16; ++j)
+                    scores[j] += v * q[j];
+            } else {
+                for (int j = 0; j < width; ++j)
+                    scores[j] += v * q[j];
+            }
+        }
+        copy_n(scores, width, dst.mutable_data() + width * i);
+    }
+    return dst;
+}
+
 PYBIND11_MODULE(pxrd_cpu, m) {
     m.def("init", init);
     m.def("canonical", canonical);
     m.def("pattern", pattern);
     m.def("dots", dots);
+    m.def("project", project);
 }

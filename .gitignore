@@ -46,3 +46,10 @@ union.sha256
 progressive.csv
 errors.csv
 *.so.new
+# Beam and physics experiment
+count_probs.json
+stage_scores.csv
+stage_counts.csv
+stage_changes.csv
+stage_partial.json
+stage_fits.json
