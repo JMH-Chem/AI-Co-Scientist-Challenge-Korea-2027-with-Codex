@@ -123,7 +123,7 @@ def predict(state, refs):
     return np.asarray(state.coef, dtype="f") @ np.stack([refs[i] for i in state.rows])
 
 
-def diversify(states, refs, query):
+def diversify(states, refs):
     # Very similar database structures can exhaust a beam. Use the fitted
     # signal to avoid spending all outgoing branches on the same residual.
     chosen = []
@@ -167,14 +167,14 @@ def search(y, elements, candidates, sets, bank, direct):
             break
         ranked = sorted(states, key=order)
         finalists = ranked[:FINALISTS]
-        # Preserve a few compositions with less overlap for automatic counting.
+        # Preserve a few compositions with less overlap as alternatives for physical rescoring.
         for item in sorted(states, key=selection)[:8]:
             if item not in finalists:
                 finalists.append(item)
         outputs.append(finalists)
         if depth < MAX_COUNT:
             states.sort(key=lambda s: (s.loss + 0.026 * s.missing, s.rows))
-            beam = diversify(states, refs, query)
+            beam = diversify(states, refs)
             parents = [s.rows for s, _ in beam]
             residuals = np.array([query - z for _, z in beam], dtype="f")
     return outputs

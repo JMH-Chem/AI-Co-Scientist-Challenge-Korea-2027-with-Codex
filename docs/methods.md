@@ -1,6 +1,6 @@
 # 소재 분과 검증 실험의 재현 범위
 
-[대회 안내](https://aifactory.space/ko/competitions/9332) · [MP500 결과 표](mp500-results.md) · [확장 DB 비교](../README.md)
+[대회 안내](https://aifactory.space/ko/competitions/9332) · [MP500 결과 표](mp500-results.md) · [확장 DB 비교](expanded-results.md) · [Beam Search 실험](../README.md)
 
 ## 입력과 평가의 경계
 

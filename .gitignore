@@ -53,3 +53,5 @@ stage_counts.csv
 stage_changes.csv
 stage_partial.json
 stage_fits.json
+stage_errors.csv
+beam_coverage.json

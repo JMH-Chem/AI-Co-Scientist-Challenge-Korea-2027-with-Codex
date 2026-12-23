@@ -1,6 +1,6 @@
 # 확장 DB 구축 및 재실험 조건
 
-[실험 결과](../README.md) · [이전 실험의 모델 설정](methods.md) · [MP500 실험 재현](reproduce.md)
+[DB 확장 실험 결과](expanded-results.md) · [Beam Search 실험](../README.md) · [이전 실험의 모델 설정](methods.md) · [MP500 실험 재현](reproduce.md)
 
 ## 확보 범위
 
