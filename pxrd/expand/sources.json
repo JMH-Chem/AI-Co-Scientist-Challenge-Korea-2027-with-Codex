@@ -1,0 +1,170 @@
+{
+  "aflow.zip": {
+    "sha256": "51d510f392a40827a9c7ee81abaf71f58c17b8c97cea2b0a858442cd9ace9e3b",
+    "url": "https://ndownloader.figshare.com/files/25453265"
+  },
+  "all.hdf5": {
+    "sha256": "cf546370ee207ea9ddc7ce975816b6695b8cbb0d8aa328124d39059249c85c16",
+    "url": "https://huggingface.co/datasets/materials-toolkits/oqmd/resolve/efb6707775c18da434e87405fcee67933a3c4551/all.hdf5"
+  },
+  "all_index.parquet": {
+    "sha256": "8010035aa30de758c64e16e5e855ba1571254bca4ec29cd0cae5b1732aad2a11",
+    "url": "https://huggingface.co/datasets/materials-toolkits/oqmd/resolve/efb6707775c18da434e87405fcee67933a3c4551/all_index.parquet"
+  },
+  "jarvis.zip": {
+    "sha256": "d4c64660e9e1fa45c82bd8868a96ec10162195eed69636445972c05550d8d0d6",
+    "url": "https://ndownloader.figshare.com/files/38521619"
+  },
+  "mp23.data": {
+    "sha256": "553d6272f049a8f4ec26e503b89751e2616dd3af53d086545f6ea00f317a361f",
+    "url": "https://ndownloader.figshare.com/files/40344436"
+  },
+  "train-00000-of-00006.parquet": {
+    "sha256": "03fc616256907458b5379d4337ac78a79816d085b749785cbe65d95fd9eca517",
+    "url": "https://huggingface.co/datasets/atom-int-team/materials-project/resolve/80edb72db402020eec6dd3191ce088b0e2e890ec/data/train-00000-of-00006.parquet"
+  },
+  "train-00000-of-00030.parquet": {
+    "sha256": "16e046bae07174a6c054009cf676de5ea7a00c77da488fad0ac4fb0b67415a56",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00000-of-00030.parquet"
+  },
+  "train-00001-of-00006.parquet": {
+    "sha256": "e0c5d0614a0a09ebd0426ebdce9e612f01de105fd88bee1a20430e6f529bb4a4",
+    "url": "https://huggingface.co/datasets/atom-int-team/materials-project/resolve/80edb72db402020eec6dd3191ce088b0e2e890ec/data/train-00001-of-00006.parquet"
+  },
+  "train-00001-of-00030.parquet": {
+    "sha256": "cc26ae6c37ffaaa8066c89688adec2eb6f5341a6413b036fb7193ed33ddd6526",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00001-of-00030.parquet"
+  },
+  "train-00002-of-00006.parquet": {
+    "sha256": "7056dbaff2ba3395c9671040f3f1619dc888538f2f81ce59273506ebe146009f",
+    "url": "https://huggingface.co/datasets/atom-int-team/materials-project/resolve/80edb72db402020eec6dd3191ce088b0e2e890ec/data/train-00002-of-00006.parquet"
+  },
+  "train-00002-of-00030.parquet": {
+    "sha256": "9636104dfb6d6782065872e7db91f7f65f3df5b57a5d3a666f092d84819d1a31",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00002-of-00030.parquet"
+  },
+  "train-00003-of-00006.parquet": {
+    "sha256": "ea702a57bcc5898c08fa8c57233db83defc35733972f258e1f354eee22976434",
+    "url": "https://huggingface.co/datasets/atom-int-team/materials-project/resolve/80edb72db402020eec6dd3191ce088b0e2e890ec/data/train-00003-of-00006.parquet"
+  },
+  "train-00003-of-00030.parquet": {
+    "sha256": "7c007cbdee1d9adb2d886d55f3df0c00dff4dc81d7f65e92b173066fc59b2390",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00003-of-00030.parquet"
+  },
+  "train-00004-of-00006.parquet": {
+    "sha256": "ea90dd7b59b14ee584a5b56d30c9f7157e13d14c5e353a363de9f445d1a61995",
+    "url": "https://huggingface.co/datasets/atom-int-team/materials-project/resolve/80edb72db402020eec6dd3191ce088b0e2e890ec/data/train-00004-of-00006.parquet"
+  },
+  "train-00004-of-00030.parquet": {
+    "sha256": "8456d1e96203280104ed2464ee3ca9d63fa1ccf00de5d0539db6c567c19851ec",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00004-of-00030.parquet"
+  },
+  "train-00005-of-00006.parquet": {
+    "sha256": "4953c066bd9f82d3cba47753b74ad26d49584cbf3378a34944f3cfa15020abb1",
+    "url": "https://huggingface.co/datasets/atom-int-team/materials-project/resolve/80edb72db402020eec6dd3191ce088b0e2e890ec/data/train-00005-of-00006.parquet"
+  },
+  "train-00005-of-00030.parquet": {
+    "sha256": "32e3b29fa36065451400049c84e329e8fe3066457f34d2ccce8c49fae2eb8cd8",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00005-of-00030.parquet"
+  },
+  "train-00006-of-00030.parquet": {
+    "sha256": "516039d1009717979c30a2066c92f5e62b1aa30584c54a775c7474da96a26aa2",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00006-of-00030.parquet"
+  },
+  "train-00007-of-00030.parquet": {
+    "sha256": "3ca623651967a76c878606dd7eaea21f3fe8227c90613b88ea4a547282653a51",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00007-of-00030.parquet"
+  },
+  "train-00008-of-00030.parquet": {
+    "sha256": "709ab7000982f434229f66b167c630874763f5aa8fe5359b917681c33d565027",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00008-of-00030.parquet"
+  },
+  "train-00009-of-00030.parquet": {
+    "sha256": "2d29e13c0ac1658f2852b1634258d3c922c9518b65feda998a73392bf068fba0",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00009-of-00030.parquet"
+  },
+  "train-00010-of-00030.parquet": {
+    "sha256": "e53b0281f2417772bff68ca37d039b5b44ff39f0d32266ae95ce8b2623f843b1",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00010-of-00030.parquet"
+  },
+  "train-00011-of-00030.parquet": {
+    "sha256": "29699d30bdcf1e9e66ac08ce6176f646a623f5d3decc1476bed20d8568ce8916",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00011-of-00030.parquet"
+  },
+  "train-00012-of-00030.parquet": {
+    "sha256": "338533981ca0f3dfa25c9e8e0293fcae561a905663af0ac8d30cc8a9e5bcf9e8",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00012-of-00030.parquet"
+  },
+  "train-00013-of-00030.parquet": {
+    "sha256": "ce26b011dd978626fae8cc0ef33c9e5fc9a79d9ee35e5dedd5971d706e3e274e",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00013-of-00030.parquet"
+  },
+  "train-00014-of-00030.parquet": {
+    "sha256": "17aaa715edbe9dbb62c6be0d52f4dc7c7a4bc4b2f558f524a17f3bebcb2f3bb9",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00014-of-00030.parquet"
+  },
+  "train-00015-of-00030.parquet": {
+    "sha256": "a7f0532ebd134d867704b1d5b8913a004fe06cd887440affdce1cd24f651ffe7",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00015-of-00030.parquet"
+  },
+  "train-00016-of-00030.parquet": {
+    "sha256": "f4ae1b645d3eba65d150e0c417cf478b429911c36b41221b691e8b1316e46595",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00016-of-00030.parquet"
+  },
+  "train-00017-of-00030.parquet": {
+    "sha256": "a69ca84799a50c7b1651888d46be7260c4d701a48340076c61e9bef1c74f1b79",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00017-of-00030.parquet"
+  },
+  "train-00018-of-00030.parquet": {
+    "sha256": "68ba67102e1e61f0749bac33355d3a4b8211eb28eb5346c841b2c935c49f5cd6",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00018-of-00030.parquet"
+  },
+  "train-00019-of-00030.parquet": {
+    "sha256": "539f401b824e99a434115e7da7d96d4ab37d30bb31c05c56786eda87cafbaaba",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00019-of-00030.parquet"
+  },
+  "train-00020-of-00030.parquet": {
+    "sha256": "6ae33cc2f9bdadefd67fb58fdbd35dad096dd279bdece8318cbbb61383ef3aa4",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00020-of-00030.parquet"
+  },
+  "train-00021-of-00030.parquet": {
+    "sha256": "265300c1c6524d34b26bd0a54c06ebdeb980c0eee68b67a9a25f8bca22d4d052",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00021-of-00030.parquet"
+  },
+  "train-00022-of-00030.parquet": {
+    "sha256": "c1e257663e672b48dff5a61e20b449d0977729374fe76f6a109e7f7d009b9d88",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00022-of-00030.parquet"
+  },
+  "train-00023-of-00030.parquet": {
+    "sha256": "4234bb942accebffcf083edc7166730fe89309aef9cd1c081e34fa47a6850bc0",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00023-of-00030.parquet"
+  },
+  "train-00024-of-00030.parquet": {
+    "sha256": "8ec30527ec2519578176043bc590bbb110eede23ce33b0b644f02231f4dd19bd",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00024-of-00030.parquet"
+  },
+  "train-00025-of-00030.parquet": {
+    "sha256": "63b2c317b4d7a99ea334ff4db699becf0be8d5f7648c8bd09e1297b1f1740099",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00025-of-00030.parquet"
+  },
+  "train-00026-of-00030.parquet": {
+    "sha256": "0c0b38874beae5331f7db3a9a30d5863b62f9b3d9c2e3d88201a47471b2cd399",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00026-of-00030.parquet"
+  },
+  "train-00027-of-00030.parquet": {
+    "sha256": "6edfc86f81b89c14dc8841653c3315f2a4a09d51274f7c3b3a734671f811ef38",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00027-of-00030.parquet"
+  },
+  "train-00028-of-00030.parquet": {
+    "sha256": "0615c7ec640b6d52ef1d91887a27a3f3c8d3aceeb99297289a82fb3e42f75781",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00028-of-00030.parquet"
+  },
+  "train-00029-of-00030.parquet": {
+    "sha256": "75735396fceb8dd08f4195bd8a5d573138e13e7a804f58bdd8848c5a0b7fc6e9",
+    "url": "https://huggingface.co/datasets/atom-int-team/alexandria/resolve/32c5cbbf0e3144c0cde738fbe19ba0777208c3e1/data/train-00029-of-00030.parquet"
+  },
+  "wbm.data": {
+    "sha256": "478f676e07c877109b638c2588a1dabf71f8872109a0d132fc99ad4d7bf351a6",
+    "url": "https://ndownloader.figshare.com/files/40344463"
+  }
+}

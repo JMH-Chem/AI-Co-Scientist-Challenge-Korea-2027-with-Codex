@@ -3,6 +3,7 @@
 import sqlite3
 from functools import lru_cache
 from multiprocessing import Pool
+from pathlib import Path
 from time import monotonic
 
 import numpy as np
@@ -17,8 +18,13 @@ MAX_G = 2 * np.sin(np.deg2rad(GRID[-1] / 2)) / WAVELENGTH
 MIN_G = 2 * np.sin(np.deg2rad(GRID[0] / 2)) / WAVELENGTH
 
 
+def expanded():
+    return Path("expanded.db").is_file()
+
+
 def connect():
-    return sqlite3.connect("file:MP500.db?mode=ro&immutable=1", uri=True)
+    path = "expanded.db" if expanded() else "MP500.db"
+    return sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
 
 
 def decode(row):

@@ -28,3 +28,30 @@ coverage.json
 partial.json
 comparison.csv
 counts.csv
+# External union and transient indices
+raw/
+staging/
+*.so
+*.bin
+*.partial
+*.data
+*.parquet
+*.hdf5
+*.bz2
+chemistry.json
+source_stats.json
+databases.csv
+delta.csv
+union.sha256
+progressive.csv
+errors.csv
+*.so.new
+# Beam and physics experiment
+count_probs.json
+stage_scores.csv
+stage_counts.csv
+stage_changes.csv
+stage_partial.json
+stage_fits.json
+stage_errors.csv
+beam_coverage.json

@@ -48,9 +48,10 @@ def run():
     load(plain, "phase")
     load(guided, "guided")
     gate = load(Confidence(), "gate")
-    install_bank(guided)
     ids, elements, y = read_inputs()
     _, _, pool, refs = load_candidates(elements)
+    if not hasattr(refs, "dense"):
+        install_bank(guided)
     parts, prob, confidence = [], [], []
 
     def condition(live, a, x, positions):
@@ -66,6 +67,11 @@ def run():
                 available[j] = True
                 top = np.argsort(refs[possible] @ query[j])[-5:][::-1]
                 candidates[j] = np.resize(possible[top], 5)
+        if hasattr(refs, "dense"):
+            # Cache only the five candidates per residual needed by this batch.
+            keys, local = np.unique(candidates.ravel(), return_inverse=True)
+            install_bank(guided, refs.dense(keys))
+            candidates = local.reshape(candidates.shape)
         candidates = torch.from_numpy(candidates)
         scores = gate(guided, a, x, x < 0.01, candidates).sigmoid()
         weight, best = scores.max(dim=1)

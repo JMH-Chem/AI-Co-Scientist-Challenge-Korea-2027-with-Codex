@@ -32,10 +32,9 @@ bash "$repo/scripts/run.sh"
 ```bash
 uv venv --allow-existing --python 3.12.14 venv
 uv pip install --python venv/bin/python -r pxrd-challenge/requirements.txt
-cd pxrd-challenge
-sha256sum -c --quiet SHA256SUMS-val
+(cd pxrd-challenge && sha256sum -c --quiet SHA256SUMS-val)
 for method in pursuit xdec xdec05 phase combined dara; do
-  ../venv/bin/python -m score_submission "../runs/$method" > "../$method-results.json"
+  venv/bin/python pxrd-challenge/score_submission.py "$PWD/runs/$method" > "$method-results.json"
 done
 ```
 

@@ -6,10 +6,11 @@ import torch
 from pxrd.phase import GRID, build, extract, train
 
 
-def install_bank(model):
+def install_bank(model, refs=None):
     # Upstream populates the per-device dictionaries only for CUDA devices.
-    refs = np.load("library.npy", mmap_mode="r")
-    peaks, mask = map(np.stack, zip(*(extract(v / v.max()) for v in refs)))
+    if refs is None:
+        refs = np.load("library.npy", mmap_mode="r")
+    peaks, mask = map(np.stack, zip(*(extract(v / max(v.max(), 1e-8)) for v in refs)))
     intensity = np.take_along_axis(refs, peaks, axis=1)
     intensity /= intensity.max(1, keepdims=True).clip(min=1e-8)
     model.database_angle["mp_cpu"] = torch.tensor(np.deg2rad(GRID[peaks]), dtype=torch.float32)
