@@ -249,3 +249,25 @@ python -m pxrd.expand.integrity hdb --base ndb
   bash "$repo/scripts/balance_predict.sh" extended ../precision/frequency.json 2
 )
 ```
+
+## N 개발용 채점 전 예측 동결
+
+[비교 목록](../pxrd/refit/lineup.py)은 각 방법의 2,000건 전체에 대해 시료 내 CIF 바이트의 해시를 순서와 무관하게 비교했다. 이전에 채점한 결과와 이번에 먼저 등록한 비교 중 가장 가까운 방법을 표시했다. 완전히 같으면 재채점을 생략하고 한 건만 바뀌면 채점 자체를 보류한다. 구조적으로 동치여도 파일 표현이 다르면 차이가 있는 것으로 센다.
+
+전체 목록 SHA-256은 `717f4566183539eae2b15af66d2871b3caa8edced533402175d5f42380a0760e`다. [채점 스크립트](../scripts/score_lineup.sh)는 이 값과 방법별 동결 파일 목록을 확인한다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| P | AFLOW-1 P | 102 | 채점 | `99ff4ea054b172344848e40bb792089a6e3db1bbd81c008a640ef6a0497a522f` |
+| FBCA | AFLOW-1 FBCA | 95 | 채점 | `df5af161785cd7603b43cb88e937da4fabb96f93dfc3ce7c3bc6964dd2d8cef8` |
+| RM | N FBCA | 67 | 채점 | `21e5f7c179321ba6e6075e3f85358cf397c3580a2d6ff571410d5582637a0fa5` |
+| F | N FBCA | 91 | 채점 | `015899cedf4b55d623c08d9617d81db4827cd9b41c9ce42c509fb3723e2d4c95` |
+| FCA | N F | 16 | 채점 | `a3e98bd8590486d9ce8c840e7a35b0ad4bfeadcb96bc4e47011be773134b0516` |
+| FB | N FBCA | 16 | 채점 | `420cf96a974d9b7bdda133f1f69808e5ddf6561a56aa7961ab06f992c0f5eea0` |
+| Q | AFLOW-1 Q | 88 | 채점 | `1c383a4462c1ffcfe5b51eaad3d580985e5d613bd5f00947037ab2f0e72dda52` |
+| RQ | N RM | 53 | 채점 | `22b89963588507903894870631562b0f8ef651740b2cb76ff5cd1c15bd0855e7` |
+| M | N Q | 52 | 채점 | `4e3bb9bb9839efd31e60403734335248a8d61a14b1750420fc9147910a145314` |
+| C | N RM | 4 | 채점 | `4f7d0638476b7ab82d32f92331361a5993971990cdf10623b72f2cf11a0ac8a8` |
+| FC | N F | 4 | 채점 | `429127436cf48a69a3d9efcc7d7e647c45ec2ab946b5fc29fc9a517a763082f8` |
+| FCAT | N FCA | 14 | 채점 | `9ec4e7fc70953573b791183a3d8eb58d86ad63b27ca8e29b8104139c0cd820a3` |
+| FCAV | N FCAT | 0 | 동일 | `44766d2869fbe2348b6af796a5def50946abb18b186b99af56dd5ada8d747eb9` |
