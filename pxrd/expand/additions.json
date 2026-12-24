@@ -50,5 +50,9 @@
   "oqmd21.zip": {
     "sha256": "3b1f3112ab9c4a9388937b60a802411072574605b0bc48e32876404c7539b85d",
     "url": "https://ndownloader.figshare.com/files/26790182"
+  },
+  "jarvis25.zip": {
+    "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
+    "url": "https://ndownloader.figshare.com/files/64391379"
   }
 }

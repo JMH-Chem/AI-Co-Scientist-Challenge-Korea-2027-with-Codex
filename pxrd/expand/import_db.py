@@ -28,8 +28,8 @@ SOURCES = ["mp500", "mp", "mp23", "oqmd", "aflow", "jarvis", "wbm"] + [
 
 def jarvis_rows(stream, name):
     # The JARVIS export contains nonstandard NaN tokens in some unused descriptors.
-    # These two frozen exports use a fixed first key and separators between records.
-    start = b'{"jid":' if name == "jarvis" else b'{"id":'
+    # These frozen exports use a fixed first key and separators between records.
+    start = b'{"jid":' if name in ("jarvis", "jarvis25") else b'{"id":'
     delimiter = b", " + start
     assert stream.read(1) == b"["
     buf = b""
@@ -95,6 +95,11 @@ def current_mp(counts):
 
 
 def stream(name, counts, table=None):
+    if name == "cod_exp":
+        from pxrd.expand.experimental import ordered
+
+        yield from ordered(Path("cod/chosen"), counts)
+        return
     if name == "oqmd21":
         from pxrd.expand.historical import history
 
@@ -132,7 +137,12 @@ def stream(name, counts, table=None):
             for key, start, n, cell in zip(ids, f["ptr"][:], f["num_atoms"][:], lat):
                 yield str(key), z[start : start + n].tolist(), x[start : start + n], cell, False
         return
-    if name in ("jarvis", "aflow", "aflow1"):
+    if name == "jarvis25":
+        from pxrd.expand.download import download
+
+        sources = json.loads(Path(__file__).with_name("additions.json").read_text())
+        download(("jarvis25.zip", sources["jarvis25.zip"]))
+    if name in ("jarvis", "jarvis25", "aflow", "aflow1"):
         with zipfile.ZipFile(RAW / (name + ".zip")) as archive:
             with archive.open(archive.namelist()[0]) as f:
                 for row in jarvis_rows(f, name):

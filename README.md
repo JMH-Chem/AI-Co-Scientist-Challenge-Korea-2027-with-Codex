@@ -2,7 +2,7 @@
 
 **개발용 2,000건에서 공식 채점기로 1,712건(85.60%)을 맞혔다.** 기존 1,397건(69.85%)을 재현한 뒤 목표 1,450건(72.50%)을 262건 넘었다. 대회 개발용 패키지에서 로컬로 채점했다. 본선 성적은 미측정이다.
 
-[공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
+[추가 공개 구조와 후보 생성](docs/extension.md) · [공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
 
 ## 정밀 회절선과 상 수 판정
 
