@@ -108,6 +108,16 @@ def usable(level):
     )
 
 
+def shares(records):
+    """Fraction of fitted peak height with the weakest relative signal."""
+    values = np.array([min(r["height"]) / sum(r["height"]) for r in records])
+    return dict(
+        mixtures=len(values),
+        below_005=int((values < 0.05).sum()),
+        minimum_quantiles=np.quantile(values, QUANTILES).tolist(),
+    )
+
+
 def study(folder, fits, picks, method):
     ids, _, y = run.read(folder)
     logs, proposals = read(fits), read(picks)
@@ -123,12 +133,18 @@ def study(folder, fits, picks, method):
         if usable(level):
             scan = Flexible(profile, run.db)
             unit = factors(scan, tuple(selected), from_record(level))
-            records.append((len(selected), *contrast(level["height"], unit)))
-    return {
-        str(k): report(subset)
-        for k in ("all", 2, 3, 4)
-        if (subset := [(a, b) for n, a, b in records if n == k or k == "all"])
-    }
+            records.append((level, contrast(level["height"], unit)))
+    out = {}
+    for k in ("all", 2, 3, 4):
+        subset = [(r, a) for r, a in records if k == "all" or len(r["rows"]) == k]
+        if subset:
+            group = report([a for _, a in subset])
+            group["fractions"] = shares([r for r, _ in subset])
+            strong = [r for r, _ in subset if min(r["drop"]) >= 300]
+            if strong:
+                group["detected"] = shares(strong)
+            out[str(k)] = group
+    return out
 
 
 if __name__ == "__main__":

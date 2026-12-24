@@ -181,7 +181,7 @@ def faint_training(task):
     return sample(task, training=True)
 
 
-def generate(folder, name, workers):
+def generate(folder, name, workers, *, experiment=None):
     truth = json.loads((folder / f"{name}.json").read_text())
     training = name == "train"
     layout = {2: 1000, 3: 2000, 4: 1000} if training else {k: SIZE // 4 for k in range(1, 5)}
@@ -202,11 +202,15 @@ def generate(folder, name, workers):
             )
         )
     seed = 20491222 if training else SEEDS[name]
+    generator = faint_training if training else sample
+    if experiment is not None:
+        if training or name not in SEEDS:
+            raise ValueError("additional experiments require a synthetic evaluation split")
+        seed, generator = experiment
     tasks = [((seed, i), rows) for i, rows in enumerate(truth)]
     start = time.monotonic()
     signals = []
     info = []
-    generator = faint_training if training else sample
     with Pool(workers, initializer=initialize) as pool:
         for j, (x, meta) in enumerate(pool.imap(generator, tasks, chunksize=2), 1):
             signals.append(x)

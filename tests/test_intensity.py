@@ -12,6 +12,19 @@ from pymatgen.core import Lattice, Structure
     "build native PXRD extensions first",
 )
 class IntensityTest(unittest.TestCase):
+    def test_bounded_simplex(self):
+        from pxrd.refit.simplex import amplitudes
+
+        rng = np.random.default_rng(17)
+        for n in range(1, 5):
+            samples = np.stack([amplitudes(n, rng) for _ in range(400)])
+            np.testing.assert_allclose(samples.sum(axis=1), 1)
+            self.assertGreaterEqual(samples.min(), 0.05)
+            np.testing.assert_allclose(samples.mean(axis=0), 1 / n, atol=0.04)
+        for n, floor in ((0, 0.0), (5, 0.05), (4, 0.25), (2, -0.01)):
+            with self.assertRaises(ValueError):
+                amplitudes(n, rng, floor)
+
     def test_supercell(self):
         from pxrd.expand.precompute import init
         from pxrd.refit.intensity import physical
@@ -53,7 +66,7 @@ class IntensityTest(unittest.TestCase):
                 contrast([1], u)
 
     def test_selection(self):
-        from pxrd.refit.intensity import usable
+        from pxrd.refit.intensity import shares, usable
 
         base = dict(rows=[0, 1], dev=8501, height=[1, 0.1], active=True, missing=0)
         self.assertTrue(usable(base))
@@ -61,3 +74,6 @@ class IntensityTest(unittest.TestCase):
         self.assertFalse(usable(dict(base, dev=10000)))
         self.assertFalse(usable(dict(base, missing=1)))
         self.assertFalse(usable(dict(base, rows=[1])))
+        summary = shares([base, dict(base, height=[1.91, 0.09])])
+        self.assertEqual(summary["below_005"], 1)
+        self.assertEqual(summary["mixtures"], 2)
