@@ -229,3 +229,7 @@ python -m pxrd.prototypes.relax split/tune tune-metric-miss.jsonl trust-tune-mis
     sites-tune-miss.jsonl {cubic,axial,public}-tune-miss.jsonl --workers 1
 python -m pxrd.prototypes.check split/tune.json sites-tune-miss.jsonl --shift single
 ```
+
+## 위치 보정의 조정 결과
+
+원본 포함 합성 조정에서 FCAT가 1,181/1,200건을 맞힌 결과가 유지됐다. 원본 누락 조정에서는 517건을 검토해 27건의 구조를 추가로 바꿨다. 359건에서 366건으로 8건을 얻고 1건을 잃었다. 원본 포함 별도 점검에서도 FCAT와 추가 보정안 모두 M의 1,190/1,200건을 유지했다. 추가 보정안을 FCAV로 표기한다. 별도 출처 전체를 가린 조정 600건에서 Q의 337건에 입방·두 축 원형을 함께 적용할 때 37건을 얻고 5건을 잃어 369건을 맞혔다. 합성 점검의 조건은 그대로 유지한다.
