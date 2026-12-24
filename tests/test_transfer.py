@@ -147,3 +147,117 @@ class Averaging(unittest.TestCase):
             d["counts"][2, 1] += 2
             with self.assertRaises(ValueError):
                 load(path, d)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pxrd_cpu"), "build native modules")
+class ProxySearch(unittest.TestCase):
+    def test_threshold(self):
+        from pxrd.lattice.proxies import qualified
+
+        report = {
+            "phase": "test",
+            "winner": "radii-3",
+            "summary": {"radii-3": {"targets": 100, "matched": 91, "cos_ge_090": 80}},
+        }
+        self.assertTrue(qualified(report))
+        report["summary"]["radii-3"]["cos_ge_090"] -= 1
+        self.assertFalse(qualified(report))
+        report["phase"] = "tune"
+        with self.assertRaises(ValueError):
+            qualified(report)
+
+    def test_proxy_average_preserves_energy(self):
+        from pxrd.common import STICK
+        from pxrd.lattice.proxies import average
+
+        a = np.array([[20.0, 2.5], [32.0, 2.0]])
+        b = np.array([[20.0, 0.5], [32.0, 0.4]])
+        c = np.array([[20.0, 0.5], [57.0, 0.6]])
+        self.assertEqual(average([a]), average([b, a]))
+        data = np.frombuffer(average([c, a]), STICK)
+        self.assertEqual(data["bin"].tolist(), [750, 1350, 2600])
+        self.assertTrue((data["value"] > 0).all())
+        with self.assertRaises(ValueError):
+            average([])
+
+    def test_no_known_or_previously_selected(self):
+        import tempfile
+        from pathlib import Path
+
+        from pxrd.lattice.proxies import Proxies, build
+
+        data = fixtures()
+        data["id"] = [b"x", b"y", b"z", b"w", b"k"]
+        f = np.array([[0.0, 0.0, 0.0], [0.5, 0.5, 0.5]]).tobytes()
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "bank"
+            s = build(data, {0: f}, {1: f}, {b"y", b"z"}, output, 1)
+            self.assertEqual(s["records"], 1)
+            bank = Proxies(output, data)
+            self.assertEqual(list(bank.ids), [b"w"])
+            self.assertGreater(bank.spans[0, 1], 0)
+            with (output / "estimates.bin").open("ab") as out:
+                out.write(b"other")
+            with self.assertRaises(ValueError):
+                Proxies(output, data)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pxrd_lattice"), "build native modules")
+class Supplement(unittest.TestCase):
+    def test_budget_and_interleaving(self):
+        from pxrd.lattice.second import budget, interleave
+
+        self.assertEqual(budget(True, False), (12, 0))
+        self.assertEqual(budget(False, False), (2, 0))
+        self.assertEqual(budget(True, True), (6, 26))
+        self.assertEqual(budget(False, True), (1, 3))
+        self.assertEqual(interleave([[1, 3, 5], [1, 4, 6]], 3, [3]), [1, 4, 5])
+        self.assertEqual(interleave([[1, 2]], 0), [])
+        self.assertEqual(interleave([], 1), [])
+
+    def test_old_archive_si_and_stage(self):
+        from pxrd.lattice.acquire import decode
+
+        base = {
+            "species_at_sites": ["Cl", "Na"],
+            "lattice_vectors": 4e-10 * np.eye(3),
+            "cartesian_site_positions": np.array([[0, 0, 0], [2, 2, 2]]) * 1e-10,
+        }
+        item = {
+            "archive": {
+                "metadata": {"mainfile": "x/vasprun.xml.relax2"},
+                "results": {"properties": {"structures": {"structure_original": base}}},
+            }
+        }
+        with self.assertRaises(KeyError):
+            decode(item, {"Cl": 1, "Na": 1})
+        z, frac, cell = decode(item, {"Cl": 1, "Na": 1}, original=True)
+        self.assertEqual(list(z), [17, 11])
+        np.testing.assert_allclose(np.frombuffer(cell, "<f8").reshape(3, 3), 4 * np.eye(3))
+        np.testing.assert_allclose(np.frombuffer(frac, "<f8")[3:], 0.5)
+        with self.assertRaises(ValueError):
+            decode(item, {"Cl": 1, "Na": 1}, expected="static", original=True)
+
+    def test_multiple_public_indices(self):
+        import tempfile
+        from pathlib import Path
+
+        from pxrd.lattice.index import Atlas, Builder
+        from pxrd.lattice.second import combined
+
+        data = fixtures()[:2]
+        data["id"] = [b"x", b"y"]
+        with tempfile.TemporaryDirectory() as tmp:
+            folders = [Path(tmp) / str(i) for i in (0, 1)]
+            for i, folder in enumerate(folders):
+                bank = Builder(folder)
+                bank.add(np.array([np.eye(3) * (3.0 + i)]))
+                bank.close()
+                np.savez(folder / "keys.npz", ids=data["id"][i : i + 1])
+            both = combined(folders, data)
+            self.assertEqual(len(both.spans), 2)
+            q = np.ones((42501, 4), dtype="f")
+            for j, folder in enumerate(folders):
+                np.testing.assert_allclose(both.describe([j], q), Atlas(folder).describe([0], q))
+            with self.assertRaises(ValueError):
+                combined(folders[::-1], data)

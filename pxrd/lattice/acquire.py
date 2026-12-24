@@ -61,7 +61,14 @@ def iterate(root):
         yield from data["data"]
 
 
-def download(root, ids, batch_size=160, pages=None):
+# Separate cache for older archive entries lacking an OPTIMADE section.
+ORIGINAL = {
+    "metadata": {"mainfile": "*"},
+    "results": {"properties": {"structures": {"structure_original": "*"}}},
+}
+
+
+def download(root, ids, batch_size=160, pages=None, original=False):
     if not 1 <= batch_size <= 320:
         raise ValueError("use modest archive batches")
     root.mkdir(parents=True, exist_ok=True)
@@ -81,7 +88,7 @@ def download(root, ids, batch_size=160, pages=None):
                 "owner": "public",
                 "query": {"external_db": "AFLOW", "entry_id:any": group},
                 "pagination": {"page_size": len(group)},
-                "required": COORDS,
+                "required": ORIGINAL if original else COORDS,
             }
             page = request(client, payload, archive=True)
             if sorted(v["entry_id"] for v in page["data"]) != group:
@@ -98,17 +105,27 @@ def download(root, ids, batch_size=160, pages=None):
             time.sleep(0.5)
 
 
-def decode(row, allowed):
+def decode(row, allowed, expected="relax2", original=False):
     meta = row["archive"]["metadata"]
-    if meta["mainfile"].split("/")[-1].split(".")[:3] != ["vasprun", "xml", "relax2"]:
+    if expected not in ("relax2", "static", "bands", "relax1"):
+        raise ValueError("unregistered calculation stage")
+    if meta["mainfile"].split("/")[-1].split(".")[:3] != ["vasprun", "xml", expected]:
         raise ValueError("unexpected calculation stage")
-    geometry = meta["optimade"]
+    if original:
+        geometry = row["archive"]["results"]["properties"]["structures"]["structure_original"]
+    else:
+        geometry = meta["optimade"]
     symbols = geometry["species_at_sites"]
     if not symbols or not eligible(allowed, set(symbols)):
         raise ValueError("invalid composition")
     z = bytes(Z[s] for s in symbols)
     cell = np.asarray(geometry["lattice_vectors"], dtype="<f8")
     xyz = np.asarray(geometry["cartesian_site_positions"], dtype="<f8")
+    if original:
+        # The NOMAD archive expresses Cartesian positions and vectors in SI.
+        # Do not infer or rescale anything in the OPTIMADE path used by N.
+        cell = cell * 1e10
+        xyz = xyz * 1e10
     if (
         0 in z
         or cell.shape != (3, 3)
@@ -122,7 +139,9 @@ def decode(row, allowed):
     return z, frac.tobytes(), cell.tobytes()
 
 
-def stage(root, ids, inputs, shard):
+def stage(root, ids, inputs, shard, stages=None, original=False):
+    if stages is not None and stages.keys() != set(ids):
+        raise ValueError("expected one stage for every shortlisted structure")
     allowed = masks([s["elements"] for s in json.loads((inputs / "samples.json").read_text())])
     directory = Path("staging")
     directory.mkdir(exist_ok=True)
@@ -140,7 +159,9 @@ def stage(root, ids, inputs, shard):
         wanted.remove(label)
         stats["rows"] += 1
         try:
-            z, f, c = decode(record, allowed)
+            z, f, c = decode(
+                record, allowed, stages[label] if stages is not None else "relax2", original
+            )
         except (KeyError, ValueError, TypeError, np.linalg.LinAlgError):
             stats["unsupported"] += 1
             continue

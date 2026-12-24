@@ -115,3 +115,27 @@ python -m pxrd.lattice.ensemble nomad/transfer.npy nomad/sitebank test nomad/sit
     --profiles afdb/af1.jsonl afdb/af1-pred.jsonl --folders nomad/p[01][0-9]00 \
     --expected 68f9ce452a2decbf039b6348593c97dd1dbb1526749f788416ce1a366ee23b7a
 ```
+
+## 두 번째 수집의 사전 조건
+
+첫 N에서 선택한 77,198개와 기존 공개 구조에 연결된 351,957개를 빼면 다시 검토할 수 있는 공개 격자 기록은 1,299,431개다. 두 제외 집합은 서로 겹친다. 새 검색의 최종 결정은 공개 N에서 추정한 회절 강도와 입력으로 한다. 정답이나 공식 채점 결과를 읽는 경로와 분리했다.
+
+1. [별도 자료 두 종류](../pxrd/lattice/remainder.py)를 확인한다. 먼저 앞에서 고정한 17개 대체 단계에서 해당 계산 단계인지 검사한다. 또 N에서 OPTIMADE 좌표를 읽지 못한 공개 ID에 한해 같은 2차 이완의 `structure_original`을 조회한다. 후자의 단위는 SI로 읽고 원자 수와 격자 계량을 기존 메타데이터와 대조한다. N과 H에 소급해 더하지 않는다.
+2. [두 번째 검색](../pxrd/lattice/second.py)은 N의 F에서 구한 피크 모양과 상별 세기를 사용한다. 관측 원본과 적합한 상들의 신호 97%를 뺀 잔차에 기존의 합성 학습 격자 점수 모형을 각각 적용한다. 두 순위에서 한 번씩 번갈아 중복 없이 선택한다. 검색 조건의 작동 확인은 약한 상 합성 조정 앞 80건에서 진행했다. 총 660개를 골랐으며 앞의 제외 집합에 속한 것은 없었다.
+3. 공개 강도 추정의 별도 점검을 통과한 경우에만 [구조 좌표가 없는 별도 회절선 색인](../pxrd/lattice/proxies.py)을 만든다. 선택한 세 근접 좌표에서 계산한 정규화 곡선의 평균을 근사하기 위해 단위 노름 기준 세기를 각각 계산하고 0.02도 격자에 모아 다시 정규화한다. 적합한 전체 또는 약한 상 한 개씩을 뺀 뒤의 잔차와 원래 신호를 가중 투영한다. 주어진 원소 전체를 만족하는 후보 순위와 일반 순위에서 교대로 골라 격자 후보와 합친다.
+4. N의 F에서 기존 약한 상 재탐색 조건에 들거나 재적합 이탈도가 8,501×1.09를 넘으면 넓게 탐색한다. 강도 검증을 통과하면 넓은 경우 격자 6개와 강도 26개, 좁은 경우 1개와 3개로 한정한다. 검증에 미달하면 격자만 각각 12개와 2개를 선택한다. 공개 ID 중복을 제거하고 전체 목록을 해시한 후에만 다운로드한다. 이 과정의 추정 회절선은 최종 적합이나 제출용 CIF에 사용하지 않는다.
+5. 후속 DB는 H에 실제로 확보한 대체 단계, 원좌표 복구, 두 번째 검색 결과를 차례로 추가한다. 기존 공개 구조와 같은 중복 검사를 적용한다. H와 같은 모델의 P 및 최종 방법을 비교하고, 한 건만 바뀐 제출물의 개별 채점은 생략한다.
+
+```bash
+# N으로 처음 고른 확정 좌표를 staging/nomad_final.db에 보관한 위치
+python -m pxrd.lattice.remainder stages nomad/stages
+python -m pxrd.lattice.remainder original nomad/original --metadata nomad/transfer.npy \
+    --profiles afdb/af1.jsonl afdb/af1-pred.jsonl --folders nomad/p[01][0-9]00 \
+    --expected 68f9ce452a2decbf039b6348593c97dd1dbb1526749f788416ce1a366ee23b7a
+python -m pxrd.expand.precompute --workers 1 nomad_stages nomad_original
+# 강도 점검 통과 시에만 bank를 실행한다.
+bash "$repo/scripts/nomad_second.sh" bank 2
+# N의 F 예측을 동결한 뒤
+bash "$repo/scripts/nomad_second.sh" rank 2
+bash "$repo/scripts/nomad_second.sh" fetch 1 "$registered_sha256"
+```
