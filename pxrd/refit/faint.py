@@ -27,6 +27,33 @@ from pxrd.refit.independent import ANGLE, peak
 SEED = 20411211
 SEEDS = {"tune": 20411212, "test": 20411213}
 SIZE = 1600
+TRAIN_DIGEST = "0f13008ba73a0c885d4fa4f99eff6b8094d7fac213ea4c77c0a134511fbb6b93"
+
+
+def remix(training, rng):
+    """Recombine only the previously reserved public training rows."""
+    flat = [i for group in training for i in group]
+    if not flat or len(flat) % 12 or len(flat) != len(set(flat)):
+        raise ValueError("twelve distinct training structures per four mixtures required")
+    rows = rng.permutation(flat)
+    order = rng.permutation(np.tile([2, 3, 3, 4], len(flat) // 12))
+    return [sorted(rows[i - k : i].tolist()) for i, k in zip(order.cumsum(), order)]
+
+
+def prepare_training(folder, manifest):
+    raw = manifest.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != TRAIN_DIGEST:
+        raise ValueError("expected the frozen 6,000-example public training manifest")
+    mixtures = remix(json.loads(raw), np.random.default_rng(20491221))
+    used = {v for group in mixtures for v in group}
+    for name in ("tune", "test"):
+        others = json.loads((folder / f"{name}.json").read_text())
+        if any(used.intersection(group) for group in others):
+            raise ValueError("overlapping public structures")
+    with (folder / "train.json").open("xb") as dest:
+        data = json.dumps(mixtures, separators=(",", ":")).encode()
+        dest.write(data)
+    print("remixed", len(mixtures), hashlib.sha256(data).hexdigest(), flush=True)
 
 
 def arrange(rows, rng):
@@ -108,7 +135,7 @@ def heights(n, rng):
     return rng.permutation(np.r_[strong / strong.max(), weak])
 
 
-def sample(task):
+def sample(task, training=False):
     seed, rows = task
     rng = np.random.default_rng(seed)
     split = bool(rng.random() < 0.70)
@@ -124,6 +151,9 @@ def sample(task):
     eta = 0.26 if not voigt else float(rng.uniform(0.18, 0.34))
     zero = 0.0 if not voigt else float(rng.normal(0, 0.0015))
     amps = heights(len(rows), rng)
+    if training:
+        # Emphasize ambiguous low peaks. Preserve the original evaluation simulator.
+        amps[amps.argmin()] = np.exp(rng.uniform(np.log(0.004), np.log(0.052)))
     signals = np.stack([component(r, width, eta, split, alpha, voigt, zero) for r in rows])
     signal = amps @ signals
     t = ANGLE - 5
@@ -147,9 +177,15 @@ def sample(task):
     )
 
 
+def faint_training(task):
+    return sample(task, training=True)
+
+
 def generate(folder, name, workers):
     truth = json.loads((folder / f"{name}.json").read_text())
-    if len(truth) != SIZE or Counter(map(len, truth)) != {k: SIZE // 4 for k in range(1, 5)}:
+    training = name == "train"
+    layout = {2: 1000, 3: 2000, 4: 1000} if training else {k: SIZE // 4 for k in range(1, 5)}
+    if Counter(map(len, truth)) != layout:
         raise ValueError("invalid synthetic layout")
     out = folder / name
     out.mkdir(exist_ok=False)
@@ -165,12 +201,14 @@ def generate(folder, name, workers):
                 wavelength_angstrom=WAVELENGTH,
             )
         )
-    tasks = [((SEEDS[name], i), rows) for i, rows in enumerate(truth)]
+    seed = 20491222 if training else SEEDS[name]
+    tasks = [((seed, i), rows) for i, rows in enumerate(truth)]
     start = time.monotonic()
     signals = []
     info = []
+    generator = faint_training if training else sample
     with Pool(workers, initializer=initialize) as pool:
-        for j, (x, meta) in enumerate(pool.imap(sample, tasks, chunksize=2), 1):
+        for j, (x, meta) in enumerate(pool.imap(generator, tasks, chunksize=2), 1):
             signals.append(x)
             info.append(meta)
             if j in (1, 10, len(truth)) or j % 100 == 0:
@@ -198,9 +236,13 @@ if __name__ == "__main__":
     choice = p.add_mutually_exclusive_group(required=True)
     choice.add_argument("--exclude", type=Path, nargs="+")
     choice.add_argument("--generate", choices=list(SEEDS))
+    choice.add_argument("--training", type=Path)
     p.add_argument("--workers", type=int, default=2)
     a = p.parse_args()
-    if a.exclude:
+    if a.training:
+        prepare_training(a.folder, a.training)
+        generate(a.folder, "train", a.workers)
+    elif a.exclude:
         prepare(a.folder, a.exclude, a.workers)
     else:
         generate(a.folder, a.generate, a.workers)

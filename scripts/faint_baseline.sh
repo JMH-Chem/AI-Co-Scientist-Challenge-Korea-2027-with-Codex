@@ -5,8 +5,8 @@ set -euo pipefail
 part=${1:?split}
 jobs=${2:-2}
 case "$part" in
-    tune|test) ;;
-    *) echo "Expected the synthetic tune or test directory" >&2; exit 2;;
+    train|tune|test) ;;
+    *) echo "Expected a synthetic train, tune or test directory" >&2; exit 2;;
 esac
 input="faint/$part"
 test -s "$input/profiles.npz"
