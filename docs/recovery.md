@@ -204,3 +204,78 @@ python -m pxrd.prototypes.diagnostic cross/tune "$work/cross-tune-scale.jsonl" -
 ```
 
 앞의 AFLOW 출처 시험에서 사용한 원본 목록과 동일한 폴더가 있으면 추출 단계는 생략한다. 원래 DB 폴더가 `$work`다.
+
+## 네 가지 보정의 개발용 공식 채점
+
+[동결 커밋 e786d51](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/tree/e786d51) 이후 동일한 2,000건에 공식 채점기를 적용했다. DB는 4,294,225개로 고정했다. 사전 지정 주 비교는 P와 Q다. 세 가지 추가 조건을 같은 표에 실었다.
+
+| 설정 | 1상 / 1,000 | 2상 / 334 | 3상 / 333 | 4상 / 333 | 전 상 일치 | 정답률 | P 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| P | 925 | 291 | 245 | 221 | 1,682 | 84.10% | — |
+| S | 925 | 291 | 248 | 227 | 1,691 | 84.55% | 12 / 3 |
+| R | 925 | 291 | 247 | 224 | 1,687 | 84.35% | 7 / 2 |
+| Q | 925 | 292 | 248 | 226 | 1,691 | 84.55% | 12 / 3 |
+| **RQ** | **925** | **292** | **249** | **228** | **1,694** | **84.70%** | **18 / 6** |
+
+| 설정 | DB 부재 | 탐색 탈락 | 보존 후 상 수 | 보존 후 순위 | 상 수 일치 | 과소 / 과대 | W80 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| P | 227 | 44 | 10 | 37 | 1,872 | 3 / 125 | 223 / 16 |
+| S | 227 | 35 | 8 | 39 | 1,893 | 5 / 102 | 231 / 15 |
+| R | 227 | 44 | 10 | 32 | 1,873 | 3 / 124 | 226 / 14 |
+| Q | 227 | 35 | 5 | 42 | 1,943 | 40 / 17 | 231 / 15 |
+| RQ | 227 | 35 | 6 | 38 | 1,942 | 38 / 20 | 232 / 13 |
+
+- 주 비교 P와 Q의 양측 정확 McNemar 검정 p=0.0352다. 이중선 보정도 더한 RQ와 P 사이에는 p=0.0227이었다. RQ는 Q보다 7건을 얻고 4건을 잃었다(p=0.549). 개발용을 반복해서 확인했고 다중 비교를 보정하지 않은 수치다. 세 건 차이를 일반화 성능 차이로 확정하기 어렵다.
+- S에서 Q로 상 수 분류만 바꾸면 50건의 순증이 발생하지만 전 상 일치는 한 건을 얻고 한 건을 잃었다. 정답 구조가 이미 후보에 없으면 상 수만 맞혀도 점수는 오르지 않는다.
+- RQ의 1~4상별 DB 부재는 59·32·63·73건, 탐색 탈락은 4·5·7·19건이었다. 후보 보존 후 상 수 오류는 0·2·2·2건, 순위 오류는 12·3·12·11건이었다. 이 결과는 전체 원인 집계에만 사용한다.
+
+| 공식 결과 | SHA-256 |
+|---|---|
+| afs_mixed | `09b27ca5cc3a74d6f5d08ca3542f4fbebac327b10f852be168bb627bc1c82f19` |
+| afr_mixed | `81843c6fc39a620848b26da5ec27d3fa56509cc05462953a4d6a0d67dbf418f7` |
+| afq_gated | `44d1a99d03f09729eea6a0cfeab6a9732c58b9a636d0065cf0daf55870b8c92b` |
+| afrq_gated | `6768b82103b579952cf294c8b80e05f4e2d091aa5fe03bd46bdca53d78a5366e` |
+
+RQ 제출 ZIP의 SHA-256은 `5aa4c2d6ba39b859c4a92356f667787311f82dc158b062d6e4269f86236fd3f8`이다. 예측 2,000건과 CIF 3,976개가 들어 있다. 새 경로에 풀고 원본 파일 목록 검증 후 다시 채점해 이전 JSON과 바이트 단위로 일치했다.
+
+```bash
+# AFLOW 확장 폴더. af1.jsonl, af1-pred.jsonl은 refit.md에서 생성했다.
+python -m pxrd.refit.rescue pxrd-challenge/inputs af1.jsonl scale-af.jsonl --workers 2
+python -m pxrd.refit.spectral pxrd-challenge/inputs af1.jsonl spectral-af.jsonl --workers 2
+python -m pxrd.refit.rescue pxrd-challenge/inputs spectral-af.jsonl sr-af.jsonl --workers 2
+for stem in scale spectral sr; do
+  python -m pxrd.refit.select "$work/train1.jsonl" "$work/split/train.json" \
+    "$stem-af.jsonl" "$stem-af-pred.jsonl"
+done
+bash "$repo/scripts/recovery_freeze.sh" "$work" af
+# 동결 파일 해시를 기록한 뒤 다음 단계에서 실행
+bash "$repo/scripts/recovery_score.sh" "$dev" "$score_python" af
+bash "$repo/scripts/recovery_audit.sh" "$dev/reference" af "$w80_folder" "$PWD" 2
+python -m pxrd.refit.bundle runs/afrq_gated runs/afrq.sha256 pxrd-RQ-dev.zip
+```
+
+`$w80_folder`에는 앞선 검증의 retry_w80-results.json이 있다. 원래 채점 패키지와 학습 자료의 경로는 [이전 검증 명령](refit.md#예측-동결과-채점-명령)을 따른다.
+
+## 결정 대칭 보정의 자동 상 수 비교
+
+방향별 격자 변화를 도입한 M의 합성 조정용 결과다. M은 Q의 상 수 판정 방식을 유지하며, 보정 후 특징을 계산한다. 참고로 같은 보정 후 P의 상 수 판정만 적용한 MP도 집계했다. 괄호는 Q에서 새로 얻고 잃은 수다.
+
+| 합성 조정 | 원본 유지 / 1,200 | 원본 누락 / 1,200 | 원본 3배 + 누락 | 누락 상 수 일치 |
+|---|---:|---:|---:|---:|
+| Q | 1,181 | 292 | 3,835 | 1,116 |
+| M | 1,181 (+0 / −0) | 307 (+17 / −2) | 3,850 | 1,109 |
+| MP | 1,183 (+2 / −0) | 304 (+17 / −5) | 3,853 | 875 |
+
+- [선행 계획](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/tree/4647502)에서 정한 M의 추가 비교 기준을 통과했다. 원래 상 수 가중치를 바꾼 MP는 참고 표에만 둔다. 대칭 보정 효과는 Q와 M, 이중선 보정을 포함한 RQ와 RM을 각각 비교한다. 보정 후에도 이탈도와 잔차가 작은 경우는 M을 적용하지 않는다.
+- 적합 경로에서 원본이 누락된 동일한 합성 시료는 정답이 DB에 있는 401건을 모두 맞혀도 33.42%에 그친다. 307/1,200을 다른 환경에서의 정답률로 해석하지 않는다. 독립 합성의 점검과 개발용 채점은 별도로 기록한다.
+- 기존 AFLOW 포함 DB의 보정 실험에서는 후보당 상 교체 방법, 정규화, 추가 계산 개수 및 상 수 가중치를 고정한다. 입력 패턴과 회절 모형으로 결정한 CIF를 먼저 동결한다. 더 큰 DB도 같은 조건으로 비교할 수 있다.
+
+```bash
+# 기본 실험 폴더에서, 아래 각 분할의 recovery_compare.sh 수행 후 실행한다.
+bash "$repo/scripts/recovery_metric.sh" tune 2
+bash "$repo/scripts/recovery_metric.sh" test 2
+# AFLOW 추가 폴더에서, 역격자 벡터를 포함하는 최신 pxrd_cpu.so로 실행한다.
+bash "$repo/scripts/recovery_direction.sh" "$work" af 2
+```
+
+이미 같은 옵션으로 생성한 `tune-metric-*.jsonl`과 확률 파일이 있다면 마지막 인자로 `reuse`를 주어 그 파일을 재사용한다. 조정 비교에 이 방식을 썼다.
