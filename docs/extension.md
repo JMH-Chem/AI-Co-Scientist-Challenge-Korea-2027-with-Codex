@@ -171,3 +171,31 @@ python -m pxrd.expand.integrity hdb --base ndb
 ```
 
 설치 환경에서 심볼릭 링크를 지원하지 않으면 두 명령의 `--share-lines`를 생략하면 된다. 물리 파일별 해시는 달라지지만 [무결성 검사](../pxrd/expand/integrity.py)의 `logical_lines_sha256`은 일치해야 한다.
+
+## 두 축 후보의 공식 개발용 채점
+
+[동결한 FCA](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/fcfe981)에서 **1,716/2,000건, 85.80%**를 맞혔다. FC보다 4건, F보다 11건을 더 맞혔고 두 비교에서 모두 잃은 정답은 없었다. FC와의 차이는 0.20%p다. 양측 정확 McNemar 검정의 보정하지 않은 p는 0.125로, 같은 개발용 자료를 반복해 사용한 작은 차이다.
+
+| FCA | 완전 일치 | 현재 공개 조합 부재 | 탐색 탈락 | 보존 후 상 수 오류 | 보존 후 순위 오류 |
+|---|---:|---:|---:|---:|---:|
+| 1상 | 931 | 54 | 1 | 0 | 14 |
+| 2상 | 295 | 30 | 3 | 2 | 4 |
+| 3상 | 253 | 60 | 4 | 2 | 14 |
+| 4상 | 237 | 73 | 14 | 1 | 8 |
+| 합계 | 1,716 | 217 | 22 | 5 | 40 |
+
+전체 상 수는 1,945건에서 맞았으며 과소 36건, 과대 19건이었다. 생성한 구조를 포함한 예측 22건 중 12건이 정답이었다. F와 비교해 공개 구조로 조합이 불가능하던 10건과 탐색 탈락 1건을 새로 맞히고 기존 정답 한 건을 유지했다. 생성 전 DB 자체의 부재는 227건으로 같다. 점수 차이는 생성한 모든 원자 위치가 정확하다는 근거로 사용할 수 없다.
+
+```bash
+python -m pxrd.prototypes.outcome "$dev/reference" f-af.jsonl f-audit.json aff_contrast_wls affca
+python -m pxrd.refit.bundle runs/affca runs/affca.sha256 pxrd-FCA-dev.zip
+```
+
+ZIP을 새 경로에 풀어 공식 채점기에 다시 넣었다. 공식 결과 JSON 두 개가 바이트 단위로 같았다. 관련 SHA-256은 다음과 같다.
+
+| 파일 | SHA-256 |
+|---|---|
+| FCA 공식 결과 | `68eae0d2328df0eb0969cb704b96fa67824d457ac625b891dce50d37dafaab77` |
+| FCA ZIP | `e5dae37bf62635052fa00a87d4111415fb5510bc49742ad5007386558cfb6f0e` |
+
+후속 연구는 [약한 상을 포함하는 새 합성 조정과 후보 선택](weak-selection.md)에서도 진행한다.
