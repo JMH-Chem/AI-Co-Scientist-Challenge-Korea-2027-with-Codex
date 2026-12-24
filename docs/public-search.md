@@ -43,3 +43,28 @@ python -m pxrd.expand.precompute --workers 1 mp26c
 1. 새 DB가 완성되면 P를 그대로 사용해 기존 P와 비교한다. Q·RQ 및 대칭 보정 M·RM도 같은 조건으로 평가한다. 각 모형의 후보 선택은 입력만으로 동결한다. 같은 입력의 여러 모형을 채점한 뒤 시료별 정답을 골라내지 않는다. 공개 원천 추가 효과는 DB별 이론적 상한, 후보 확보율, 실제 채점을 함께 집계한다.
 2. 새 구조 생성 가설은 결정 대칭 보정을 마친 M에서 검증한다. 먼저 점검하는 주 조건은 이탈도가 120을 초과해 개선되고 8,501을 뺀 초과분의 90%도 초과해 개선된 경우다. 60%, 97% 문턱의 결과는 민감도 비교에 둔다. 원본 포함 및 누락 조정의 3대1 가중합이 늘면 같은 조건을 독립 점검으로 넘긴다. 대체 공개 출처 시험에는 Q를 적용한다.
 3. 별도의 약한 상 실험에서는 [pymatgen을 이용한 독립 합성](recovery.md#두-파장을-별도로-계산한-합성-결과)의 계수 잡음이 큰 관측을 살핀다. 시료마다 예측해야 할 상 수 및 모든 구조가 맞았을 때를 기준으로 삼는다. 실제 상의 크기, 수, 조성과 기기 조건은 합성 사후 집계 때에만 사용한다.
+
+## 병합 검증 및 재현
+
+[무결성 점검](../pxrd/expand/integrity.py)은 실제 기존 DB와 추가 DB의 시스템 표, 별칭의 대상과 공개 ID, 회절선 파일의 기존 바이트, 오프셋, 원소 집합 순서를 대조한다. 각 파일 SHA-256과 SQLite quick_check도 검사한다. 3,983,209개에서 4,294,225개로 바뀐 앞선 실험 폴더로 먼저 점검했다. 기존 대표와 별칭의 변경 없이 대표 4,294,225개, 별칭 239,989개, 선 499,415,882개, 원소 집합 127,219개가 확인됐다.
+
+[신규 병합](../scripts/recovery_bank.sh)은 398만 구조 폴더에서 시작한다. 원본 공개 메타데이터 스냅샷이 달라질 수 있으므로 6,788,692개 항목을 확인한다. API가 일시적으로 실패한 경우 받은 메타데이터와 좌표 배치를 캐시에서 재사용한다. 페이지별 색인을 새로 만드는 명령이므로 기존 작업 경로에 같은 이름의 색인이 있으면 건너뛰거나 덮어쓰지 않고 중단한다. 진행 중 미리 받은 좌표는 최종 순위 조건에 해당할 때만 포함된다.
+
+```bash
+# refit.md에서 정한 실행 환경과 확장 모듈을 사용한다.
+# work는 합성 학습 경로, bank는 새 출력 폴더, repo는 저장소 경로다.
+python -m pxrd.expand.integrity "$afdb" --base .
+bash "$repo/scripts/recovery_bank.sh" "$afdb" "$work" "$bank" 2
+cd "$bank"
+mkdir -p pxrd-challenge
+ln -s "$dev/inputs" pxrd-challenge/inputs
+# PYTHONPATH에서 최신 pxrd_cpu, pxrd_response, pxrd_lattice를 불러올 수 있어야 한다.
+bash "$repo/scripts/recovery_predict.sh" "$work" n 2
+# 동결 목록과 해시 확인 후 채점한다.
+bash "$repo/scripts/recovery_score.sh" "$dev" "$score_python" n
+bash "$repo/scripts/recovery_direction_score.sh" "$dev" "$score_python" n
+bash "$repo/scripts/recovery_audit.sh" "$dev/reference" n "$w80_folder" "$afdb" 2
+python -m pxrd.expand.incremental "$dev/reference" aflow1 nomad_final alex_ps alex_scan mp26c
+```
+
+[추가 자료 순서별 상한](../pxrd/expand/incremental.py)도 공식 채점 이후에만 측정한다. DB에 실제로 추가한 순서의 효과로, 같은 구조가 여러 출처에 있으면 맨 먼저 등장하는 자료에 기여분이 귀속된다. 한 조성이 반복된 혼합물에서는 서로 다른 후보를 찾아 일대일 대응이 되는지 확인한다. 개별 정답의 구조 번호를 출력하지 않는다.
