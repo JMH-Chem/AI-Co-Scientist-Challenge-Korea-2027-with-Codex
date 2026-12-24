@@ -37,7 +37,8 @@ def solve(i):
 
 
 def alternate(task):
-    target, excluded_row, rec, selected = task
+    target, excluded_row, rec, selected, *prefix = task
+    limit = prefix[0] if prefix else None
     matches = equivalent(target)
     k = len(target)
     layer = rec["shortlist"][k - 1] if len(rec["shortlist"]) >= k else []
@@ -51,7 +52,11 @@ def alternate(task):
         ratio = formula(excluded_row)
         fixed = [r for r in target if formula(r) != ratio]
         same = [r for r in target if formula(r) == ratio]
-        keys = [int(key) - 1 for key, _ in audit.candidates(ratio) if key - 1 != excluded_row]
+        keys = [
+            int(key) - 1
+            for key, _ in audit.candidates(ratio)
+            if key - 1 != excluded_row and (limit is None or key <= limit)
+        ]
         if len(same) == 1:
             present = any(matches(tuple([*fixed, key])) for key in keys)
         elif len(keys) >= len(same):

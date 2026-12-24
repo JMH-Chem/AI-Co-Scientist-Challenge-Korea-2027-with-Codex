@@ -483,3 +483,54 @@ class ReciprocalMetricTest(unittest.TestCase):
         with patch("pxrd.refit.elastic.best_for_depth", side_effect=check_parent) as mock:
             improve(None, catalogue, {"levels": [impossible, level]}, 4)
             self.assertEqual(mock.call_count, 1)
+
+
+class FrozenOutputTest(unittest.TestCase):
+    def test_bundle_rejects_changes_and_exports_only_one_arm(self):
+        import hashlib
+        import zipfile
+
+        from pxrd.refit.bundle import write
+
+        with tempfile.TemporaryDirectory() as root:
+            folder = Path(root) / "runs" / "first"
+            (folder / "cifs").mkdir(parents=True)
+            answers = folder / "predictions.json"
+            answers.write_text(json.dumps({"s": ["cifs/union_5.cif"]}))
+            cif = folder / "cifs" / "union_5.cif"
+            cif.write_text("data_a")
+            manifest = Path(root) / "arms.sha256"
+            manifest.write_text(
+                "".join(
+                    f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path}\n"
+                    for path in (answers, cif)
+                )
+                + "b" * 64
+                + "  runs/other/predictions.json\n"
+            )
+            a = Path(root) / "one.zip"
+            write(folder, manifest, a)
+            with zipfile.ZipFile(a) as z:
+                self.assertEqual(z.namelist(), ["predictions.json", "cifs/union_5.cif"])
+            b = Path(root) / "two.zip"
+            write(folder, manifest, b)
+            self.assertEqual(a.read_bytes(), b.read_bytes())
+            cif.write_text("data_changed")
+            with self.assertRaises(ValueError):
+                write(folder, manifest, Path(root) / "three.zip")
+
+    @unittest.skipUnless(importlib.util.find_spec("pxrd_cpu"), "requires compiled extension")
+    def test_no_hidden_source_in_catalogue_search(self):
+        from pxrd.refit.catalogue_gap import tasks, validate
+
+        target = [[12], [7, 13]]
+        proposals = [{"a": [8]}, {"a": [4, 7]}]
+        data = [{"shortlist": [[[8]]]}, {"shortlist": [[[4]], [[4, 7]]]}]
+        self.assertEqual([q[1] for q in tasks(target, data, proposals, 10)], [12, 13])
+        with self.assertRaises(ValueError):
+            validate([[4, 10], [3, 10]], 10)
+        with self.assertRaises(ValueError):
+            validate([[9, 12, 14]], 10)
+        data[1]["shortlist"][1].append([7, 14])
+        with self.assertRaises(ValueError):
+            list(tasks(target, data, proposals, 10))
