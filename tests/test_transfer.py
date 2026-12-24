@@ -76,3 +76,24 @@ class Surrogate(unittest.TestCase):
         meta["optimade"]["species_at_sites"] = ["Na", "F"]
         with self.assertRaises(ValueError):
             assignment(row, entry)
+
+
+class PublicLinks(unittest.TestCase):
+    def test_metric_and_composition(self):
+        from pxrd.lattice.link import metrics, public_index, query
+        from pxrd.lattice.public import basis
+
+        data = fixtures()
+        data["lengths_angles"][2, 0] *= 1.00001
+        data["lengths_angles"][3, 0] *= 1.1
+        data["counts"][1, 0] = 2
+        data["z"][4, 0] = 35
+        data["lengths_angles"][:, 3] = np.deg2rad(70.0)
+        labels, target = public_index(data)
+        other = metrics(basis(data["lengths_angles"]) @ np.eye(3)[::-1])
+        np.testing.assert_allclose(other, target, atol=1e-12)
+        pos, dist = query(labels, labels[:1], target, other[:1], 3e-5)
+        np.testing.assert_array_equal(pos, [0, -1, 0, -1, -1])
+        self.assertAlmostEqual(dist[2], np.log(1.00001))
+        with self.assertRaises(ValueError):
+            query(labels, labels[:1], target, other[:1], 1.0)
