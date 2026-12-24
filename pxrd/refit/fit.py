@@ -88,13 +88,15 @@ class Fit:
 class Scan:
     """One observation with a cache of sub-grid Bragg positions, no label access."""
 
-    def __init__(self, y, db, margin=0.0):
+    def __init__(self, y, db, margin=0.0, *, count_scale=None):
         self.y = np.asarray(y, dtype=float)
         if self.y.shape != (8501,) or not np.all(np.isfinite(self.y)) or self.y.min() < 0:
             raise ValueError("invalid measurement")
         self.db = db
         self.margin = margin
-        self.counts = estimate_counts(self.y)
+        self.counts = estimate_counts(self.y) if count_scale is None else float(count_scale)
+        if not np.isfinite(self.counts) or self.counts <= 0:
+            raise ValueError("invalid count scale")
         self.peaks = {}
         self.env = gaussian_filter1d(self.y, 2.0)
         self.low = gaussian_filter1d(self.y, 0.74)[::2]
