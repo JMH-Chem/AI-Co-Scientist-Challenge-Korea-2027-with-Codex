@@ -26,7 +26,7 @@ def evaluate(task):
     return k, totals
 
 
-def inputs(manifest, fits, methods, masked):
+def inputs(manifest, fits, methods, masked, depth=None):
     if manifest.stem not in ("tune", "test"):
         raise ValueError("requires a synthetic evaluation manifest")
     truth = json.loads(manifest.read_text())
@@ -37,8 +37,20 @@ def inputs(manifest, fits, methods, masked):
     for tag, path, name in methods:
         if tag in trials:
             raise ValueError("duplicated method label")
-        trials[tag] = {sid: d[name] for sid, d in records(Path(path), ids).items()}
+        data = records(Path(path), ids)
+        if depth is not None:
+            if not masked or name != "rows":
+                raise ValueError("known-depth comparison requires masked synthetic fits")
+            trials[tag] = {
+                sid: d["levels"][depth - 1][name]
+                for sid, d in data.items()
+                if len(d["levels"]) >= depth
+            }
+        else:
+            trials[tag] = {sid: d[name] for sid, d in data.items()}
     for sid, target, masked_row in zip(ids, truth, hidden):
+        if depth is not None and len(target) != depth:
+            continue
         chosen = {tag: rows[sid] for tag, rows in trials.items()}
         for row in chosen.values():
             if masked_row in row or not row or row not in logs[sid]["shortlist"][len(row) - 1]:
@@ -48,7 +60,7 @@ def inputs(manifest, fits, methods, masked):
 
 def main(args):
     totals = {str(n): Counter() for n in (1, 2, 3, 4, "all")}
-    tasks = inputs(args.manifest, args.fits, args.arm, args.masked)
+    tasks = inputs(args.manifest, args.fits, args.arm, args.masked, args.depth)
     with Pool(args.workers, initializer=audit.setup) as workers:
         for k, result in workers.imap_unordered(evaluate, tasks, chunksize=10):
             totals[str(k)].update(result)
@@ -65,4 +77,7 @@ if __name__ == "__main__":
     )
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--masked", action="store_true")
+    p.add_argument(
+        "--depth", type=int, choices=[1, 2, 3, 4], help="synthetic diagnostic at known count only"
+    )
     main(p.parse_args())

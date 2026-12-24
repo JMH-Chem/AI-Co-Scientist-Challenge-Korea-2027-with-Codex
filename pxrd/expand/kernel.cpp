@@ -165,7 +165,8 @@ static void reflect(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf, double edge,
                 }
                 double sin2 = r * wave * wave / 4, ct = 1 - 2 * sin2;
                 emit(360 / PI * asin(sqrt(sin2)),
-                     (re * re + im * im) * (1 + ct * ct) / (r * sqrt(1 - sin2)));
+                     (re * re + im * im) * (1 + ct * ct) / (r * sqrt(1 - sin2)),
+                     h, k, t, g);
             }
 }
 
@@ -173,7 +174,9 @@ static py::array_t<double> bragg(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf,
     if (!(edge >= 0 && edge <= 1))
         throw invalid_argument("invalid angular margin");
     vector<array<double, 2>> peaks;
-    reflect(zbuf, fbuf, lbuf, edge, [&](double a, double i) { peaks.push_back({a, i}); });
+    reflect(zbuf, fbuf, lbuf, edge, [&](double a, double i, int, int, int, const Vec *) {
+        peaks.push_back({a, i});
+    });
     sort(peaks.begin(), peaks.end());
     size_t n = 0;
     double high = 0;
@@ -195,9 +198,34 @@ static py::array_t<double> bragg(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf,
     return out;
 }
 
+// Keep the unmerged reciprocal vectors to distinguish directional shifts
+// of lines which accidentally coincide at the unperturbed lattice metric.
+static py::array_t<double> reciprocal(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
+    vector<array<double, 5>> lines;
+    double high = 0.;
+    reflect(zbuf, fbuf, lbuf, 0., [&](double a, double i, int h, int k, int t, const Vec *g) {
+        Vec v;
+        for (int j = 0; j < 3; ++j)
+            v[j] = h * g[0][j] + k * g[1][j] + t * g[2][j];
+        const double scale = 1. / sqrt(dot(v, v));
+        lines.push_back({a, i, v[0] * scale, v[1] * scale, v[2] * scale});
+        high = max(high, i);
+    });
+    size_t n = 0;
+    for (auto row : lines)
+        if (row[1] > high * 1.e-10) {
+            row[1] /= high;
+            lines[n++] = row;
+        }
+    py::array_t<double> out({(int)n, 5});
+    if (n)
+        memcpy(out.mutable_data(), lines.data(), n * sizeof(lines[0]));
+    return out;
+}
+
 static py::bytes pattern(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
     double line[N] = {};
-    reflect(zbuf, fbuf, lbuf, 0, [&](double a, double i) {
+    reflect(zbuf, fbuf, lbuf, 0, [&](double a, double i, int, int, int, const Vec *) {
         int bin = (int)nearbyint((a - 5) * 50);
         if (bin >= 0 && bin < N)
             line[bin] += i;
@@ -283,6 +311,7 @@ PYBIND11_MODULE(pxrd_cpu, m) {
     m.def("canonical", canonical);
     m.def("pattern", pattern);
     m.def("bragg", bragg);
+    m.def("reciprocal", reciprocal);
     m.def("dots", dots);
     m.def("project", project);
 }

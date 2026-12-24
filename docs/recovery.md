@@ -58,3 +58,47 @@ python -m pxrd.refit.paired split/tune.json strain-full.jsonl \
 - Cu 이중선에서 두 파장의 상대 세기를 모형의 자유도로 두는 방법도 비교한다. 개발용 입력에서 초기 적합의 잔차가 작았던 이중선의 위치와 강도를 조사했다. 표준 파장 1.54056 Å, 1.54439 Å를 사용한다. 이중선 중 첫 파장의 강도 비율에 평균 0.65, 표준편차 0.03의 정규 사전분포를 가정한다. [적합 모형](../pxrd/refit/spectral.py)은 한 시료의 모든 상에 공통인 상대 세기와 피크 폭을 변수 투영법으로 최대 네 번 갱신한다. 최종 계수와 배경 추정은 P와 같다.
 - [추가 합성](../pxrd/refit/independent.py)은 구조 목록을 그대로 유지하고 pymatgen의 XRDCalculator로 두 파장의 회절선을 따로 계산한다. 생성기에서 복원기의 C++ 커널과 응답 표를 공유하지 않는다. 세기 비율 범위는 0.585~0.725다. 약 1/3은 보이트 함수와 영점 이동을 사용한다. 다상 시료 약 2/3에서 한 성분의 높이를 다른 성분에 비해 작게 만든다. 추가 실험은 같은 구조를 새 조건으로 관측한 민감도 비교다.
 - [Alexandria PBEsol](https://alexandria.icams.rub.de/data/pbesol/)과 [SCAN](https://alexandria.icams.rub.de/data/scan/) 계산 구조도 조사한다. PBE의 mat_id가 같아도 다른 계산 조건의 격자와 좌표를 [보존](../pxrd/expand/import_db.py)한다. [파일별 해시](../pxrd/expand/additions.json)로 다운로드를 검증한다. NOMAD의 AFLOW 2차 이완 공개 격자 선별 조건은 [후속 검색 계획](refit.md#후속-공개-db-검색의-고정-조건)에 정했다.
+
+## 결정 대칭에 맞춘 격자 변화
+
+[표준 커널](../pxrd/expand/kernel.cpp)에 등가 회절선을 합치기 전의 역격자 벡터 방향과 강도를 반환하는 함수를 추가했다. 기존 DB를 재생성할 필요가 없다. [결정 대칭 보정](../pxrd/refit/metric.py)은 spglib 0.10 Å 허용 오차에서 얻은 점군 연산에 대해 대칭인 3×3 텐서만 남긴다. 등방 배율 하나면 충분한 입방 대칭에는 추가 자유도를 쓰지 않는다. 대칭 정보를 얻지 못하면 일반 대칭 텐서를 쓴다. 원자 좌표와 산란 강도는 그대로 두고 각 회절선의 이동만 근사한다.
+
+- 역격자 벡터의 단위 방향을 n, 대칭 변화량을 E로 두면 sin θ를 √(1+nᵀEn)배로 바꾼다. 전체 배율 ε의 출발점은 E = ((1+ε)⁻²−1)I다. 공통 배율을 포함해 2~6개 변수를 쓴다. 주축 방향의 길이 변화를 ±5% 안으로 제한한다.
+- [선택 과정](../pxrd/refit/elastic.py)은 잔차가 큰 시료에 한한다. 먼저 등방 배율을 적용한 후 각 상 수에서 변화시킬 상을 최대 두 개 검토한다. 각 시도에서 한 상만 바꾼다. 이미 맞춘 계수의 기여를 투영한 뒤 3.2배, 1.7배, 원래 폭 순서로 피크 폭을 좁히며 가우스-뉴턴 갱신을 한다. 추가 자유도당 35의 비용과 변화량에 대한 정규화를 포함해 이탈도가 80 넘게 줄어들 때 채택한다. 충분히 긴 목록을 확보하기 위해 각 시도에서 후보 다섯 개까지 본다. 2,500개가 넘는 반사는 계산 비용 때문에 이 단계에서 제외했다.
+- 제출물은 이 적합에 사용한 공개 구조의 원래 CIF다. 미지 구조에서 원자 배치를 결정했거나 실제 응력 또는 격자 변형을 측정한 것으로 해석하지 않는다.
+
+### 작동 점검과 1상 예비 실험
+
+원래 DB의 무작위 350건에서 등방 자유도만 필요한 경우와 반사가 없거나 1,000개를 넘는 경우를 뺀 263건을 확인했다. [수치 점검](../pxrd/refit/metric_check.py)은 구조와 초기 등방 배율을 알려 주고, 대칭을 지킨 방향별 변형이 있는 잡음 없는 모형을 복원한다. 원래 미변형 곡선과 회절선을 분리한 곡선의 정규화 후 L2 차이 최댓값은 4.69×10⁻⁶이었다. 가중 배경 제거 후 코사인 유사도 중앙값은 0.77670에서 0.9999999994로 올랐고 260/263건에서 0.99를 넘었다. 같은 모형을 생성과 복원에 쓴 수치 실험이다.
+
+합성 조정의 원본 누락 사례에서 **1상임을 알려 준** 600건에 대해서만 별도로 비교했다. 원본을 제외한 DB에 대체 구조가 있는 상한은 205건이다. 기본 136건, 등방 배율 155건, 결정 대칭 반영 164건이 맞았다. 기본 대비 등방은 32건을 얻고 13건을 잃었다. 대칭 반영은 35건을 얻고 7건을 잃었다. [앞선 단일상 예비 실험](refit.md#원본-구조를-찾을-수-없는-경우)의 156건과 달리 여기서는 탐색 시작 조건과 배율 비용을 적용한 실제 복원 경로를 썼다. 다음 단계에서 자동 상 수와 다상 자료에 효과가 유지되는지 점검한다. 3대1 기준을 적용한 주 비교와 구분해 추가 실험으로 집계한다.
+
+```bash
+g++ -O3 -march=native -std=c++17 -fPIC -shared -fvisibility=hidden \
+  $(python -m pybind11 --includes) "$repo/pxrd/expand/kernel.cpp" -o pxrd_cpu.so
+python -m pxrd.refit.metric_check
+python -m pxrd.refit.elastic split/tune strain-missing.jsonl directional-pilot.jsonl \
+  --workers 2 --cap 5 --omit --first
+python -m pxrd.refit.paired split/tune.json directional-pilot.jsonl --masked --depth 1 \
+  --arm stationary tune-missing.jsonl rows --arm isotropic strain-missing.jsonl rows \
+  --arm crystal directional-pilot.jsonl rows
+python -m pxrd.refit.elastic split/tune strain-missing.jsonl tune-metric-miss.jsonl --cap 5 --omit
+python -m pxrd.refit.elastic split/tune strain-full.jsonl tune-metric-full.jsonl --cap 5
+```
+
+## 이중선 보정의 사전 확인
+
+AFLOW를 추가한 P의 원래 후보 목록에서 초기 이중선 판정은 1,359건이었다. 이 목록을 다시 적합하고 각 시료에 대해 기존 P가 예측한 상 수의 최상위 적합을 비교했다. 개발용 입력에서 이탈도가 감소한 것은 1,291건이다. 같은 상 수에서 구조도 같은 1,260건에 한정하면 1,198건에서 감소했다. 이 1,260건의 이탈도/8,501 중앙값은 1.02565에서 1.01140으로 줄었다. 첫 파장 비율 추정값의 10, 50, 90백분위는 0.619, 0.651, 0.689였다. P의 혼합 상 수 판정까지 다시 실행했을 때 최종 후보는 101건에서 바뀌었고 그중 상 수 변경은 4건이다. 여기까지는 정답이 필요 없는 신호 적합 통계다.
+
+```bash
+python -m pxrd.refit.independent split separate tune
+python -m pxrd.refit.run separate/tune other-tune-p.jsonl --workers 2 --retain
+python -m pxrd.refit.spectral separate/tune other-tune-p.jsonl other-tune-r.jsonl
+for mode in p r; do
+  path="other-tune-$mode"
+  python -m pxrd.refit.select train1.jsonl split/train.json "$path.jsonl" "$path-pred.jsonl"
+  python -m pxrd.refit.evaluate "$path.jsonl" separate/tune.json --predictions "$path-pred.jsonl"
+done
+```
+
+조정 자료의 프로필 배열 SHA-256은 `c05a8518c89b7e5155f5f7857e15579b3393753d74ef5d5a5a4c356bf8acdc65`다. 1,200건 중 364건이 가장 약한 상과 가장 강한 상의 높이 비율 0.1 미만이다.

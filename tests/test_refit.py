@@ -380,3 +380,106 @@ class AlternativeTest(unittest.TestCase):
             self.assertAlmostEqual(v[1], 1.0)
             self.assertAlmostEqual(v[0], v[2])
             self.assertLess(abs(v[0] - 0.5), 0.02)
+
+
+@unittest.skipUnless(
+    importlib.util.find_spec("pxrd_cpu") and importlib.util.find_spec("pxrd_response"),
+    "native PXRD kernels",
+)
+class ReciprocalMetricTest(unittest.TestCase):
+    def test_approximation_preserves_the_point_group(self):
+        from itertools import permutations, product
+
+        from pxrd.refit.metric import invariant_basis
+
+        basis = np.eye(3)
+        ops = [
+            basis[list(p)] * np.array(s)
+            for p in permutations(range(3))
+            for s in product([-1, 1], repeat=3)
+        ]
+        self.assertEqual(len(invariant_basis(basis, ops)), 1)
+        tetragonal = [m for m in ops if abs(m[2, 2]) == 1]
+        k = invariant_basis(np.diag([3.5, 3.5, 7.8]), tetragonal)
+        self.assertEqual(len(k), 2)
+        for op in tetragonal:
+            np.testing.assert_allclose(op @ k @ op.T, k, atol=1e-10)
+        self.assertEqual(len(invariant_basis(basis, [basis])), 6)
+
+    def test_reciprocal_reflections_and_recovery(self):
+        import pxrd_cpu
+
+        from pxrd.expand.precompute import init
+        from pxrd.refit import metric
+        from pxrd.refit.fit import Scan, normalized
+        from pxrd.refit.profile import Shape, render
+        from pxrd.refit.strain import Conditional, strained
+
+        if not hasattr(pxrd_cpu, "reciprocal"):
+            self.skipTest("rebuild the optional reciprocal vector extension")
+        init()
+        cell = np.diag([4.6, 4.6, 7.2])
+        args = (
+            bytes([22, 8, 8]),
+            np.array([[0.0, 0.0, 0.0], [0.5, 0.5, 0.3], [0.5, 0.5, 0.7]], dtype="<f8").tobytes(),
+            cell.tobytes(),
+        )
+        rows = pxrd_cpu.reciprocal(*args)
+        self.assertEqual(rows.shape[1], 5)
+        np.testing.assert_allclose(np.linalg.norm(rows[:, 2:], axis=1), 1.0)
+        basis = np.stack([np.eye(3), np.diag([1, 1, -2]) / np.sqrt(6)])
+        m = metric.Metric(rows, basis)
+        h = Shape(False, 0.144)
+        p = m.start(0.01)
+        expected = render(strained(pxrd_cpu.bragg(*args, 0.0), 0.01), h)
+        np.testing.assert_allclose(
+            normalized(render(m.values(p), h)), normalized(expected), atol=1e-6
+        )
+        true = p.copy()
+        true[1] = 0.004
+        y = render(m.values(true), h)
+        scan = Scan(0.02 + y / y.max(), None)
+        scan.counts = 2000
+        fitted = metric.optimize(Conditional(scan, (), h), m, 0.01)
+        np.testing.assert_allclose(fitted, true, atol=1e-5)
+        self.assertLess(np.max(abs(m.principal(fitted))), 0.05)
+        with self.assertRaises(ValueError):
+            metric.optimize(Conditional(scan, (), h), m, 0.06)
+
+    def test_mixture_loads_anchor_elements_before_replacement(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from pxrd.refit.elastic import improve
+
+        level = {
+            "rows": [9, 18],
+            "missing": 0,
+            "active": True,
+            "dev": 23000.0,
+            "positive": 9.0,
+            "drop": [90, 40],
+        }
+        catalogue = SimpleNamespace(symbols={})
+
+        def learn(rows):
+            for key in rows:
+                catalogue.symbols[key] = frozenset(["Cl" if key == 18 else "Na"])
+
+        catalogue.learn = learn
+
+        def check_parent(scan, cat, old, cap):
+            self.assertEqual(cat.symbols[old["rows"][0]], {"Na"})
+            self.assertEqual(cat.symbols[old["rows"][1]], {"Cl"})
+
+        impossible = {
+            "rows": [4],
+            "missing": 1,
+            "active": True,
+            "dev": 25000.0,
+            "positive": 14.0,
+            "drop": [10],
+        }
+        with patch("pxrd.refit.elastic.best_for_depth", side_effect=check_parent) as mock:
+            improve(None, catalogue, {"levels": [impossible, level]}, 4)
+            self.assertEqual(mock.call_count, 1)
