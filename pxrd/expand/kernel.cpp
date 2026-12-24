@@ -111,7 +111,10 @@ struct Stick {
 };
 #pragma pack(pop)
 
-static py::bytes pattern(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
+// Shared structure-factor loop. The full-precision path also keeps lines just
+// outside the measurement range whose tails can extend into the scan.
+template <typename Emit>
+static void reflect(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf, double edge, Emit emit) {
     string z = zbuf, f = fbuf, l = lbuf;
     if (!initialized || z.empty() || f.size() != 24 * z.size() || l.size() != 72)
         throw invalid_argument("shape or init");
@@ -123,6 +126,10 @@ static py::bytes pattern(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
     const double vol = dot(lat[0], cross(lat[1], lat[2]));
     int m[3];
     double rmax = sqrt(2.) / wave, rmin = 2 * sin(PI / 72) / wave;
+    if (edge > 0) {
+        rmin = 2 * sin((5 - edge) * PI / 360) / wave;
+        rmax = 2 * sin((90 + edge) * PI / 360) / wave;
+    }
     for (int i = 0; i < 3; i++) {
         g[i] = cross(lat[(i + 1) % 3], lat[(i + 2) % 3]);
         for (double &v : g[i])
@@ -132,7 +139,6 @@ static py::bytes pattern(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
     for (unsigned char id : z)
         if (!id || id > 118)
             throw invalid_argument("species");
-    double line[N] = {};
     // Only one of +hkl and -hkl contributes to the normalized spectrum.
     for (int h = 0; h <= m[0]; h++)
         for (int k = h ? -m[1] : 0; k <= m[1]; k++)
@@ -158,10 +164,44 @@ static py::bytes pattern(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
                     im += amp * (cosine[s] + d * (cosine[s + 1] - cosine[s]));
                 }
                 double sin2 = r * wave * wave / 4, ct = 1 - 2 * sin2;
-                int bin = (int)nearbyint((360 / PI * asin(sqrt(sin2)) - 5) * 50);
-                if (bin >= 0 && bin < N)
-                    line[bin] += (re * re + im * im) * (1 + ct * ct) / (r * sqrt(1 - sin2));
+                emit(360 / PI * asin(sqrt(sin2)),
+                     (re * re + im * im) * (1 + ct * ct) / (r * sqrt(1 - sin2)));
             }
+}
+
+static py::array_t<double> bragg(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf, double edge) {
+    if (!(edge >= 0 && edge <= 1))
+        throw invalid_argument("invalid angular margin");
+    vector<array<double, 2>> peaks;
+    reflect(zbuf, fbuf, lbuf, edge, [&](double a, double i) { peaks.push_back({a, i}); });
+    sort(peaks.begin(), peaks.end());
+    size_t n = 0;
+    double high = 0;
+    // Retain sub-millidegree splittings, combine numerical degeneracies.
+    for (auto p : peaks) {
+        if (n && p[0] - peaks[n-1][0] < 1.e-6)
+            peaks[n-1][1] += p[1];
+        else
+            peaks[n++] = p;
+        high = max(high, peaks[n-1][1]);
+    }
+    size_t k = 0;
+    for (size_t i = 0; i < n; i++)
+        if (peaks[i][1] > high * 1.e-10)
+            peaks[k++] = {peaks[i][0], peaks[i][1] / high};
+    py::array_t<double> out({(int)k, 2});
+    if (k)
+        memcpy(out.mutable_data(), peaks.data(), k * sizeof(peaks[0]));
+    return out;
+}
+
+static py::bytes pattern(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
+    double line[N] = {};
+    reflect(zbuf, fbuf, lbuf, 0, [&](double a, double i) {
+        int bin = (int)nearbyint((a - 5) * 50);
+        if (bin >= 0 && bin < N)
+            line[bin] += i;
+    });
     double maxval = *max_element(line, line + N), y[N] = {};
     vector<Stick> out;
     for (int i = 0; i < N; i++)
@@ -242,6 +282,7 @@ PYBIND11_MODULE(pxrd_cpu, m) {
     m.def("init", init);
     m.def("canonical", canonical);
     m.def("pattern", pattern);
+    m.def("bragg", bragg);
     m.def("dots", dots);
     m.def("project", project);
 }

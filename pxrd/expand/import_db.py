@@ -74,7 +74,7 @@ def stream(name, counts):
             for key, start, n, cell in zip(ids, f["ptr"][:], f["num_atoms"][:], lat):
                 yield str(key), z[start : start + n].tolist(), x[start : start + n], cell, False
         return
-    if name in ("jarvis", "aflow"):
+    if name in ("jarvis", "aflow", "aflow1"):
         with zipfile.ZipFile(RAW / (name + ".zip")) as archive:
             with archive.open(archive.namelist()[0]) as f:
                 for row in jarvis_rows(f, name):
