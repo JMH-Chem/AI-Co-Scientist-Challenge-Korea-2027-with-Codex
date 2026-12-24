@@ -13,10 +13,15 @@ from pathlib import Path
 import numpy as np
 import pxrd_cpu
 
+from pxrd.expand import segments
 from pxrd.expand.merge import reduced
 from pxrd.library import decode
 
 FILES = ("expanded.db", "spans.bin", "sparse.bin", "chemistry.json", "source_stats.json")
+
+
+def checked_files(directory):
+    return (*FILES[:2], *(v.name for v in segments.paths(directory)), *FILES[3:])
 
 
 def readonly(path):
@@ -38,7 +43,7 @@ def overlap(db, formulas):
     return keys
 
 
-def add(db, bins, spans, chem, path, name):
+def add(db, bins, spans, chem, path, name, prefix_bytes=0):
     stats = Counter(json.loads(path.with_suffix(".json").read_text()))
     parts = readonly(path.with_suffix(".db"))
     signatures = overlap(db, {reduced(z) for (z,) in parts.execute("select z from parts")})
@@ -63,7 +68,7 @@ def add(db, bins, spans, chem, path, name):
             key += 1
             signatures[signature] = key
             group = chem.setdefault(bytes(sorted(set(z))), len(chem))
-            spans.write(struct.pack("<qii", bins.tell(), count, group))
+            spans.write(struct.pack("<qii", prefix_bytes + bins.tell(), count, group))
             bins.write(peaks)
             xyz = np.frombuffer(frac, "<f8").reshape(-1, 3) @ np.frombuffer(cell, "<f8").reshape(
                 3, 3
@@ -82,7 +87,7 @@ def add(db, bins, spans, chem, path, name):
     return dict(stats)
 
 
-def extend(output, names, base=Path("."), stage=Path("staging")):
+def extend(output, names, base=Path("."), stage=Path("staging"), *, share_lines=False):
     """Finish in a private partial directory. Never update the old bank in place."""
     start = time.monotonic()
     if output.exists():
@@ -91,19 +96,20 @@ def extend(output, names, base=Path("."), stage=Path("staging")):
     root.mkdir()
     reports = json.loads((base / "source_stats.json").read_text())
     chem = {bytes(v): i for i, v in enumerate(json.loads((base / "chemistry.json").read_text()))}
-    for name in FILES[:3]:
+    for name in FILES[:2]:
         shutil.copyfile(base / name, root / name)
+    lines, prefix_bytes = segments.prepare(base, root, share_lines)
     db = sqlite3.connect(root / "expanded.db")
     db.executescript("pragma journal_mode=off; pragma synchronous=off; pragma cache_size=-131072;")
     try:
         with (
-            (root / "sparse.bin").open("ab", buffering=2**20) as bins,
+            lines.open("ab", buffering=2**20) as bins,
             (root / "spans.bin").open("ab", buffering=2**20) as spans,
         ):
             for name in names:
                 if name in reports:
                     raise ValueError(f"shard {name} already exists")
-                reports[name] = add(db, bins, spans, chem, stage / name, name)
+                reports[name] = add(db, bins, spans, chem, stage / name, name, prefix_bytes)
                 db.commit()
                 print(name, reports[name], round(time.monotonic() - start, 2), flush=True)
         if db.execute("pragma quick_check").fetchall() != [("ok",)]:
@@ -113,7 +119,7 @@ def extend(output, names, base=Path("."), stage=Path("staging")):
     (root / "source_stats.json").write_text(json.dumps(reports, indent=2))
     (root / "chemistry.json").write_text(json.dumps([list(k) for k in chem]))
     with (root / "union.sha256").open("x") as log:
-        for name in FILES:
+        for name in checked_files(root):
             with (root / name).open("rb") as handle:
                 print(hashlib.file_digest(handle, "sha256").hexdigest(), name, sep="  ", file=log)
     root.rename(output)
@@ -124,5 +130,10 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("shards", nargs="+")
     parser.add_argument("--base", type=Path, default=Path("."))
+    parser.add_argument(
+        "--share-lines",
+        action="store_true",
+        help="use immutable links to preceding line files, materialize in RAM during retrieval",
+    )
     args = parser.parse_args()
-    extend(args.output, args.shards, base=args.base)
+    extend(args.output, args.shards, base=args.base, share_lines=args.share_lines)

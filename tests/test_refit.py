@@ -75,7 +75,7 @@ class PreciseTest(unittest.TestCase):
             blob = peaks(self.z)
             (root / "sparse.bin").write_bytes(blob)
             (root / "spans.bin").write_bytes(struct.pack("<qii", 0, len(blob) // 6, 0))
-            (root / "source_stats.json").write_text('{"base":{"kept":1}}')
+            (root / "source_stats.json").write_text('{"base":{"kept":1,"eligible":1}}')
             (root / "chemistry.json").write_text("[[14]]")
             before = [(root / n).read_bytes() for n in FILES]
             db = sqlite3.connect(root / "more.db")
@@ -104,6 +104,37 @@ class PreciseTest(unittest.TestCase):
             db.close()
             with self.assertRaises(FileExistsError):
                 extend(out, ["more"], root, root)
+
+            from pxrd.expand import segments
+            from pxrd.expand.integrity import inspect
+
+            shared = root / "shared"
+            extend(shared, ["more"], root, root, share_lines=True)
+            metadata = inspect(shared, root)
+            direct = inspect(out, root)
+            self.assertEqual(metadata["rows"], 2)
+            self.assertEqual(metadata["logical_lines_sha256"], direct["sha256"]["sparse.bin"])
+            self.assertEqual(segments.load(shared).tobytes(), (out / "sparse.bin").read_bytes())
+            self.assertFalse(segments.load(shared).flags.writeable)
+            for name in FILES:
+                if name != "sparse.bin":
+                    self.assertEqual((shared / name).read_bytes(), (out / name).read_bytes())
+            nested = root / "shared_again"
+            extend(nested, [], shared, root, share_lines=True)
+            self.assertEqual(
+                inspect(nested, shared)["logical_lines_sha256"], metadata["logical_lines_sha256"]
+            )
+            materialized = root / "flat"
+            extend(materialized, [], nested, root)
+            self.assertEqual(
+                inspect(materialized, nested)["logical_lines_sha256"],
+                metadata["logical_lines_sha256"],
+            )
+            self.assertEqual(segments.load(materialized).tobytes(), segments.load(nested).tobytes())
+            (shared / "sparse.part0001.bin").write_bytes(b"broken")
+            with self.assertRaises(ValueError):
+                inspect(shared, root)
+            self.assertEqual(before, [(root / n).read_bytes() for n in FILES])
 
 
 @unittest.skipUnless(importlib.util.find_spec("pxrd_response"), "compile the profile extension")

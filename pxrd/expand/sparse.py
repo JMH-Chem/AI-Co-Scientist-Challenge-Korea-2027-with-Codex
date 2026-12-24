@@ -8,6 +8,7 @@ import pxrd_cpu
 from scipy.ndimage import gaussian_filter1d
 
 from pxrd.common import STICK as STICK
+from pxrd.expand import segments
 from pxrd.library import SYMBOL, eligible, masks
 
 INDEX = np.dtype([("offset", "<i8"), ("size", "<i4"), ("group", "<i4")])
@@ -29,7 +30,7 @@ class Rows:
 
 class SparseBank:
     def __init__(self):
-        self.data = np.memmap("sparse.bin", mode="r", dtype="u1")
+        self.data = segments.load()
         raw = np.memmap("spans.bin", mode="r", dtype=INDEX)
         self.spans = np.column_stack([raw["offset"], raw["size"]])
         self.groups = raw["group"].copy()

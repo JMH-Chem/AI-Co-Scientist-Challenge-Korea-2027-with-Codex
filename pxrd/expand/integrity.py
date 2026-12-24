@@ -8,7 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.expand.append import FILES, readonly
+from pxrd.expand import segments
+from pxrd.expand.append import checked_files, readonly
 from pxrd.expand.sparse import INDEX
 
 
@@ -44,7 +45,10 @@ def index(path, n, stick_size, chemistry):
 
 
 def inspect(folder, base=None):
-    hashes = {name: digest(folder / name) for name in FILES}
+    hashes = {name: digest(folder / name) for name in checked_files(folder)}
+    parts = segments.paths(folder)
+    total_bytes = segments.size(parts)
+    line_digest = hashes.get("sparse.bin") or segments.logical_digest(parts)
     manifest = (folder / "union.sha256").read_text().splitlines()
     require(len(manifest) == len(hashes), "invalid hash manifest")
     require({f"{v}  {k}" for k, v in hashes.items()} == set(manifest), "digest mismatch")
@@ -81,15 +85,23 @@ def inspect(folder, base=None):
             last_id += s["kept"]
         require(last_id == n and not aliases.keys() - stats.keys(), "unreported source")
         chemistry = json.loads((folder / "chemistry.json").read_bytes())
-        peaks = index(folder / "spans.bin", n, (folder / "sparse.bin").stat().st_size, chemistry)
+        peaks = index(folder / "spans.bin", n, total_bytes, chemistry)
         if base is not None:
             old = json.loads((base / "source_stats.json").read_bytes())
             require(list(stats.items())[: len(old)] == list(old.items()), "changed source order")
             frozen = sum(s.get("kept", 0) for s in old.values())
             old_chem = json.loads((base / "chemistry.json").read_bytes())
             require(chemistry[: len(old_chem)] == old_chem, "changed chemistry codes")
-            for name in ["spans.bin", "sparse.bin"]:
-                prefix(base / name, folder / name)
+            prefix(base / "spans.bin", folder / "spans.bin")
+            old_parts = segments.paths(base)
+            if len(parts) == len(old_parts) == 1:
+                prefix(old_parts[0], parts[0])
+            else:
+                require(
+                    segments.logical_digest(old_parts)
+                    == segments.logical_digest(parts, segments.size(old_parts)),
+                    "diffraction prefix mismatch",
+                )
             db.execute(
                 "attach database ? as before",
                 ((base / "expanded.db").absolute().as_uri() + "?mode=ro&immutable=1",),
@@ -121,6 +133,7 @@ def inspect(folder, base=None):
         "sources": len(stats),
         "prefix_rows": frozen if base else None,
         "sha256": hashes,
+        "logical_lines_sha256": line_digest,
     }
 
 

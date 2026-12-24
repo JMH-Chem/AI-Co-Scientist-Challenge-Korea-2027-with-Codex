@@ -150,3 +150,24 @@ python -m pxrd.prototypes.check split/tune.json trust-tune-full.jsonl --shift no
 
 - `runs/affca.sha256`은 검색·선택 기록 네 개, 예측 JSON 한 개와 CIF 3,978개를 기록한다. SHA-256은 `f9bd782b4f9a1da067c1ba6c5d4cfccfda3c842145aae4653ed43ebe64c5fb7b`다. 목록의 3,983개 파일을 전부 대조했다.
 - [동결 후 비교](../scripts/extension_score.sh)는 `bash "$repo/scripts/extension_score.sh" "$dev" "$interpreter" af fca`로 실행한다. 이 실험은 공개 표본 163종의 추가 원형을 사용하지 않는다.
+
+## 검색 색인의 공유와 검증
+
+DB를 늘릴 때마다 앞선 회절선을 다시 저장하는 비용을 줄였다. [병합](../pxrd/expand/append.py)의 기본 동작은 독립적인 단일 파일이다. `--share-lines`를 붙이면 [앞부분의 파일을 참조](../pxrd/expand/segments.py)하고 새 회절선만 저장한다. 참조한 파일을 그대로 보존해야 한다. 검색 시 전체 레코드를 작업자 생성 전에 연속 버퍼로 한 번 읽고 읽기 전용으로 바꾼다. 단일 파일의 메모리 매핑에 비해 버퍼 용량만큼 RAM이 더 필요하다. 시스템 표, 별칭, 회절선 위치와 원소 집합은 기존과 같다.
+
+[실자료 비교](../pxrd/expand/verify_lines.py)를 3,983,209개에서 4,294,225개로 확장했던 자료로 수행했다. 앞의 2,880,962,928바이트를 참조하고 나머지 115,532,364바이트를 별도로 저장했다. 연속 파일과 공유 버퍼의 회절선 499,415,882개가 같았고, 고정 난수 벡터 하나로 계산한 대표 구조 4,294,225개의 검색 점수가 전부 같았다.
+
+| SHA-256 대조 | 값 |
+|---|---|
+| 회절선 바이트 전체 | `67148fd47fdf3d6b494f9d5977de8476a2683cf980327431b66e10a2d7b9c21c` |
+| 검색 점수 벡터 | `47effefb110aaf242b424426eee069823c099d11b671d6ca47a8b8de1dfa4e5e` |
+
+```bash
+python -m pxrd.expand.verify_lines . afdb
+python -m pxrd.expand.append ndb nomad_final alex_ps alex_scan mp26c --base afdb --share-lines
+python -m pxrd.expand.integrity ndb --base afdb
+python -m pxrd.expand.append hdb oqmd21 jarvis25 cod_exp --base ndb --share-lines
+python -m pxrd.expand.integrity hdb --base ndb
+```
+
+설치 환경에서 심볼릭 링크를 지원하지 않으면 두 명령의 `--share-lines`를 생략하면 된다. 물리 파일별 해시는 달라지지만 [무결성 검사](../pxrd/expand/integrity.py)의 `logical_lines_sha256`은 일치해야 한다.
