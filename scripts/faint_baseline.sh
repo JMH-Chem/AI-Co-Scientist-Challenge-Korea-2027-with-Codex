@@ -10,7 +10,7 @@ case "$part" in
 esac
 bank=${3:-faint}
 case "$bank/$part" in
-    faint/*|simplex/tune|simplex/test) ;;
+    faint/*|simplex/tune|simplex/test|cohort/tune|cohort/test) ;;
     *) echo "Unknown synthetic cohort" >&2; exit 2;;
 esac
 input="$bank/$part"
