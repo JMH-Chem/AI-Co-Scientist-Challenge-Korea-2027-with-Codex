@@ -160,13 +160,16 @@ def inspect(data, coords, phase):
     return summary
 
 
-def shortlist(folders, fits, predictions, pilot=False):
+def shortlist(folders, fits, predictions, pilot=False, expected=None):
     if pilot:
         # Deterministic early collection. No later page or new batch can enter the check.
-        ids = selected(folders[:9], 94, -1e8, True, [fits, predictions], 6)
+        ids = selected(folders[:10], 94, -1e8, True, [fits, predictions], 6)
     else:
         ids = selected(folders, 160, -np.inf, True, [fits, predictions], 10)
-    print("IDs", len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), flush=True)
+    digest = hashlib.sha256("\n".join(ids).encode()).hexdigest()
+    if expected and digest != expected:
+        raise ValueError("unexpected archive shortlist")
+    print("IDs", len(ids), digest, flush=True)
     return {i.encode() for i in ids}
 
 
@@ -178,9 +181,10 @@ if __name__ == "__main__":
     p.add_argument("predictions", type=Path)
     p.add_argument("phase", choices=["tune", "test"])
     p.add_argument("folders", type=Path, nargs="+")
+    p.add_argument("--expected")
     args = p.parse_args()
     metadata = np.load(args.data, allow_pickle=False, mmap_mode="r")
-    ids = shortlist(args.folders, args.fits, args.predictions, pilot=True)
+    ids = shortlist(args.folders, args.fits, args.predictions, pilot=True, expected=args.expected)
     coords, rejected = known(metadata, args.cache, ids)
     print("usable", len(coords), "rejected", dict(rejected), flush=True)
     print(json.dumps(inspect(metadata, coords, args.phase), indent=2))
