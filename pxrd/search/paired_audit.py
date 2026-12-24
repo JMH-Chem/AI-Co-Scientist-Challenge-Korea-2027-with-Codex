@@ -6,6 +6,8 @@ from collections import Counter
 from multiprocessing import Pool
 from pathlib import Path
 
+from scipy.stats import binomtest
+
 from pxrd.expand import audit
 from pxrd.report import check, read
 from pxrd.search.audit import row_matcher
@@ -104,8 +106,12 @@ def diagnose(item):
         out[a + "_count"] = int(kept and not count_ok)
         out[a + "_rank"] = int(kept and count_ok and not hits[a])
     for a, b in PAIRS:
-        out[a + "-" + b + "_gain"] = int(hits[a] and not hits[b])
-        out[a + "-" + b + "_loss"] = int(hits[b] and not hits[a])
+        pair = a + "-" + b
+        gain, loss = hits[a] and not hits[b], hits[b] and not hits[a]
+        out[pair + "_gain"] = int(gain)
+        out[pair + "_loss"] = int(loss)
+        out[pair + "_newly_retained_hit"] = int(gain and not available.get(b, available["A"]))
+        out[pair + "_dropped_hit"] = int(loss and not available.get(a, available["A"]))
     return k, out
 
 
@@ -126,7 +132,12 @@ def summarize(row):
         gain, loss = row[name + "_gain"], row[name + "_loss"]
         assert gain - loss == result[a]["correct"] - result[b]["correct"]
         result["paired"][name] = dict(
-            gain=gain, loss=loss, delta_pp=round(100 * (gain - loss) / n, 4)
+            gain=gain,
+            loss=loss,
+            delta_pp=round(100 * (gain - loss) / n, 4),
+            newly_retained_hit=row[name + "_newly_retained_hit"],
+            dropped_hit=row[name + "_dropped_hit"],
+            mcnemar_p_unadjusted=binomtest(gain, gain + loss).pvalue if gain + loss else 1.0,
         )
     return result
 

@@ -106,4 +106,14 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(result["A"]["search"], 1)
         self.assertEqual(result["B80"]["rank"], 1)
         self.assertEqual(result["B80"]["count"], 1)
-        self.assertEqual(result["paired"]["B80-B40"], dict(gain=1, loss=0, delta_pp=25.0))
+        self.assertEqual(
+            result["paired"]["B80-B40"],
+            dict(
+                gain=1,
+                loss=0,
+                delta_pp=25.0,
+                newly_retained_hit=1,
+                dropped_hit=0,
+                mcnemar_p_unadjusted=1.0,
+            ),
+        )
