@@ -104,3 +104,146 @@ class PreciseTest(unittest.TestCase):
             db.close()
             with self.assertRaises(FileExistsError):
                 extend(out, ["more"], root, root)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pxrd_response"), "compile the profile extension")
+class ProfileTest(unittest.TestCase):
+    def test_continuous_response(self):
+        from pxrd.refit.profile import Shape, render
+
+        x = np.linspace(5, 90, 8501)
+        peaks = np.array([[5.128, 1.0], [39.84321, 0.45], [89.92, 0.2]])
+        for split in (True, False):
+            h = Shape(split, 0.054, 0.28)
+            y = render(peaks, h)
+            expected = np.zeros_like(y)
+            modes = [(WAVELENGTH, 1.0)] if not split else [(1.54060, 2 / 3), (1.54440, 1 / 3)]
+            for a, b in peaks:
+                for wave, height in modes:
+                    pos = 2 * np.degrees(np.arcsin(np.sin(np.deg2rad(a / 2)) * wave / WAVELENGTH))
+                    dist = ((x - pos) / h.width) ** 2
+                    r = 0.72 * np.exp(-4 * np.log(2) * dist) + 0.28 / (1 + 4 * dist)
+                    expected += height * b * r
+            np.testing.assert_allclose(y, expected, atol=5e-4)
+        with self.assertRaises(ValueError):
+            render(np.array([[30, -1.0]]), h)
+
+    def test_adjoint(self):
+        from pxrd.refit.profile import SHAPES, adjoint, emission, kernel
+
+        rng = np.random.default_rng(7)
+        peaks, target = rng.normal(size=(2, 4251))
+        for shape in SHAPES:
+            v = np.zeros_like(peaks)
+            for ix, weight in emission(shape.split):
+                np.add.at(v, ix, weight * peaks)
+            forward = np.convolve(v, kernel(shape.width, shape.eta, 0.02)[0], mode="same")
+            self.assertAlmostEqual(
+                float(forward @ target), float(adjoint(target, shape)[0] @ peaks), places=8
+            )
+
+    def test_variance_projection(self):
+        from pxrd.refit.fit import Background, deviance
+        from pxrd.refit.profile import estimate_counts
+
+        rng = np.random.default_rng(18)
+        for n in (4251, 8501):
+            u = np.linspace(0, 1, n)
+            design = np.interp(u, np.linspace(0, 1, 35), rng.random(35))
+            bg = Background(rng.uniform(0.1, 3, n))
+            vals = rng.normal(size=(5, n))
+            np.testing.assert_allclose(bg.project(design), 0, atol=1.0e-11)
+            np.testing.assert_allclose(bg.project(vals) @ (design * bg.root), 0, atol=1.0e-10)
+            np.testing.assert_allclose(bg.project(vals)[0], bg.project(vals[0]))
+        y = (rng.poisson(50, 8501) / 1723).astype("f")
+        self.assertEqual(estimate_counts(y), 1723)
+        self.assertAlmostEqual(deviance(y.astype(float), y.astype(float), 1723), 0.0)
+        self.assertGreater(deviance(y, y * 1.2, 1723), 0.0)
+        self.assertTrue(np.isfinite(estimate_counts(np.full(8501, 0.1))))
+
+    def test_refinement(self):
+        from pxrd.refit.fit import Scan
+        from pxrd.refit.profile import Shape, render
+
+        true = Shape(True, 0.084)
+        parts = [np.array([[25.671, 1.0], [68.957, 0.45]]), np.array([[35.1, 1.0]])]
+        y = 0.021 + render(parts[0], true) * 0.7 + render(parts[1], true) * 0.12
+        scan = Scan(y, None)
+        scan.peaks = dict(enumerate(parts))
+        est = scan.refine((0, 1), Shape(True, 0.07))
+        self.assertAlmostEqual(est.width, true.width, places=3)
+        fit = scan.fit((0, 1), est)
+        self.assertTrue(fit.active)
+        self.assertLess(fit.dev, scan.fit((0,), est).dev)
+        self.assertGreater(fit.drop[0], fit.drop[1])
+
+
+class SelectorTest(unittest.TestCase):
+    @staticmethod
+    def summary():
+        levels = []
+        for n in range(1, 5):
+            levels.append(
+                dict(
+                    rows=list(range(n)),
+                    wls=list(range(n)),
+                    missing=max(2 - n, 0),
+                    active=n < 4,
+                    overlap=n - 1,
+                    novel=0,
+                    redundant=0,
+                    min_elements=2,
+                    max_elements=3,
+                    width=0.08,
+                    split=True,
+                    energy=0.14 / (n + 1),
+                    dev=[29010, 8512, 8503, 8500][n - 1],
+                    height=[0.15] * n,
+                    drop=[300] * n,
+                    min_height=0.5,
+                    balance=0.7,
+                    positive=4.0,
+                    negative=3.7,
+                    tails=0.01,
+                    baseline=0.012,
+                )
+            )
+        return dict(
+            elements=4, candidates=2000, counts=1200.0, median=0.02, signal=77500.0, levels=levels
+        )
+
+    def test_ids_never_enter_features(self):
+        from pxrd.refit.select import features
+
+        record = self.summary()
+        x = features(record)
+        record["sample_id"] = "ignored"
+        record["levels"][1]["rows"] = [1000, 2000]
+        record["levels"][2]["wls"] = [1000, 2000, 3000]
+        self.assertEqual(features(record), x)
+        self.assertEqual(len(x), 115)
+        record["levels"].pop()
+        self.assertEqual(len(features(record)), 115)
+
+    def test_counts_constrained_by_elements_and_coefficients(self):
+        from pxrd.refit.select import candidates, physical
+
+        record = self.summary()
+        self.assertEqual(physical(record), 1)
+        selected, _ = candidates(
+            record, np.array([0.9, 0.08, 0.02, 0]), np.array([0, 0.08, 0.02, 0.9])
+        )
+        self.assertTrue(all(len(v) == 2 for v in selected.values()))
+
+    def test_public_page_order(self):
+        from pxrd.expand.nomad import validate
+
+        frame = {
+            "pagination": {"total": 6, "next_page_after_value": "B"},
+            "data": [{"entry_id": "A"}, {"entry_id": "B"}],
+        }
+        self.assertEqual(validate(frame, None, None), ("B", 6))
+        with self.assertRaises(ValueError):
+            validate(frame, "B", 6)
+        with self.assertRaises(ValueError):
+            validate(frame, None, 5)
