@@ -44,6 +44,7 @@ RUNS.update(
     GNOME=("gnome", ""),
     MC3D=("mc3d", ""),
     MCELL=("mcell", ""),
+    WINDOW=("window", ""),
 )
 
 
