@@ -40,6 +40,9 @@ RUNS.update(
     ANCHOR=("anchor", ""),
     PARTNERS=("partners", ""),
     CO=("co_phases", ""),
+    LAYERS=("layers", ""),
+    GNOME=("gnome", ""),
+    MC3D=("mc3d", ""),
 )
 
 

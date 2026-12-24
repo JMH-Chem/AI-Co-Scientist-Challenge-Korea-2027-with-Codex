@@ -3,7 +3,7 @@
 set -euo pipefail
 part=${1:?tune or test}
 bank=${2:?full or cross}
-extra=${3:?aflow1, layers or gnome}
+extra=${3:?aflow1, layers, gnome or mc3d}
 workers=${4:-1}
 case "$part" in tune|test) ;; *) exit 2;; esac
 case "$bank" in
@@ -21,6 +21,7 @@ case "$bank" in
 esac
 case "$extra" in
     aflow1) sources=(../staging/aflow1) ;;
+    mc3d) sources=(../staging/mc3d_pbe_v1 ../staging/mc3d_pbesol_v1 ../staging/mc3d_pbesol_v2) ;;
     gnome) sources=(../staging/gnome) ;;
     layers) sources=(../staging/alex_1d ../staging/alex_2d) ;;
     *) exit 2;;

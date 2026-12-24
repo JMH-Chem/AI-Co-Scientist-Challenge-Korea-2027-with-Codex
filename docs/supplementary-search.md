@@ -86,3 +86,46 @@ python -m pxrd.expand.api_sample oqmd-current-100.json
 # 처음 3,983,209개가 있는 경로에서 실행한다. 입력 원소 목록 이외에 대회 자료는 쓰지 않는다.
 python -W ignore -m pxrd.expand.vintage surveys --download
 ```
+
+## 잔차 검색의 첫 양성·음성 대조
+
+[예측 전에 정한 기준](#사전-비교-조건)에 따라 첫 두 출처를 각각 같은 출발점에서 조정했다. 원본 포함 1,200건에서 두 방법 모두 기존 생성 2건을 유지했고 정답 1,181건에 변동이 없었다.
+
+| 조정에서 초기 DB에 없던 출처의 상을 포함하는 합성 시료 | 1상 | 2상 | 3상 | 4상 | 전체 / 600 | 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|
+| FCAV | 225 | 56 | 54 | 56 | 391 | — |
+| 출처 원본 추가, AFLOW-1 | 266 | 67 | 63 | 60 | **456** | **65 / 0** |
+| 저차원 구조만 추가 | 225 | 56 | 54 | 56 | 391 | 0 / 0 |
+
+조건에 들어간 308건에서 AFLOW-1의 공개 구조를 찾은 결과, 138건이 적합 조건을 통과하고 이 중 136건이 기기·배경 재확인까지 통과했다. 기존 156건에서 채택을 유지했다. 저차원 구조로 바뀐 경우는 없었다. 양성 대조의 65건은 일부러 제외했던 실제 자료를 마지막에 제공한 효과다.
+
+| 방법 | 원본 포함 동결 목록 SHA-256 | 출처를 초기에 뺀 동결 목록 SHA-256 |
+|---|---|---|
+| AFLOW-1 | `de7b45a4bf3b8f2c54b87521e7444a6e944a29a77d5da2db3cddb4fe8062faba` | `abfa04083e8c888937324bae3038aa2aeed6841c5114b3154c211685fd9ebf9a` |
+| 저차원 | `754090bdb75f5683005635bf47ce4ae83084d43c732e8565d5927aa8b515837e` | `55370992b7c3802153eedec9f9eaf28250b62d5f5df5194567317ef7539bdcc7` |
+
+## MC3D 공개 구조의 추가 비교 조건
+
+잔차에 실제 실험에서 보고된 구조의 계산판이 맞는지 보기 위해 Huber 외의 [Materials Cloud Three-Dimensional Crystals Database](https://doi.org/10.24435/materialscloud:rw-t0)와 [이후 배포 자료](https://doi.org/10.24435/materialscloud:23-ge)를 조사했다. 저장소 논문 자료의 라이선스는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)이다. [Materials Cloud OPTIMADE의 공개 자료](https://www.materialscloud.org/optimade/main/v1/links)에서 PBE 1판, PBEsol 1판·2판을 사용한다. 계산이 끝난 격자와 원자 위치로 분말 회절선을 다시 계산한다.
+
+- [전체 자료 읽기](../pxrd/expand/mc3d.py)는 관측 조건을 전송하지 않는다. 판별 ID의 오름차순으로 500건씩 받는다. ID의 유일성과 순서, 원소 목록과 자리 수, 제공한 경우 셀 부피의 일치, 3차원 주기와 비특이 격자를 검사한다. 최종 좌표는 분율 좌표로 변환한다. 원본은 포함하지 않는다.
+- 세 판을 함께 사용해 저차원 자료와 동일한 합성 통과 기준을 적용한다. AFLOW-1 양성 대조 및 해당 자료의 조정·별도 점검이 모두 통과해야 한다. 통과한 조건은 **N의 FBV**를 출발점으로 원소 치환과 독립적으로 비교한다. 이 조건은 저차원 및 GNoME에도 적용한다. [개발용 예측](../scripts/shard_predict.sh)은 기존 FBV에서 채택한 생성물은 유지하며 동일 또는 한 건 차이는 따로 채점하지 않는다.
+- 초기 전체 검색에 들어갔을 때의 효과를 나타내지는 않는다. 격자 최적화나 원소 치환을 수행하지 않으므로 계산 방법 간 격자 길이 차이가 크면 관측을 설명하기 어렵다.
+
+```bash
+python -m pxrd.expand.mc3d surveys mc3d-pbe-v1 mc3d-pbesol-v1 mc3d-pbesol-v2 --fetch
+python -m pxrd.expand.import_db mc3d_pbe_v1 mc3d_pbesol_v1 mc3d_pbesol_v2
+python -m pxrd.expand.precompute --workers 1 mc3d_pbe_v1 mc3d_pbesol_v1 mc3d_pbesol_v2
+cd precision
+for bank in full cross; do
+    bash "$repo/scripts/shard_study.sh" tune "$bank" mc3d 1
+done
+```
+
+### MC3D의 원자료 검증
+
+공개 API 버전 1.2.0에서 PBE 1판 34,970개, PBEsol 1판 34,111개, 2판 33,142개를 읽었다. 세 판을 합한 102,223건에는 같은 물질의 반복 계산이 있다. PBEsol 2판의 8건은 별도 셀 부피 필드가 비어 있었다. 격자 벡터는 모두 존재해 행렬식의 절댓값으로 부피를 계산했다. 부피 필드가 제공된 행에서는 상대 오차 0.0002% 조건을 함께 검사했다. [고정한 해시](../pxrd/expand/mc3d.json)는 각 자료의 선택 필드를 키 순으로 정렬해 JSON 한 줄에 하나씩 직렬화한 값이다. API의 현재 시각이나 페이지 메타데이터는 제외했다.
+
+### GNoME의 조정 결과
+
+원본 포함 1,181/1,200건, AFLOW-1을 처음에 뺀 조건 391/600건으로 FCAV와 같았다. 새롭게 고른 구조가 없었다. 해시는 각 조건에서 `66e95b50440f5043db84b292fba3933f565ea8ebe8799be75ca8b85b0286abe9`, `1df5aa93cfdc188a3fc2d7bb08c497e93ded8d9b450e65fc04f6d62f63a78761`이다. 합성 별도 점검의 대상으로 남긴다.

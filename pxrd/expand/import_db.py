@@ -100,6 +100,11 @@ def current_mp(counts):
 
 
 def stream(name, counts, table=None):
+    if name.startswith("mc3d_"):
+        from pxrd.expand.mc3d import rows
+
+        yield from rows(name, counts)
+        return
     if name == "gnome":
         from pxrd.expand.gnome import rows
 

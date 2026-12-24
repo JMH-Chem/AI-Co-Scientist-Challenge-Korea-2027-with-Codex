@@ -82,3 +82,62 @@ class AlexandriaReleaseTests(unittest.TestCase):
             target.write_bytes(bz2.compress(b"{}"))
             with self.assertRaises(ValueError):
                 list(entries(target))
+
+
+class MaterialsCloudTests(unittest.TestCase):
+    def setUp(self):
+        self.cell = {
+            "id": "synthetic-public-cell",
+            "attributes": {
+                "elements": ["Si"],
+                "nsites": 2,
+                "species_at_sites": ["Si", "Si"],
+                "dimension_types": [1, 1, 1],
+                "cartesian_site_positions": [[0, 0, 0], [1.2, 1.2, 1.2]],
+                "lattice_vectors": np.diag([6, 6, 6]).tolist(),
+                "structure_features": [],
+                "_mcloud_cell_volume": 216.0,
+            },
+        }
+
+    def test_cartesian(self):
+        from pxrd.expand.mc3d import convert
+
+        key, numbers, xyz, cell, cart = convert(self.cell)
+        self.assertEqual(key, "synthetic-public-cell")
+        self.assertEqual(numbers, [14, 14])
+        np.testing.assert_allclose((xyz @ np.linalg.inv(cell))[1], [0.2, 0.2, 0.2])
+        self.assertTrue(cart)
+
+    def test_unphysical_or_disordered(self):
+        from pxrd.expand.mc3d import convert
+
+        initial = self.cell["attributes"]
+        for bad in (dict(nsites=3), dict(_mcloud_cell_volume=200), dict(elements=["Fe"])):
+            with self.assertRaises(ValueError):
+                convert(dict(self.cell, attributes=initial | bad))
+        initial["_mcloud_cell_volume"] = None
+        self.assertIsNotNone(convert(self.cell))
+        with self.assertRaises(ValueError):
+            convert(dict(self.cell, attributes=initial | dict(lattice_vectors=np.zeros((3, 3)))))
+        initial["structure_features"] = ["disorder"]
+        self.assertIsNone(convert(self.cell))
+
+    def test_closed_public_pages(self):
+        from pxrd.expand.mc3d import records, url
+
+        name = "mc3d-pbe-v1"
+        with self.assertRaises(ValueError):
+            url("other", 0)
+        with self.assertRaises(ValueError):
+            url(name, 13)
+        page = {"meta": {"data_available": 34970}, "data": []}
+        with self.assertRaises(ValueError):
+            records(name, page, 0, "")
+        page["data"] = [{"type": "structures", "id": str(i).zfill(5)} for i in range(470)]
+        self.assertEqual(records(name, page, 34500, ""), page["data"])
+        with self.assertRaises(ValueError):
+            records(name, page, 34500, "00000")
+        page["data"][-1] = page["data"][0]
+        with self.assertRaises(ValueError):
+            records(name, page, 34500, "")

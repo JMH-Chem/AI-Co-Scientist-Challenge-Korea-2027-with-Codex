@@ -1,0 +1,20 @@
+{
+  "mc3d-pbe-v1": {
+    "total": 34970,
+    "ordered": 34970,
+    "missing_volume": 0,
+    "sha256": "2139f5d6998e4010cb9de0346b4f32589c0b4547d8907ee7f97fe83ff2a86b67"
+  },
+  "mc3d-pbesol-v1": {
+    "total": 34111,
+    "ordered": 34111,
+    "missing_volume": 0,
+    "sha256": "703fe68708549c9741645de267723a9cf84a09f33744a4f16b0cdf63c234d092"
+  },
+  "mc3d-pbesol-v2": {
+    "total": 33142,
+    "ordered": 33142,
+    "missing_volume": 8,
+    "sha256": "03ad4d00c7459140b1dbbfd530b9175ca6803299a77f0427e626398920a199f4"
+  }
+}
