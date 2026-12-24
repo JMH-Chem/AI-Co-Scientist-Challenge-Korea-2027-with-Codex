@@ -257,3 +257,13 @@ python -W ignore -m pxrd.prototypes.donors diverse150.json --source other --size
 # 예시. 이전 단계의 점검 결과에 따라 마지막 인자 앞의 기준 파일을 정한다.
 bash "$repo/scripts/diverse_study.sh" tune miss sites 1
 ```
+
+## 채점 전 제출물의 차이
+
+[파일 비교](../pxrd/refit/changes.py)는 상의 순서를 무시하고 시료별 CIF 내용의 SHA-256을 중복 횟수와 함께 비교한다. 경로만 바뀐 경우는 같은 것으로 센다. 바이트가 달라도 결정학적으로 동치일 수 있다. 두 폴더에 동일한 입력 키가 있는지 확인하고 총 차이와 상 수가 바뀐 건수만 출력한다. 참조 구조와 채점 결과를 입력받지 않는다.
+
+```bash
+python -m pxrd.refit.changes runs/{aff_contrast_wls,affc,affca}
+```
+
+기존 F와 FC는 9건, F와 FCA는 22건, FC와 FCA는 14건이 달랐다. 각각 0, 1, 1건에서 상 수도 달랐다. 같은 입력에 대해 신규 변형이 이전에 채점한 변형과 파일 기준으로 한 건만 달라지면 그 하나의 정오를 역산할 수 있으므로 별도 개발용 채점을 하지 않는다. 이후 독립적으로 예측한 전체 실험에 포함할 수 있다.
