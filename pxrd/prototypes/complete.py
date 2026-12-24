@@ -1,0 +1,167 @@
+"""Index one unknown phase using the residual of predicted public co-phases.
+
+This module is strictly input-only. Even on synthetic scans the selected depth,
+held phases and proposed chemical supports all come from fit logs and inputs.
+"""
+
+import argparse
+import json
+import time
+from collections import Counter
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+from pymatgen.core import Structure
+from pymatgen.io.cif import CifWriter
+
+from pxrd.library import SYMBOL
+from pxrd.prototypes.cubic import library, search
+from pxrd.refit import run
+from pxrd.refit.fit import Scan
+from pxrd.refit.profile import Shape
+from pxrd.refit.select import read
+from pxrd.refit.spectral import Spectrum, record_shape
+
+
+def supports(elements, parent_symbols, replaced):
+    """Always cover the full input, also testing shared and light elements."""
+    used = frozenset().union(*parent_symbols)
+    absent = elements - used
+    guesses = [absent, absent | replaced]
+    if "O" in used:
+        guesses.append(absent | {"O"})
+    return list(dict.fromkeys(g for g in guesses if 1 <= len(g) <= 4))
+
+
+def jobs(info, symbols, elements):
+    """Give priority to a poorly fitted lattice, then the least significant phase."""
+    rows = tuple(info["rows"])
+    if len(elements) <= 4:
+        yield (), elements
+    if len(rows) < 2:
+        return
+    preferred = info.get("metric_row", info.get("shifted"))
+    order = sorted(range(len(rows)), key=lambda j: (rows[j] != preferred, info["drop"][j], j))
+    for j in order:
+        parent = rows[:j] + rows[j + 1 :]
+        for support in supports(elements, [symbols[r] for r in parent], symbols[rows[j]]):
+            yield parent, support
+
+
+def profile_trials(info, initial, parent):
+    primary = record_shape(info) if "alpha" in info else Shape(info["split"], info["width"])
+    yield primary
+    if not parent:
+        split, width, other = initial
+        yield Shape(not split, other) if split == primary.split else Shape(split, width)
+
+
+def worthwhile(info):
+    return info["missing"] > 0 or info["dev"] > 8501 * 1.09 or info["positive"] > 8
+
+
+def choose(fit, fraction):
+    """Accept only if excess deviance declines and the improvement is material."""
+    if not 0 <= fraction <= 1:
+        raise ValueError("invalid fraction")
+    if fit["model"] is None:
+        return False
+    return fit["dev"] - fit["model"]["dev"] > max(120.0, fraction * (fit["dev"] - 8501))
+
+
+def encode(fit, model, a, parent):
+    z, f, cell = model.vectors(a)
+    structure = Structure(
+        np.frombuffer(cell, "<f8").reshape(3, 3),
+        list(z),
+        np.frombuffer(f, "<f8").reshape(-1, 3),
+    )
+    return {
+        "parents": parent,
+        "dev": float(fit.dev),
+        "width": float(fit.shape.width),
+        "split": fit.shape.split,
+        "height": fit.amplitudes.tolist(),
+        "identifier": model.motif.identifier,
+        "edge": a,
+        "elements": [SYMBOL[n] for n in model.z],
+        "cif": str(CifWriter(structure)),
+    }
+
+
+def propose(y, elements, prev, picks, db, finder=search):
+    old = prev["levels"][len(picks) - 1]
+    if list(picks) != list(old["rows"]) or not picks or len(picks) > 4:
+        raise ValueError("expected the chosen public fit")
+    record = dict(original=picks, dev=old["dev"], model=None, trials=0)
+    if not worthwhile(old):
+        return record
+    symbols = {}
+    for r in picks:
+        data = db.execute("select numbers from systems where id=?", (int(r) + 1,)).fetchone()
+        if not data:
+            raise ValueError("unknown public row")
+        symbols[r] = frozenset(SYMBOL[i] for i in np.frombuffer(data[0], "<i4"))
+        if not symbols[r].issubset(elements):
+            raise ValueError("inconsistent elements")
+    scan = (Spectrum if "alpha" in old else Scan)(y, db)
+    best = old["dev"] - 120.0
+    for parent, support in jobs(old, symbols, elements):
+        for shape in profile_trials(old, prev["initial"], parent):
+            record["trials"] += 1
+            trial = finder(scan, parent, shape, support)
+            if trial is None or trial[0].dev >= best:
+                continue
+            best = trial[0].dev
+            record["model"] = encode(*trial, parent)
+    return record
+
+
+def worker(i):
+    sid = ids[i]
+    return sid, propose(y[i], elements[i], logs[sid], candidates[sid][method], run.db, finder)
+
+
+def main(args):
+    global ids, elements, y, logs, candidates, method, finder
+    ids, elements, y = run.read(args.inputs)
+    logs = read(args.fits)
+    candidates = read(args.predictions)
+    if set(ids) != logs.keys() or set(ids) != candidates.keys():
+        raise ValueError("unmatched observations")
+    method = args.method
+    if args.family == "axial":
+        from pxrd.prototypes import axial
+
+        axial.library()
+        finder = axial.search
+    else:
+        library()
+        finder = search
+    start = time.monotonic()
+    counts = Counter()
+    with args.output.open("x") as out, Pool(args.workers, initializer=run.startup) as pool:
+        for j, (name, fit) in enumerate(pool.imap(worker, range(len(ids))), 1):
+            print(json.dumps([name, fit], allow_nan=False, separators=(",", ":")), file=out)
+            counts.update(
+                trials=fit["trials"],
+                examined=int(fit["trials"] > 0),
+                loose=int(choose(fit, 0.60)),
+                strict=int(choose(fit, 0.90)),
+            )
+            if j in [1, 10, len(ids)] or j % 100 == 0:
+                out.flush()
+                print(j, dict(counts), round(time.monotonic() - start, 1), flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("inputs", type=Path)
+    p.add_argument("fits", type=Path)
+    p.add_argument("predictions", type=Path)
+    p.add_argument("output", type=Path)
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--method", default="gated")
+    p.add_argument("--family", choices=("cubic", "axial"), default="cubic")
+    main(p.parse_args())
