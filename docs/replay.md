@@ -122,3 +122,25 @@ sha256sum lineup.json
 # 아래는 두 방법이 모두 score로 표시된 경우의 예시
 bash "$repo/scripts/score_lineup.sh" "$dev" "$score_python" n lineup.json "$published" P FBCA
 ```
+
+## 원소 치환까지 적용한 N의 개발용 결과 재현
+
+AFLOW-1과 N에서 앞 절의 공개 및 생성 비교를 완료한 뒤 수행한다. [치환 마스크와 두 예측](substitution.md)을 준비한다. 채점 단계 이전까지는 대회 정답 경로를 입력으로 받지 않는다. N과 AFLOW-1의 기존 예측 파일은 동결 시점 그대로 보존한다.
+
+```bash
+# 기존 N 작업 경로에서 시작한다. 두 예측은 이미 있으면 다시 만들지 않는다.
+bash "$repo/scripts/substitute_predict.sh" n fbv 1
+bash "$repo/scripts/substitute_predict.sh" n substitution 2
+prior=P,FBCA,RM,F,FCA,FB,Q,RQ,M,C,FC,FCAT
+python -m pxrd.refit.lineup n --arms FBV SUB \
+    --prior ../afdb af "$prior" --prior . n "$prior" >sub-plan.json
+sha256sum sub-plan.json
+# 최초 동결은 아래 해시를 사용했다. 다른 환경에서는 변경 내역을 검토하고 재등록한 후 별도로 채점한다.
+bash "$repo/scripts/score_lineup.sh" ../pxrd-challenge ../venv/bin/python n sub-plan.json \
+    0e388e95788093535a82c233b4f80cc039066a269add6745653e09b083310e94 FBV SUB
+python -m pxrd.refit.bundle runs/nsubstitution runs/nsubstitution.sha256 ../NSUB-dev.zip
+bash "$repo/scripts/hybrid_audit.sh" ../pxrd-challenge/reference n substitution 1
+python -W ignore -m pxrd.refit.partial ../pxrd-challenge/reference nsubstitution --workers 1
+```
+
+[부분 일치 진단](../pxrd/refit/partial.py)은 동결한 파일과 공식 결과가 있을 때만 실행한다. 전체 구조의 순서와 무관하게 일대일로 대응하며 상 수가 다를 때도 가능한 최대 대응 개수를 집계한다. 각 시료의 완전 일치 판정은 공식 결과와 일치해야 한다. 최대 대응이 여러 가지면 특정 상의 복원 여부가 유일하게 결정되는지 따로 표시한다. 부분 일치는 공식 성적에 가산되지 않는다.
