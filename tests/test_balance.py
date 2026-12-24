@@ -68,3 +68,16 @@ class PublicFrequencyTests(unittest.TestCase):
             decide({(1,): (np.inf, 0)}, forbidden, forbidden)
         with self.assertRaises(ValueError):
             decide({}, forbidden, forbidden)
+
+    def test_only_registered_ranker_is_exported(self):
+        from pxrd.refit.balance import retain
+
+        old = {"original": [1, 4], "contrast_wls": [2, 4]}
+        picks = {"f": [2, 4], "wls_raw": (2, 4), "blend_mild_pool": (3, 4)}
+        new = retain(picks, old, "blend_mild_pool")
+        self.assertEqual(new, {"f": [2, 4], "original": [1, 4], "balanced": (3, 4)})
+        self.assertIs(picks, retain(picks, old, None))
+        with self.assertRaises(ValueError):
+            retain(dict(picks, f=[1, 4]), old, "wls_raw")
+        with self.assertRaises(ValueError):
+            retain(dict(picks, wls_raw=[1]), old, "wls_raw")

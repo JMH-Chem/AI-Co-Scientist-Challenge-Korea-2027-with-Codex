@@ -134,3 +134,18 @@ done
 | 독립 이중선 | `df5f805bd4aa265ab920bf50c0d694d028ab6f2dbea00c41d80c94135deaf8a1` |
 | 기존 합성 | `f1ebbcc854f8cecc7bed090d32ac6ac0a15131102e1a8066b71d5b1647a744e8` |
 | 새 약한 상 | `09e5d72766ab270954d939eca558e1be77e33e00072eb8244adead8ee9b5e07b` |
+
+## 별도 점검 진행 방식
+
+독립 이중선 1,200건에서는 F 1,170건, 평균 비용과 0.5 보정 및 지지 합 1,172건으로 3건을 얻고 1건을 잃었다. 기존 합성 별도 점검에서는 1,194/1,200건을 유지했다. 이중 교체 실험의 주 비교인 가중 최소제곱은 두 자료에서 각각 1,170건, 1,194건으로 F와 같았다.
+
+새 약한 상 별도 점검을 포함해 앞서 명시한 통과 기준을 만족하는 경우 [예측 스크립트](../scripts/balance_predict.sh)를 적용한다. 정답 자료 없이 F의 상 수를 유지한 채 동결한 빈도표의 해시를 대조하고 `blend_mild_pool` 선택만 내보낸다. 이 결과를 FB, 앞서 FCA에서 사용한 입방·두 축 생성 규칙과 결합한 결과를 FBCA라 한다. 생성 후보를 채택하는 경우 그 시료의 다른 후보를 더 조합하지 않는다.
+
+```bash
+# 원래 합성 경로에서 별도 점검을 먼저 진행한다.
+for bank in separate split faint; do
+    bash "$repo/scripts/balance_study.sh" "$bank" test 1
+done
+# 점검을 통과한 경우에만 FCA까지 생성한 작업 DB에서 실행한다.
+bash "$repo/scripts/balance_predict.sh" "$tag" "$training/frequency.json" 2
+```

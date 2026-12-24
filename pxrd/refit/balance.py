@@ -131,6 +131,16 @@ def task(i):
     return sid, dict(f=selection["contrast_wls"], **new), n
 
 
+def retain(decisions, earlier, arm):
+    if arm is None:
+        return decisions
+    if arm not in ARMS or decisions["f"] != earlier["contrast_wls"]:
+        raise ValueError("unmatched earlier prediction or invalid method")
+    if len(decisions[arm]) != len(earlier["original"]):
+        raise ValueError("the number of phases is fixed")
+    return dict(original=earlier["original"], f=decisions["f"], balanced=decisions[arm])
+
+
 def main(args):
     global counts, ids, profiles, records, picks
     ids, _, profiles = run.read(args.inputs)
@@ -142,7 +152,8 @@ def main(args):
     stats = Counter()
     with args.output.open("x") as f, Pool(args.workers, initializer=start) as pool:
         for j, (sid, decisions, n) in enumerate(pool.imap(task, range(len(ids))), 1):
-            f.write(json.dumps([sid, decisions], allow_nan=False, separators=(",", ":")) + "\n")
+            outcome = retain(decisions, picks[sid], args.keep)
+            f.write(json.dumps([sid, outcome], allow_nan=False, separators=(",", ":")) + "\n")
             stats.update(examined=int(n > 0), close=int(n > 1), options=n)
             for arm in ARMS:
                 if tuple(decisions["f"]) != decisions[arm]:
@@ -160,4 +171,5 @@ if __name__ == "__main__":
     p.add_argument("frequency", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--keep", choices=ARMS, help="export only one registered ranker")
     main(p.parse_args())
