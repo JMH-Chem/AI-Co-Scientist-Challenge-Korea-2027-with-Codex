@@ -284,3 +284,15 @@ AFLOW-1 SUB의 오답 282건을 분류하면 조합 부재 216건, 탐색 탈락
 bash "$repo/scripts/substitute_study.sh" tune full 1 orbit
 bash "$repo/scripts/substitute_study.sh" tune miss 1 orbit
 ```
+
+### N의 WINDOW·LAYERS·GNOME 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `b2d7f93542ba53161c0bc189c0bf3099b4528755f792af675b6b8c61fd6a7faa`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| WINDOW | N SUB | 51 | 채점 | `9e0df93919fd7fe8cfe38e9bda7104ef7a97581e95683852d6165d693423fefc` |
+| LAYERS | N FBV | 0 | 동일 | `5f2acfeb1580ffa6d8f1c3485d9b6512c71e0985f799b313d8f99f879d52ba72` |
+| GNOME | N FBV | 0 | 동일 | `bfa996a84014eb80b148254781e8e22278763037077ab1637499f49893fc1d02` |
+
+SUB의 기존 생성 후보 33건 모두를 유지하면서 217개 후보를 추가 검토했다. 재확인을 시행한 95개 중 51개가 선택됐다. 그중 한 시료에서 예측 상 수가 바뀌었다. [별도 자료 두 종류](supplementary-search.md)를 사용한 대안은 동결된 N FBV와 시료별 제출 내용이 완전히 같았다. WINDOW에는 두 자료를 사용하지 않았다.
