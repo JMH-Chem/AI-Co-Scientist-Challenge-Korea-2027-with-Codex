@@ -1,0 +1,132 @@
+"""Register a fixed evaluation order and flag repeated or single-change outputs.
+
+Only prediction files enter the comparison. No score, reference or individual
+signature is exported. Protect both the submission and its supporting logs.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+
+from pxrd.refit.changes import compare, signatures
+
+# Check the primary public and hybrid methods before auxiliary ablations.
+RUNS = {
+    "P": ("", "_mixed"),
+    "FBCA": ("fbca", ""),
+    "RM": ("rm", "_gated"),
+    "F": ("f", "_contrast_wls"),
+    "FCA": ("fca", ""),
+    "FB": ("fb", "_balanced"),
+    "Q": ("q", "_gated"),
+    "RQ": ("rq", "_gated"),
+    "M": ("m", "_gated"),
+    "C": ("c", ""),
+    "FC": ("fc", ""),
+    "FCAT": ("fcat", ""),
+    "FCAV": ("fcav", ""),
+}
+
+
+def digest(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def check(root, stem, folder):
+    manifest = root / "runs" / f"{stem}.sha256"
+    if manifest.is_symlink() or not manifest.is_file():
+        raise ValueError("missing or linked manifest")
+    files = set()
+    for line in manifest.read_text().splitlines():
+        value, name = line.split("  ", 1)
+        rel = Path(name)
+        if (
+            not re.fullmatch("[0-9a-f]{64}", value)
+            or rel.is_absolute()
+            or rel in files
+            or ".." in rel.parts
+            or not (root / rel).is_file()
+            or (root / rel).is_symlink()
+            or not (root / rel).resolve().is_relative_to(root.resolve())
+            or digest(root / rel) != value
+        ):
+            raise ValueError("invalid frozen file")
+        files.add(rel)
+    submitted = root / "runs" / folder
+    if not submitted.is_dir() or submitted.is_symlink():
+        raise ValueError("missing export")
+    if any(path.relative_to(root) not in files for path in submitted.rglob("*") if path.is_file()):
+        raise ValueError("unregistered file in submission")
+    return digest(manifest)
+
+
+def decide(prior, options):
+    """Prefer fixed earlier entries. Ignore redundant scores and tiny changes."""
+    accepted = dict(prior)
+    result = {}
+    for label, record in options.items():
+        if label in accepted or not record:
+            raise ValueError("duplicate label or missing predictions")
+        row = {"action": "score", "total": len(record)}
+        if accepted:
+            diffs = {name: compare(prev, record) for name, prev in accepted.items()}
+            closest = min(diffs, key=lambda k: diffs[k]["changed"])
+            d = diffs[closest]
+            row.update(closest=closest, **d)
+            if d["changed"] == 0:
+                row["action"] = "same"
+            elif d["changed"] == 1:
+                row["action"] = "withhold"
+        if row["action"] == "score":
+            accepted[label] = record
+        result[label] = row
+    return result
+
+
+def exports(root, tag, methods):
+    files, records = {}, {}
+    if len(methods) != len(set(methods)):
+        raise ValueError("repeated method")
+    for method in methods:
+        suffix, arm = RUNS[method]
+        stem = tag + ("1" if tag == "af" and method == "P" else suffix)
+        folder = stem + arm
+        label = tag + "-" + method
+        files[label] = dict(stem=stem, name=folder, sha256=check(root, stem, folder))
+        data = signatures(root / "runs" / folder)
+        if len(data) != 2000:
+            raise ValueError("expected the full development set")
+        records[label] = data
+    return files, records
+
+
+def plan(a):
+    base = {}
+    for path, tag, header in a.prior:
+        if tag not in ("af", "n", "extended", "j") or tag == a.tag:
+            raise ValueError("invalid prior catalogue")
+        methods = header.split(",")
+        if not set(methods).issubset(RUNS):
+            raise ValueError("invalid prior methods")
+        _, records = exports(Path(path), tag, methods)
+        if set(base).intersection(records):
+            raise ValueError("repeated prior prediction")
+        base.update(records)
+    selected = a.arms or (["P", "FBCA"] if a.tag == "j" else list(RUNS))
+    files, records = exports(a.root, a.tag, selected)
+    eligible = decide(base, records)
+    return {key: {**files[key], **row} for key, row in eligible.items()}
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("tag", choices=["af", "n", "extended", "j"])
+    p.add_argument("--root", type=Path, default=Path("."))
+    p.add_argument("--arms", nargs="+", choices=list(RUNS))
+    p.add_argument(
+        "--prior", action="append", nargs=3, metavar=("ROOT", "TAG", "ARMS_CSV"), default=[]
+    )
+    print(json.dumps(plan(p.parse_args()), indent=2))

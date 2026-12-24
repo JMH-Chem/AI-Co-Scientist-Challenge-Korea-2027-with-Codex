@@ -105,3 +105,20 @@ bash "$repo/scripts/replay_bank.sh" base additions j j share
 ```
 
 중간 DB를 갖고 있으면 H 폴더를 보존한 채 `python -m pxrd.expand.append j nomad_stages nomad_xml nomad_second --base extended --share-lines`로도 같은 순서의 구조와 회절선을 만들 수 있다. 이때는 추가 자료 폴더에서 명령을 실행하거나 staging을 그 폴더로 연결한다. 예측을 시작하기 전에 `python -m pxrd.expand.integrity j --base extended`의 앞부분 검증을 통과해야 한다. 개발용 비교 대상으로 등록하지 않은 제출물과 변경이 한 건뿐인 제출물은 별도로 채점하지 않는다.
+
+## 제출 차이 사전 확인과 채점 대상 지정
+
+[비교 목록 생성](../pxrd/refit/lineup.py)은 공식 점수를 읽지 않고 동결 목록의 모든 파일을 검사한다. 제출 폴더에 미등록 파일이 있거나 관측 이름이 달라도 중단한다. 시료 안에서는 CIF의 SHA-256을 정렬하고 같은 구조 파일이 여러 번 등장한 횟수도 비교한다. 바이트가 다르더라도 결정학적으로 같은 구조일 수 있다.
+
+- 기존에 채점한 제출물을 먼저 비교 대상으로 둔다. 새 제출물은 먼저 P와 FBCA를 비교하고 이어 RM, F, FCA, FB, Q, RQ, M, C, FC, FCAT, FCAV를 살핀다. J의 기본 범위는 P와 FBCA다. 실제 채점 순서는 달라도 비교 목록의 우선순위를 바꾸지 않는다.
+- 이전 비교 대상 중 가장 유사한 제출물과 차이가 없으면 `same`, 한 시료만 바뀌면 `withhold`로 표시한다. 이 경우 새 제출물을 비교 기준에 보태거나 새 점수를 받지 않는다. 두 건 이상 차이가 나는 경우도 반복 실험에 따른 과적합 가능성은 남는다.
+- 기존 AFLOW-1의 13개 제출물로 점검했다. FCAV와 FCAT의 차이가 0건, FCAT와 FCA의 차이가 15건으로 재현됐다. 재사용한 목록의 SHA-256은 `d931e929d215d25e016681db46787ab12d9a1eddf9ff7c180ae3657f2cf67924`다. 이전 발표한 개별 점수를 소급해 변경하지 않았다. [채점 스크립트](../scripts/score_lineup.sh)에서 대상 제외와 기존 점수 파일 보존을 점검했다.
+
+```bash
+# N의 모든 제출물을 만든 뒤 N 작업 폴더에서 실행
+python -m pxrd.refit.lineup n --prior ../afdb af P,FBCA,RM,F,FCA,FB,Q,RQ,M,C,FC,FCAT >lineup.json
+sha256sum lineup.json
+# 목록의 해시와 개별 동결 해시, 제외 조건을 먼저 기록한다.
+# 아래는 두 방법이 모두 score로 표시된 경우의 예시
+bash "$repo/scripts/score_lineup.sh" "$dev" "$score_python" n lineup.json "$published" P FBCA
+```
