@@ -66,15 +66,24 @@ def main(a):
             return
         download(a.cache, ids, batch_size=48, original=True)
         received = set(ids)
+        found = set()
+        fields = 0
         for row in iterate(a.cache):
             if row["entry_id"] not in received:
                 continue
+            found.add(row["entry_id"])
+            fields += int("results" in row["archive"])
             if row["archive"]["metadata"]["mainfile"].split("/")[-1].split(".")[:3] != [
                 "vasprun",
                 "xml",
                 "relax2",
             ]:
                 raise ValueError("wrong stage for the archived coordinates")
+        if found != received:
+            raise ValueError("missing recovery records")
+        if not fields:
+            print("archive has no results for these IDs, skip nomad_original")
+            return
         stage(a.cache, ids, a.inputs, "nomad_original", original=True)
         check(Path("staging/nomad_original.db"), np.load(a.metadata, mmap_mode="r"), ids)
 

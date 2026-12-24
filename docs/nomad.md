@@ -132,7 +132,8 @@ python -m pxrd.lattice.remainder stages nomad/stages
 python -m pxrd.lattice.remainder original nomad/original --metadata nomad/transfer.npy \
     --profiles afdb/af1.jsonl afdb/af1-pred.jsonl --folders nomad/p[01][0-9]00 \
     --expected 68f9ce452a2decbf039b6348593c97dd1dbb1526749f788416ce1a366ee23b7a
-python -m pxrd.expand.precompute --workers 1 nomad_stages nomad_original
+python -m pxrd.expand.precompute --workers 1 nomad_stages
+if test -s staging/nomad_original.db; then python -m pxrd.expand.precompute --workers 1 nomad_original; fi
 # 강도 점검 통과 시에만 bank를 실행한다.
 bash "$repo/scripts/nomad_second.sh" bank 2
 # N의 F 예측을 동결한 뒤
@@ -153,3 +154,15 @@ bash "$repo/scripts/nomad_second.sh" fetch 1 "$registered_sha256"
 기존 3,983,209개 구조의 보존 파일에 이어 [재현 명령](replay.md)의 `extended`와 `research` 조합으로 N 및 H의 공개 추가분과 합성 훈련 자료를 묶었다. `additions.sha256`은 허용한 파일 31개를 담는다. SHA-256은 `58d81cb77986e2b4cbadcb11f08c486a296cfcc7dff31d8938d3f4a02049548f`, `pxrd-db-extensions.tar.zst`의 SHA-256은 `742ac615b61c512ec4a2cef5b7553bf0ad774e2a330e3cc2a01d0cdf8144f2ee`다. 압축을 다시 읽어 모든 파일을 검증했다. 공개 자료의 인용 및 이용 조건은 각 출처를 따른다. 저장소에는 실행 자료를 올리지 않는다.
 
 확장 실험용 CFID-AFLOW-1의 연속 색인은 변경 전 해시를 확인하고, 기존 DB의 앞 2,880,962,928바이트를 공유한 뒤 새 회절선 115,532,364바이트를 이어 읽도록 전환했다. 전체 SHA-256은 `67148fd47fdf3d6b494f9d5977de8476a2683cf980327431b66e10a2d7b9c21c`로 같았다. 연속 원본 색인과 기존 대표 행은 그대로 남는다.
+
+## 공개 자료의 누락 필드와 원본 계산 파일
+
+N에서 제외한 공개 ID 151개의 SHA-256은 `3034baefe33bdd0b0025f8bffce10438c891669505a49bc8eb46e1fabff0b0af`다. 단원소 LIB1 폴더가 142개이고 LIB2 폴더가 9개였다. NOMAD의 검색 색인에 격자가 있어도 보관 자료의 `structure_original`이 비어 있을 수 있다. 같은 공개 ID를 조회했으나 151개 모두 좌표가 없어 최초 복구를 중단했다. 해당 경로에서 읽은 구조는 0개다. 대체 후보나 추정 좌표를 그 자리에 채워 넣지 않는다.
+
+한 건의 원본 `vasprun.xml.relax2`에서 원자 순서와 마지막 구조를 읽어 공개 격자 및 조성과의 일치를 확인했다. [추가 복구 방법](../pxrd/lattice/finalpos.py)은 위 151개 공개 ID로 제한한다. 2차 이완의 `finalpos`가 유일해야 한다. 모든 좌표, 원자별 원소 수와 격자 계량을 검사해 통과한 계산 구조만 J의 두 번째 추가분인 `nomad_xml`로 사용한다. N과 H에는 넣지 않는다.
+
+```bash
+python -m pxrd.lattice.finalpos nomad/original nomad/xml nomad/transfer.npy --fetch
+python -m pxrd.lattice.finalpos nomad/original nomad/xml nomad/transfer.npy
+python -m pxrd.expand.precompute --workers 1 nomad_xml
+```
