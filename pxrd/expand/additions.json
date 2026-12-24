@@ -54,5 +54,17 @@
   "jarvis25.zip": {
     "sha256": "f9e0a3309f0000d5de1ec9e49c93963109ea45e63f451103f8f6595d2eabf7f5",
     "url": "https://ndownloader.figshare.com/files/64391379"
+  },
+  "alexandria_1d_000.json.bz2": {
+    "sha256": "527a25f3e2ef445d569f748e0676c103a120bdf118e9fde8c97efceff91ecffa",
+    "url": "https://alexandria.icams.rub.de/data/pbe_1d/alexandria_1d_000.json.bz2"
+  },
+  "alexandria_2d_000.json.bz2": {
+    "sha256": "ba236cb804fb816728923d27a04e2e51d3d3702af91dd3f98ea9220450838b3d",
+    "url": "https://alexandria.icams.rub.de/data/pbe_2d/alexandria_2d_000.json.bz2"
+  },
+  "alexandria_2d_001.json.bz2": {
+    "sha256": "cdd713304f24838154096d35b02eb7e466820ab8642dca278c6d7ed08e9fae16",
+    "url": "https://alexandria.icams.rub.de/data/pbe_2d/alexandria_2d_001.json.bz2"
   }
 }

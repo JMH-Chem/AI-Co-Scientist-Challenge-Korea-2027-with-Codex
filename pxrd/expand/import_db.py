@@ -48,12 +48,17 @@ def jarvis_rows(stream, name):
 
 
 def alternatives(name):
-    """Preserve PBEsol and SCAN geometries even if the PBE identifier is known."""
+    """Keep alternate functionals and low-dimensional archives separate from bulk PBE."""
     from pxrd.expand.download import download
 
-    kind = {"alex_ps": "ps", "alex_scan": "scan"}[name]
+    kind, parts = {
+        "alex_ps": ("ps", 5),
+        "alex_scan": ("scan", 5),
+        "alex_1d": ("1d", 1),
+        "alex_2d": ("2d", 2),
+    }[name]
     additional = json.loads(Path(__file__).with_name("additions.json").read_text())
-    for part in range(5):
+    for part in range(parts):
         key = f"alexandria_{kind}_{part:03d}.json.bz2"
         download((key, additional[key]))
         with bz2.open(RAW / key, "rb") as stream:
@@ -108,7 +113,7 @@ def stream(name, counts, table=None):
     if name == "mp26c":
         yield from current_mp(counts)
         return
-    if name in ("alex_ps", "alex_scan"):
+    if name in ("alex_ps", "alex_scan", "alex_1d", "alex_2d"):
         yield from alternatives(name)
         return
     if name.startswith("pbe"):

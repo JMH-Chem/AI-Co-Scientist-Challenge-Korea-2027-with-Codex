@@ -147,6 +147,8 @@ def main(args):
     prior_choices = read(args.preserve) if args.preserve else {}
     if args.preserve and prior_choices.keys() != set(ids):
         raise ValueError("unmatched previous proposals")
+    if (args.family == "shards") != bool(args.shards):
+        raise ValueError("pass public shard paths only for the shards family")
     method = args.method
     if (args.family in ("public", "substitution", "exchange", "anchor", "partners")) != (
         args.donors is not None
@@ -170,6 +172,11 @@ def main(args):
 
             partners.initialize()
             finder = partners.search
+    elif args.family == "shards":
+        from pxrd.prototypes import shards
+
+        shards.initialize(args.shards)
+        finder = shards.search
     elif args.family == "public":
         from pxrd.prototypes import decorate
 
@@ -209,9 +216,19 @@ if __name__ == "__main__":
     p.add_argument("--method", default="gated")
     p.add_argument(
         "--family",
-        choices=("cubic", "axial", "public", "substitution", "exchange", "anchor", "partners"),
+        choices=(
+            "cubic",
+            "axial",
+            "public",
+            "substitution",
+            "exchange",
+            "anchor",
+            "partners",
+            "shards",
+        ),
         default="cubic",
     )
     p.add_argument("--donors", type=Path)
+    p.add_argument("--shards", type=Path, nargs="+")
     p.add_argument("--preserve", type=Path, help="skip already accepted cases")
     main(p.parse_args())
