@@ -31,3 +31,58 @@ done
 ```
 
 [등록한 출처와 해시](../pxrd/expand/additions.json) · [회절선과 구조의 대응 검사](../tests/test_shards.py)
+
+## GNoME를 이용한 별도 연구 조건
+
+비상업 연구용 비교를 위해 Merchant 외, *Nature* 624, 80–85 (2023), [DOI](https://doi.org/10.1038/s41586-023-06735-9)의 [GNoME 공개 구조](https://github.com/google-deepmind/materials_discovery/blob/main/DATASET.md)를 조사했다. 데이터의 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 조건에 유의해야 한다. [읽기 코드](../pxrd/expand/gnome.py)는 별도 요청 시에만 동작한다. 이 자료는 기본 DB, N·H·J, 이전 예측과 재현용 묶음에서 분리해 둔다. 원자료와 그 구조 파일은 저장소에 올리지 않는다. 계산으로 제안된 구조에 대해 실험적 안정성을 보장할 수 없다.
+
+- 배포자가 제공한 `by_id.zip`은 455,074,116바이트이고 [등록한 SHA-256](../pxrd/expand/additions.json)은 `2020b4a5012c526184be1e3771b69a658d9ab8359fb721fdfbcbc722cbaba397`이다. 원격 객체의 체크섬도 확인했다. 압축을 파일 시스템에 풀지 않고 P1 전 원자 좌표, 단위 점유율, 격자 부피, 행 수와 유일한 공개 ID를 검사한다.
+- 공개 구조 554,054개 중 입력 원소 조건을 통과한 69,595개를 보존했다. 원소 종류가 2·3·4·5·6개인 구조가 각각 1,666·32,528·32,830·2,521·50개다. 현행 잔차 검색의 원소 수 상한은 4개이므로 이 단계에서 5~6종 구조는 실제 후보에 들어가지 않는다.
+- 기존 저차원 자료와 동일한 조건으로 조정·별도 점검을 비교한다. 양성 대조가 통과하고 원본 포함과 출처 제외 양쪽에서 FCAV의 정답 수가 줄지 않을 때만 비상업 연구용 개발 비교를 고려한다. 이 자료를 쓰는 결과는 출처를 분리해 표시한다. 이 조건도 기존 제출물과 같은 경우 또는 단 한 건만 다른 경우 단독 채점을 생략한다.
+
+```bash
+# 데이터 사용 조건을 확인한 뒤 별도 연구 경로에서 실행한다.
+python -m pxrd.expand.import_db gnome
+python -m pxrd.expand.precompute --workers 1 gnome
+cd precision
+for bank in full cross; do
+    bash "$repo/scripts/shard_study.sh" tune "$bank" gnome 1
+done
+```
+
+## Alexandria 저차원 배포본의 전처리 결과
+
+| 자료 | 원본 수 | 입력 원소 조건 통과 | 회절선 파일 바이트 |
+|---|---:|---:|---:|
+| PBE 1차원 | 13,295 | 13,180 | 20,582,970 |
+| PBE 2차원 | 137,833 | 110,792 | 232,583,682 |
+
+## OQMD API와 배포본의 표본 비교
+
+[OPTIMADE API](https://oqmd.org/optimade/v1/structures?page_limit=100) 응답의 버전은 1.2.0이고 전체 크기는 1,407,395건이다. 기존 OQMD 자료는 1,407,269건이다. [대조 코드](../pxrd/expand/api_sample.py)로 가져온 순서의 첫 100건을 배포본의 `entry_id`와 대응시켰다. 전체 목록의 다른 위치는 오프셋 350,000 요청과 재시도가 HTTP 502로 실패해 비교하지 못했다. 편의 표본에 불과하다.
+
+100건 모두 같은 ID가 있었고 24건은 계산 ID가 달랐다. 원자당 부피의 상대 차이가 0.01% 이내인 구조 77개, 0.01% 초과 0.1% 이하 4개, 0.1% 초과 1% 이하 16개, 1% 초과 3개다. 100건 모두 StructureMatcher의 기본 조건으로 기존 구조와 일치했다. 첫 페이지에서 추가할 근거는 찾지 못했다. 같은 구조 판정을 받았어도 회절선은 달라질 수 있다.
+
+```bash
+curl --fail --output oqmd-current-100.json 'https://oqmd.org/optimade/v1/structures?page_limit=100'
+python -m pxrd.expand.api_sample oqmd-current-100.json
+```
+
+시간에 따라 달라지는 응답 메타데이터를 제외하고 `data`의 정렬된 키와 공백 없는 JSON으로 해시를 확인한다. 스냅샷이 바뀔 경우 중단한다.
+
+## Alexandria PBE 3개 연도 판본의 공개 표본
+
+[공개 배포본](https://alexandria.icams.rub.de/data/pbe/)별로 번호가 0, 20, 40인 파일에서 공개 재료 ID의 수 부분을 97로 나눈 나머지가 0인 행을 고정 표본으로 삼았다. [9개 파일의 해시](../pxrd/expand/vintage.sha256)를 확인하고, 개발용에서는 원소 목록만 사용했다. 3,983,209개 DB에서 동일한 Alexandria ID의 대표와 별칭을 모두 검사했다. 첫 탐색에서 서명이 달랐던 공개 구조를 확인하기 위해 전체 9개 표본을 [같은 코드](../pxrd/expand/vintage.py)로 다시 읽었다.
+
+| 판본 | 읽은 행 | 표본 | 원소 조건 통과 | 같은 서명 | 서명은 다르나 동치 |
+|---|---:|---:|---:|---:|---:|
+| 2023.12.29 | 300,000 | 3,043 | 1,399 | 1,391 | 8 |
+| 2024.12.15 | 300,000 | 3,081 | 1,402 | 1,397 | 5 |
+| 2025.07.02 | 300,000 | 3,098 | 1,482 | 1,478 | 4 |
+
+4,283건 모두 기존 공개 자료에서 재료 ID를 찾았다. 이 중 17건은 서명이 달랐지만 원자당 부피의 상대 차이가 0.01% 이내이고 StructureMatcher의 ltol=0.2, stol=0.3, angle_tol=5°에서 일치했다. 연도 간 중복이 있는 표본으로 전체 자료 간 중복률을 추정할 수 없다. 이 표본에서는 추가할 만한 과거 구조를 찾지 못해 같은 판본 전체를 주 DB에 중복으로 더하지 않았다.
+
+```bash
+# 처음 3,983,209개가 있는 경로에서 실행한다. 입력 원소 목록 이외에 대회 자료는 쓰지 않는다.
+python -W ignore -m pxrd.expand.vintage surveys --download
+```

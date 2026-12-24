@@ -100,6 +100,11 @@ def current_mp(counts):
 
 
 def stream(name, counts, table=None):
+    if name == "gnome":
+        from pxrd.expand.gnome import rows
+
+        yield from rows(counts, table)
+        return
     if name == "cod_exp":
         from pxrd.expand.experimental import ordered
 

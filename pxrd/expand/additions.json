@@ -66,5 +66,9 @@
   "alexandria_2d_001.json.bz2": {
     "sha256": "cdd713304f24838154096d35b02eb7e466820ab8642dca278c6d7ed08e9fae16",
     "url": "https://alexandria.icams.rub.de/data/pbe_2d/alexandria_2d_001.json.bz2"
+  },
+  "gnome-id.zip": {
+    "sha256": "2020b4a5012c526184be1e3771b69a658d9ab8359fb721fdfbcbc722cbaba397",
+    "url": "https://storage.googleapis.com/gdm_materials_discovery/gnome_data/by_id.zip"
   }
 }
