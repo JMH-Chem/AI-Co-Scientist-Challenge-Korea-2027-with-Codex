@@ -14,6 +14,17 @@ esac
 if [[ "$version" == extended ]]; then names+=(oqmd21 jarvis25 cod_exp); fi
 files=(precision/train1.jsonl precision/train-missing.jsonl precision/split/train.json
        precision/lattice.txt precision/donor75.json)
+if [[ ${3:-basic} == research ]]; then
+    # Fixed public statistics and anonymous prototypes. Do not use globs here.
+    printf '%s  %s\n' \
+        226aeced74b114ae5bd01fc48d64e865a421e75040b1f14ca8bbf29def09adfe precision/frequency.json \
+        fe38afe6696f9645ddad6e5f38ebff66cfdbca0915e51c9dae94a0348e21b3a7 precision/diverse150.json |
+        sha256sum --quiet --check -
+    files+=(precision/frequency.json precision/diverse150.json)
+elif [[ ${3:-basic} != basic ]]; then
+    echo "Expected basic or research" >&2
+    exit 2
+fi
 for name in "${names[@]}"; do
     files+=("staging/$name.db" "staging/$name.json" "staging/$name.lines")
 done
