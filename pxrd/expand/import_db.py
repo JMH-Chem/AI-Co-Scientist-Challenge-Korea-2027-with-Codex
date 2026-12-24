@@ -94,7 +94,12 @@ def current_mp(counts):
         yield from mp_summary(batch.to_pylist(), counts)
 
 
-def stream(name, counts):
+def stream(name, counts, table=None):
+    if name == "oqmd21":
+        from pxrd.expand.historical import history
+
+        yield from history(counts, table)
+        return
     if name == "mp26c":
         yield from current_mp(counts)
         return
@@ -185,7 +190,7 @@ def collect(name):
     db = sqlite3.connect(":memory:")
     db.execute("create table parts(label text, z blob, frac blob, lat blob)")
     counts = Counter()
-    for label, nums, xyz, cell, cart in stream(name, counts):
+    for label, nums, xyz, cell, cart in stream(name, counts, table):
         counts["rows"] += 1
         if not nums or 0 in nums:
             counts["unsupported"] += 1

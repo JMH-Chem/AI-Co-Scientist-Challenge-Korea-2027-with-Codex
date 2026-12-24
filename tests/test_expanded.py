@@ -13,6 +13,49 @@ from pxrd.select import pursuit, select_parts
 
 @unittest.skipUnless(importlib.util.find_spec("pyarrow"), "requires bulk importer")
 class TestAdditionalSources(unittest.TestCase):
+    def test_earlier_cells_keep_changes_in_basis_independent_volume_and_composition(self):
+        from pxrd.expand.historical import reason, select
+        from pxrd.library import masks
+
+        cell = np.eye(3) * 4
+        contemporary = [bytes([26, 26]), cell]
+        self.assertEqual(reason([26], cell, None), "old_id")
+        self.assertEqual(reason([26, 8], cell, contemporary), "old_ratio")
+        self.assertEqual(reason([26], np.diag([-2, 4, 4]), contemporary), "near_volume")
+        for rel, result in [
+            (1.00005, "near_volume"),
+            (1.00025, "over_0.01_percent"),
+            (0.998, "over_0.1_percent"),
+            (1.02, "over_1_percent"),
+        ]:
+            self.assertEqual(reason([26], np.diag([2 * rel, 4, 4]), contemporary), result)
+
+        def example(label, element):
+            atoms = dict(
+                elements=[element],
+                lattice_mat=np.diag([2, 4, 4]),
+                coords=[[0, 0, 0]],
+                cartesian=True,
+            )
+            return dict(_oqmd_entry_id=label, atoms=atoms)
+
+        rows = [
+            example(4, "??"),
+            example(4, "Zn"),
+            example(4, " Fe "),
+            example(4, "Fe"),
+            example(6, "Fe"),
+        ]
+        counts = Counter()
+        subset = list(select(rows, {6: contemporary}.get, masks([["Fe"]]), counts))
+        self.assertEqual([s[0] for s in subset], ["4"])
+        self.assertEqual(
+            counts,
+            dict(
+                surveyed=5, unresolved=1, other_elements=1, repeated_ids=1, near_volume=1, old_id=1
+            ),
+        )
+
     def test_mp_filter_requires_a_current_record_with_individual_license(self):
         from pxrd.expand.import_db import mp_summary
 

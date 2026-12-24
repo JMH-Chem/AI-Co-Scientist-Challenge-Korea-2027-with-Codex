@@ -46,5 +46,9 @@
   "alexandria_scan_004.json.bz2": {
     "sha256": "42eab7ee14eed94824dda792a7f1d5a279248c4a0515a2985c26606030bf4fcb",
     "url": "https://alexandria.icams.rub.de/data/scan/alexandria_scan_004.json.bz2"
+  },
+  "oqmd21.zip": {
+    "sha256": "3b1f3112ab9c4a9388937b60a802411072574605b0bc48e32876404c7539b85d",
+    "url": "https://ndownloader.figshare.com/files/26790182"
   }
 }

@@ -152,3 +152,25 @@ python -m pxrd.refit.audit m-af.jsonl "$dev/reference" afm_gated \
 python -m pxrd.refit.audit rm-af.jsonl "$dev/reference" afrm_gated \
     --compare RQ=afrq_gated-results.json M=afm_gated-results.json P=af1_mixed-results.json --workers 2
 ```
+
+## 다른 계산 시점의 OQMD
+
+[2021년 JARVIS 배포 OQMD](https://ndownloader.figshare.com/files/26790182)의 좌표와 격자를 공개된 1.8판의 같은 ID와 대조했다. [버전별 해시](../pxrd/expand/additions.json)로 확인한 과거 파일의 크기는 63,227,093바이트다. 기약 조성 또는 원자당 부피를 비교하므로 같은 부피에서 위치만 달라진 구조는 놓칠 수 있다. 숫자형 ID 하나당 원소 필터를 통과한 첫 번째 과거 기록을 [사용](../pxrd/expand/historical.py)한다.
+
+| 필터와 차이 | 기록 수 |
+|---|---:|
+| 읽은 행 | 817,642 |
+| 원소 기호 미확정 / 원소 조건 제외 | 6 / 440,156 |
+| 조건 통과 후 ID 중복 | 1,830 |
+| 같은 조성에 원자당 부피 변화가 0.01% 이하 | 363,666 |
+| 1.8판에 없는 ID / 같은 ID의 다른 조성 | 2,094 / 81 |
+| 부피 변화가 0.01% 초과~0.1% / 0.1% 초과~1% / 1% 초과 | 1,574 / 5,361 / 2,874 |
+| 검색용으로 계산한 구조 | 11,984 |
+
+CFID-AFLOW-1까지의 DB를 기준으로 이미 있던 서명이 18건, 신규 내부 중복은 5건이었다. 기약 조성 8,781종 중 85종이 새로 나타났다. 이 과거 배포본은 위의 4개 자료를 추가한 N과 구분한다. 후속 비교에서는 N 뒤에 추가하고 먼저 같은 P로 평가한다. 해당 시점의 DB에서 중복과 신규 조성 수가 다시 달라질 수 있다.
+
+```bash
+python -m pxrd.expand.import_db oqmd21
+python -m pxrd.expand.precompute --workers 1 oqmd21
+python -m pxrd.expand.survey afdb/expanded.db staging/oqmd21.db
+```
