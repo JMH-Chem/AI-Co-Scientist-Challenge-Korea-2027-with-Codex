@@ -73,3 +73,19 @@ work/bin/python -m pxrd.search.signal_audit pxrd-challenge
 ```
 
 두 번째 환경에서는 같은 pilot 모듈의 train_case와 evaluate를 두 프로세스에서 호출하고 D, D40, D80만 계산했다. 공식 평가 비교에서는 양측 정확 McNemar 검정값과 새 정답·손실 중 후보 보존 여부가 달라진 건수를 함께 남긴다. 검정값은 다중 비교와 과거 개발용 반복 분석을 보정하지 않은 탐색적 지표다.
+
+## DB 재구축 결과
+
+원천 구조 8,403,892건 중 입력 원소 조건을 통과한 4,199,196건에서 중복 215,987건을 합쳤다. **95개 묶음의 최종 구조 수는 3,983,209개**다. 원소 집합은 127,219개, 색인의 회절선은 480,160,488개다. 시료별 검색 후보 수는 최소 41개, 중앙값 3,443.5개, 최대 89,044개다.
+
+SQLite quick_check, 연속 ID와 중복 출처 수, 모든 색인 오프셋·크기·원소 집합 범위, 원천별 집계 순서를 검사했다. 시드 27의 무작위 64개 구조에서 직접 계산한 회절 패턴과 색인의 코사인 유사도가 모두 0.99999를 넘었다. test_search, test_retry, test_expanded, test_guided 총 28개가 통과했다.
+
+| 재구축 파일 | 바이트 | 이번 실행의 SHA-256 |
+|---|---:|---|
+| expanded.db | 1,913,012,224 | `d7b2aced3523277afb76153927046acc57a89335da4662380f44a59eab4c8129` |
+| sparse.bin | 2,880,962,928 | `7f65268cf4712a2fa9bfa95b1c5b1d2b4db8cf4a04f920dc0303bc3e238a586b` |
+| spans.bin | 63,731,344 | `c5fde076f8106a7e0af6f50ef9a43595b47de0b17d5cd3227b9c7192becdb56f` |
+| chemistry.json | 2,038,157 | `35fa5fee4a93da85d487102f982bfe40e7672db9b4323e212b695c9de465f322` |
+| source_stats.json | 11,627 | `ff6cca457d4b7b3450a0fd197c4e9913a5bbe95441e9660a4a2c63488157f054` |
+
+작업 공간에 위 다섯 파일과 union.sha256을 묶어 보관했다. 압축본 `pxrd-db-3983209.tar.zst`는 3,754,909,547바이트이며 SHA-256은 `18cf2dcd08e283fa8878bf0bff391cd2f0f637cb9b385cba5038ae7ab51d35d6`이다. 보관본을 새 폴더에 `tar --zstd -xf /path/to/pxrd-db-3983209.tar.zst`로 풀고 `sha256sum -c union.sha256`으로 확인할 수 있다. 원본 대회 자료·코드·가상환경은 압축본에 포함하지 않았다. 과거 DB 파일의 바이트 단위 해시는 확보하지 못했다.
