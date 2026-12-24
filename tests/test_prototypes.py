@@ -222,3 +222,24 @@ class TestAggregate(unittest.TestCase):
         scores["A"] = fixture(False, True)
         with self.assertRaises(ValueError):
             summary(counts, rows, scores)
+
+
+class TestDiagnosis(unittest.TestCase):
+    def test_attribute_all_cases_without_counting_rescues_twice(self):
+        from collections import Counter
+
+        from pxrd.prototypes.outcome import stage, transition
+
+        flags = dict(absent=1, lost=0, before_correct=0, before_rank=0, before_count=0)
+        self.assertEqual(stage(flags), "absent")
+        with self.assertRaises(ValueError):
+            stage(dict(flags, lost=1))
+        totals = Counter(absent=2, correct=3, lost=1)
+        transition(totals, "absent", True)
+        transition(totals, "lost", False)
+        transition(totals, "correct", False)
+        transition(totals, "correct", True)
+        self.assertEqual(
+            totals,
+            Counter(absent=1, correct=3, lost=1, rescued_absent=1, replacement_loss=1, indexed=4),
+        )
