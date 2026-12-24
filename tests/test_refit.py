@@ -247,3 +247,66 @@ class SelectorTest(unittest.TestCase):
             validate(frame, "B", 6)
         with self.assertRaises(ValueError):
             validate(frame, None, 5)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pxrd_response"), "compile the profile extension")
+class AlternativeTest(unittest.TestCase):
+    def test_strained_d_spacing_and_removal(self):
+        from pxrd.refit.fit import Scan
+        from pxrd.refit.profile import Shape, render
+        from pxrd.refit.strain import Conditional, strained
+
+        true = Shape(False, 0.12)
+        anchor = np.array([[15.32, 1.0], [35.16, 0.55]])
+        variant = np.array([[26.2, 1.0], [49.2, 0.41], [71.77, 0.52]])
+        moved = strained(variant, 0.012)
+        np.testing.assert_allclose(
+            np.sin(np.radians(moved[:, 0] / 2)) * 1.012,
+            np.sin(np.radians(variant[:, 0] / 2)),
+            atol=1.0e-11,
+        )
+        y = 0.01 + 0.8 * render(anchor, true) + 0.22 * render(moved, true)
+        scan = Scan(y, None)
+        scan.peaks = {1: anchor.copy(), 2: variant.copy()}
+        estimator = Conditional(scan, (1,), true)
+        gain, row, shift = estimator.refine(2, 0.0114)
+        self.assertEqual(row, 2)
+        self.assertGreater(gain, estimator.gain(variant, 0.0))
+        self.assertAlmostEqual(shift, 0.012, places=4)
+        self.assertLess(estimator.fit(row, shift).dev, scan.fit((1, 2), true).dev)
+        np.testing.assert_array_equal(scan.peaks[2], variant)
+
+    def test_only_element_closures(self):
+        from types import SimpleNamespace
+
+        from pxrd.expand.sparse import ElementSets, bitpair
+        from pxrd.refit.rescue import closures
+
+        # Use chemical symbols in the bitmask, including one above atomic number 64.
+        elems = [frozenset(z) for z in [["O"], ["Yb"], ["O", "Yb"]]]
+        sets = ElementSets(elems, np.arange(3), np.array([bitpair(s) for s in elems], dtype="u8"))
+        cat = SimpleNamespace(
+            sets=sets, ids=np.arange(3), symbols=dict(enumerate(elems)), elements=elems[2]
+        )
+        np.testing.assert_array_equal(closures(cat, ()), [2])
+        np.testing.assert_array_equal(closures(cat, (0,)), [1, 2])
+        np.testing.assert_array_equal(closures(cat, (0, 2)), [1])
+
+    def test_gate_falls_back_when_the_scan_is_unexplained(self):
+        from pxrd.refit.robust import blend
+
+        q = SelectorTest.summary()
+        old = np.array([0.0, 1.0, 0.0, 0.0])
+        a = np.array([0.8, 0.1, 0.1, 0.0])
+        b = np.array([0.6, 0.3, 0.1, 0.0])
+        np.testing.assert_allclose(blend(a, b, old, q)["gated"], old)
+        for item in q["levels"]:
+            item["dev"] = 30000
+        np.testing.assert_allclose(blend(a, b, old, q)["gated"], 0.5 * (a + b))
+
+    def test_omission_is_reproducible(self):
+        from pxrd.refit.withhold import omit
+
+        rows = [[0], [3, 10], [4, 2, 11], [5, 8, 9, 1]]
+        self.assertEqual(omit(rows), omit(rows))
+        self.assertTrue(all(row in full for row, full in zip(omit(rows), rows)))

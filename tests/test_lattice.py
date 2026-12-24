@@ -54,3 +54,78 @@ class LatticeTest(unittest.TestCase):
                 j = (a - 5) * 500
                 self.assertGreater(x[j, 1], x[j + 30, 1] * 2)
                 self.assertGreater(x[j, 0], 20)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pxrd_lattice"), "compile the lattice extension")
+class NomadTest(unittest.TestCase):
+    def test_metric_and_local_eligibility(self):
+        from collections import Counter
+
+        from pxrd.lattice.acquire import decode
+        from pxrd.lattice.public import basis, parse
+        from pxrd.library import masks
+
+        cell = np.array([[3.2, 0.0, 0.0], [-0.8, 4.5, 0.0], [0.3, -0.7, 7.4]])
+        length = np.linalg.norm(cell, axis=1)
+        angles = np.arccos(np.clip((cell @ cell.T) / np.outer(length, length), -1, 1))
+        params = [*(length * 1e-10), *angles[[1, 2, 0], [2, 0, 1]]]
+        np.testing.assert_allclose(basis([params])[0], cell, atol=1e-10)
+        p = dict(zip(("a", "b", "c", "alpha", "beta", "gamma"), params))
+        rec = {
+            "entry_id": "unique",
+            "mainfile": "LIB2_LIB/example/vasprun.xml.relax2.xz",
+            "optimade": {"nsites": 2},
+            "results": {
+                "material": {"elements_exclusive": "Na Cl"},
+                "properties": {"structures": {"structure_original": {"lattice_parameters": p}}},
+            },
+        }
+        expected = masks([{"Na", "Cl", "O"}])
+        stats = Counter()
+        self.assertEqual(parse(rec, expected, stats)[1:3], ((11, 17), "unique"))
+        self.assertIsNone(parse(rec, masks([{"Na"}]), stats))
+        self.assertEqual(stats["ineligible"], 1)
+        rec["mainfile"] = "vasprun.xml.relax1"
+        self.assertIsNone(parse(rec, expected, stats))
+        self.assertEqual(stats["other_stage"], 1)
+        a = {
+            "archive": {
+                "metadata": {
+                    "mainfile": "x/vasprun.xml.relax2",
+                    "optimade": {
+                        "species_at_sites": ["Na", "Cl"],
+                        "lattice_vectors": cell.tolist(),
+                        "cartesian_site_positions": [[0.0, 0.0, 0.0], (cell.sum(0) / 2).tolist()],
+                    },
+                }
+            }
+        }
+        z, f, c = decode(a, expected)
+        self.assertEqual(z, bytes([11, 17]))
+        np.testing.assert_allclose(np.frombuffer(f, "<f8").reshape(-1, 3)[1], 0.5)
+        self.assertEqual(c, cell.tobytes())
+
+    def test_changes_across_chunks(self):
+        import json
+
+        from pxrd.lattice.screen import merge
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            folders = []
+            for j, row in enumerate([["g", "z"], ["j", "x"]]):
+                folder = root / str(j)
+                folder.mkdir()
+                folders.append(folder)
+                (folder / "origin.json").write_text(json.dumps({"begin": j, "end": j + 1}))
+                np.savez(folder / "keys.npz", ids=np.array(row, "S"))
+                np.savez(
+                    folder / "scores.npz",
+                    index=[[0, 1], [1, -1]],
+                    values=[[9, 6 - j], [j, -np.inf]],
+                    sample_ids=["a", "b"],
+                )
+            ids, winners, score = merge(folders, 2)
+            self.assertEqual(winners.tolist(), [[b"g", b"j"], [b"x", b"z"]])
+            with self.assertRaises(ValueError):
+                merge(folders[::-1], 2)

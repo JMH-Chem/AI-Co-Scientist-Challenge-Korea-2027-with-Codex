@@ -1,0 +1,159 @@
+"""Fetch and validate only shortlisted public NOMAD coordinates, with restartable batches."""
+
+import argparse
+import hashlib
+import json
+import re
+import sqlite3
+import time
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import requests
+
+from pxrd.expand.nomad import COORDS, read, request, save
+from pxrd.lattice.public import Z
+from pxrd.lattice.screen import merge
+from pxrd.library import eligible, masks
+
+
+def selected(directories, limit, threshold):
+    _, ids, scores = merge(directories, limit)
+    result = set()
+    for row, values in zip(ids, scores):
+        for key, score in zip(row, values):
+            if key and score >= threshold:
+                key = key.decode("ascii")
+                if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", key):
+                    raise ValueError("invalid public record ID")
+                result.add(key)
+    return sorted(result)
+
+
+def iterate(root):
+    for path in sorted(root.glob("batch-*.json.gz")):
+        data = read(path)
+        if data["pagination"]["total"] != len(data["data"]):
+            raise ValueError(f"incomplete batch {path}")
+        yield from data["data"]
+
+
+def download(root, ids, batch_size=160, pages=None):
+    if not 1 <= batch_size <= 320:
+        raise ValueError("use modest archive batches")
+    root.mkdir(parents=True, exist_ok=True)
+    present = {r["entry_id"] for r in iterate(root)}
+    fresh = sorted(set(ids) - present)
+    if not all(re.fullmatch(r"[A-Za-z0-9_-]{20,64}", i) for i in fresh):
+        raise ValueError("expected public NOMAD IDs")
+    print("selected, cached, requested", len(ids), len(ids) - len(fresh), len(fresh), flush=True)
+    start = time.monotonic()
+    with requests.Session() as client:
+        for n, j in enumerate(range(0, len(fresh), batch_size)):
+            if pages is not None and n >= pages:
+                break
+            group = fresh[j : j + batch_size]
+            key = hashlib.sha256("\n".join(group).encode()).hexdigest()
+            payload = {
+                "owner": "public",
+                "query": {"external_db": "AFLOW", "entry_id:any": group},
+                "pagination": {"page_size": len(group)},
+                "required": COORDS,
+            }
+            page = request(client, payload, archive=True)
+            if sorted(v["entry_id"] for v in page["data"]) != group:
+                raise ValueError("NOMAD archive response did not include every requested entry")
+            save(root / f"batch-{key}.json.gz", page)
+            if n < 3 or (n + 1) % 10 == 0 or j + batch_size >= len(fresh):
+                print(
+                    "downloaded",
+                    j + len(group),
+                    len(fresh),
+                    round(time.monotonic() - start, 2),
+                    flush=True,
+                )
+            time.sleep(0.5)
+
+
+def decode(row, allowed):
+    meta = row["archive"]["metadata"]
+    if meta["mainfile"].split("/")[-1].split(".")[:3] != ["vasprun", "xml", "relax2"]:
+        raise ValueError("unexpected calculation stage")
+    geometry = meta["optimade"]
+    symbols = geometry["species_at_sites"]
+    if not symbols or not eligible(allowed, set(symbols)):
+        raise ValueError("invalid composition")
+    z = bytes(Z[s] for s in symbols)
+    cell = np.asarray(geometry["lattice_vectors"], dtype="<f8")
+    xyz = np.asarray(geometry["cartesian_site_positions"], dtype="<f8")
+    if (
+        0 in z
+        or cell.shape != (3, 3)
+        or xyz.shape != (len(z), 3)
+        or not np.isfinite(cell).all()
+        or not np.isfinite(xyz).all()
+        or abs(np.linalg.det(cell)) < 1.0e-6
+    ):
+        raise ValueError("invalid archived structure")
+    frac = (xyz @ np.linalg.inv(cell)) % 1.0
+    return z, frac.tobytes(), cell.tobytes()
+
+
+def stage(root, ids, inputs, shard):
+    allowed = masks([s["elements"] for s in json.loads((inputs / "samples.json").read_text())])
+    directory = Path("staging")
+    directory.mkdir(exist_ok=True)
+    out = directory / (shard + ".db")
+    if any(out.with_suffix(s).exists() for s in [".db", ".part", ".lines"]):
+        raise FileExistsError(shard)
+    db = sqlite3.connect(out.with_suffix(".part"))
+    db.execute("create table incoming(label text primary key,z blob,frac blob,lat blob)")
+    wanted = set(ids)
+    stats = Counter()
+    for record in iterate(root):
+        label = record["entry_id"]
+        if label not in wanted:
+            continue
+        wanted.remove(label)
+        stats["rows"] += 1
+        try:
+            z, f, c = decode(record, allowed)
+        except (KeyError, ValueError, TypeError, np.linalg.LinAlgError):
+            stats["unsupported"] += 1
+            continue
+        db.execute("insert into incoming values(?,?,?,?)", (label, z, f, c))
+        stats["eligible"] += 1
+    if wanted or not stats["eligible"]:
+        raise RuntimeError(f"archive missing {len(wanted)} records or no valid structures")
+    db.execute("create table parts as select * from incoming order by label")
+    db.execute("drop table incoming")
+    db.commit()
+    h = hashlib.sha256()
+    for row in db.execute("select label,z,frac,lat from parts order by rowid"):
+        h.update(row[0].encode())
+        for item in row[1:]:
+            h.update(item)
+    db.close()
+    out.with_suffix(".json").write_text(json.dumps(stats))
+    out.with_suffix(".part").rename(out)
+    print(shard, dict(stats), "coordinate SHA256", h.hexdigest(), flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cache", type=Path)
+    parser.add_argument("folders", type=Path, nargs="+")
+    parser.add_argument("--limit", type=int, required=True)
+    parser.add_argument("--threshold", type=float, default=-np.inf)
+    parser.add_argument("--pages", type=int)
+    parser.add_argument("--stage")
+    parser.add_argument("--batch", type=int, default=160)
+    parser.add_argument("--inputs", type=Path, default=Path("pxrd-challenge/inputs"))
+    args = parser.parse_args()
+    ids = selected(args.folders, args.limit, args.threshold)
+    print("public IDs", len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), flush=True)
+    if args.stage:
+        stage(args.cache, ids, args.inputs, args.stage)
+    else:
+        download(args.cache, ids, args.batch, args.pages)
