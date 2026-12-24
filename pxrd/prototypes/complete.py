@@ -131,7 +131,14 @@ def main(args):
     if set(ids) != logs.keys() or set(ids) != candidates.keys():
         raise ValueError("unmatched observations")
     method = args.method
-    if args.family == "axial":
+    if (args.family == "public") != (args.donors is not None):
+        raise ValueError("only the public family requires --donors")
+    if args.family == "public":
+        from pxrd.prototypes import decorate
+
+        decorate.initialize(args.donors)
+        finder = decorate.search
+    elif args.family == "axial":
         from pxrd.prototypes import axial
 
         axial.library()
@@ -163,5 +170,6 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--method", default="gated")
-    p.add_argument("--family", choices=("cubic", "axial"), default="cubic")
+    p.add_argument("--family", choices=("cubic", "axial", "public"), default="cubic")
+    p.add_argument("--donors", type=Path)
     main(p.parse_args())

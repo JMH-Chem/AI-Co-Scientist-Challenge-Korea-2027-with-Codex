@@ -53,3 +53,50 @@ python -W ignore -m pxrd.expand.import_db cod_exp
 python -m pxrd.expand.precompute --workers 1 cod_exp
 python -m pxrd.expand.survey afdb/expanded.db staging/cod_exp.db
 ```
+
+## 공개 원형에 원소를 바꿔 배치하는 실험
+
+검색한 공개 구조가 관측을 충분히 설명하지 못할 때 한 상의 원소 배열과 격자를 새로 제안한다. 기준은 [입방정계 C](public-search.md#자동-상-수에서-원형으로-한-상-생성)와 같다. 생성에는 합성 정답과 누락 정보도 전달하지 않는다. 통계 계산에서만 실제로 숨긴 구조와 모든 정답 상을 비교한다.
+
+### 두 축의 길이를 찾는 방법
+
+[정방·육방 설정의 원형 130개](../pxrd/prototypes/axial.py)를 더하는 조건을 FCA로 정했다. M이 선택한 구조의 적합 잔차에서 시도한 합성 조정 결과다. 구조를 바꿀 때는 이탈도의 초과분이 90%보다 크게 줄고 절대 감소량도 120보다 클 것을 함께 요구했다.
+
+| M에 추가한 원형 | 원본 포함 / 1,200 | 원본 하나 누락 / 1,200 | 누락에서 교체 | 누락에서 얻음 / 잃음 | 포함 3배 + 누락 |
+|---|---:|---:|---:|---:|---:|
+| 없음 | 1,181 | 307 | 0 | — | 3,850 |
+| 입방 | 1,181 | 318 | 19 | 11 / 0 | 3,861 |
+| 두 축 | 1,181 | 329 | 47 | 22 / 0 | 3,872 |
+| 입방과 두 축 | 1,181 | 336 | 59 | 29 / 0 | 3,879 |
+
+두 종류를 함께 쓰면 입방에서 18건 늘어 독립 점검으로 진행했다. 원본 포함 점검에서는 엄격한 조건에서 교체가 없었고 1,190건을 맞혔다. 개발용에서는 RM의 잔차에서 구조를 만들고, 고른 원형이 조건을 통과하지 못하면 F를 사용한다.
+
+### 별도의 공개 표본으로부터 얻은 익명 원형
+
+1. [CFID-AFLOW-2에서 추출](../pxrd/prototypes/donors.py)한다. 기존 합성 학습·조정·점검과 별도 출처 합성 조정·점검의 구조 번호를 모두 제외했다. 남은 282,989개에서 시드 20410619로 75,000개를 비복원 추출했다. 원자료의 행이 겹치지 않도록 했다. 다른 DB에 같은 결정형이 있을 수 있고, 같은 공간군과 Wyckoff 자리를 가진 구조도 있다. 원형 자체를 모두 가린 실험으로 해석할 수 없다.
+2. spglib 허용 오차 0.04 Å에서 표준 셀 48원자 이하와 1~4종 원소를 대상으로 공간군·표준 셀 원자 수·원소별 Wyckoff 문자에 따라 1,354개 군을 만들었다. 표준화할 수 없거나 조건에 맞지 않은 763개를 제외했다. 각 군에서 부피로 정규화한 격자와 거리 분포가 성분별 중앙값에 가장 가까운 구조를 쓴다. 45회 이상 나온 163개 군은 69,422개 표본을 포함한다.
+3. 원소와 부피, 공개 ID를 제거한 뒤 입방 30개, 두 축 77개, 사방 44개, 낮은 대칭 12개를 얻었다. 원소 수로는 1종 3개, 2종 127개, 3종 33개다. 이 조건에서 4종 원형은 남지 않았다. 압축 전 원형 목록 SHA-256은 `7f847944ac725fa23bb7914880100caf7220de24794f853bcd9ab2420d60057e`다.
+4. [격자 탐색](../pxrd/prototypes/rings.cpp)은 각 반사의 역격자 방향으로 sin²θ를 길이별 기여로 나눈다. 1~3개의 독립적인 반사와 관측 피크를 대응시켜 세 축의 제곱 역수 배율을 계산한다. 원자당 부피와 축비 변화를 제한하고 두 잡음 가정에서 분말 회절 신호에 대한 설명력을 평가한다.
+5. [결정구조 재계산](../pxrd/prototypes/decorate.py)에서 원자 거리가 지나치게 짧은 후보를 제거하고 대칭에 따른 미세한 격자 변화와 세기, 공통 피크 폭을 보정한다. 분율 좌표는 이 단계에서 고정한다. 사방정계보다 대칭이 낮은 경우는 근사 모형이며 독립 각도를 모두 자유롭게 탐색하지 않는다. 생성 CIF는 공식 채점과 같은 방식으로 읽어 다시 대조한다.
+
+이 원형을 더한 조건을 FCAG로 정했다. FCA와 같은 3대1 합성 조정 가중합에서 3,879를 초과하고 원본이 있는 조건에서 후퇴하지 않을 때만 독립 점검 및 개발용 비교로 넘긴다. 공통 원형이 있으면 이탈도가 더 작은 한 개를 제안하고, 개선 조건은 유지한다. 여러 설정의 시료별 채점 결과를 교체 기준으로 쓸 수 없다.
+
+```bash
+# 기존 합성 경로에서 실행한다. 최신 pxrd_cpu와 pxrd_response가 필요하다.
+g++ -O3 -std=c++17 -march=native -Wall -fPIC -shared -fvisibility=hidden \
+    $(python -m pybind11 --includes) "$repo/pxrd/prototypes/rings.cpp" -o pxrd_rings.so
+python -m pxrd.prototypes.donors donor75.json --exclude split/{train,tune,test}.json \
+    ../afdb/cross/{tune,test}.json --workers 2
+for mode in full miss; do
+  name="tune-$mode"
+  shift_type=none
+  if [[ "$mode" == miss ]]; then shift_type=single; fi
+  python -m pxrd.prototypes.complete split/tune "tune-metric-$mode.jsonl" \
+      "m-tune/$mode.jsonl" "public-$name.jsonl" --workers 2 --family public --donors donor75.json
+  python -m pxrd.prototypes.freeze "cubic-$name.jsonl" "axial-$name.jsonl" \
+      "public-$name.jsonl" --combine "all-$name.jsonl"
+  python -m pxrd.prototypes.check split/tune.json "all-$name.jsonl" --shift "$shift_type"
+done
+```
+
+공식 개발용 비교 스크립트는 [후보 작성](../scripts/extension_index.sh)과 [동결 후의 채점](../scripts/extension_score.sh)을 분리했다. AFLOW-1까지의 폴더에서는 `bash "$repo/scripts/extension_index.sh" af axial 2`로 FCA를 만든다. FCAG 진행 시 `bash "$repo/scripts/extension_index.sh" af public 2 ../precision/donor75.json`을 추가한다. 두 결과의 목록을 기록한 뒤 `bash "$repo/scripts/extension_score.sh" "$dev" "$interpreter" af fca fcag`를 실행한다.
