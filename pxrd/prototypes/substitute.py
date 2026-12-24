@@ -136,8 +136,8 @@ def probes(co):
     ]
 
 
-def screen(co, target):
-    choices = list(replacements(target, codes))
+def screen(co, target, variants=replacements):
+    choices = list(variants(target, codes))
     if not choices:
         return []
     records = [order[stops[i] : stops[i + 1]] for i, *_ in choices]
@@ -251,6 +251,11 @@ def search(scan, parents, shape, elements):
     broad = [
         t for spec, scale in screen(co, target) if (t := construct(co, spec, scale)) is not None
     ]
+    return finish(scan, parents, shape, co, target, broad)
+
+
+def finish(scan, parents, shape, co, target, broad):
+    """Compare analogues after recomputing the structure factors for each."""
     trials = []
     for _, model, start in sorted(broad, key=lambda v: -v[0])[:10]:
         if list(model.z) != target:

@@ -9,6 +9,30 @@ import numpy as np
 
 @unittest.skipUnless(importlib.util.find_spec("pxrd_cpu"), "requires native scattering library")
 class Substitutions(unittest.TestCase):
+    def test_exchange_is_simultaneous(self):
+        from pxrd.prototypes.exchange import replaced
+
+        z = bytes([22, 8, 22, 11, 8])
+        self.assertEqual(replaced(z, (22, 8), (8, 22)).tolist(), [8, 22, 8, 11, 22])
+        self.assertEqual(replaced(z, (22, 8), (40, 22)).tolist(), [40, 22, 40, 11, 22])
+        for target in [(11, 22), (40, 40), (22, 8), (22, 0), (8,)]:
+            with self.assertRaises(ValueError):
+                replaced(z, (22, 8), target)
+
+    def test_two_element_sources(self):
+        from pxrd.prototypes.exchange import pairs, swaps
+
+        indices = {(8, 22, 28): 1, (8, 40, 46): 2}
+        result = list(swaps([28, 8, 22], indices))
+        self.assertEqual(len(result), 3)
+        for idx, old, new, _ in result:
+            self.assertEqual(idx, 1)
+            self.assertEqual(old, new[::-1])
+        two = list(pairs([28, 8, 22], indices))
+        self.assertIn((2, (40, 46), (22, 28)), [v[:3] for v in two])
+        self.assertTrue(all(i == 2 for i, *_ in two))
+        self.assertEqual(list(pairs([22], indices)), [])
+
     def test_complete_element_swap(self):
         from pxrd.prototypes.substitute import replaced
 
