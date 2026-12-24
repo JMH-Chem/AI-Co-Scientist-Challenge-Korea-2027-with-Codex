@@ -66,8 +66,16 @@ def logical_digest(files, limit=None):
     return digest.hexdigest()
 
 
-def load(folder=Path(".")):
+def load(folder=Path("."), *, prefix_bytes=None):
     files = paths(folder)
+    if prefix_bytes is not None:
+        if not 0 < prefix_bytes <= size(files) or prefix_bytes % 6:
+            raise ValueError("invalid diffraction prefix length")
+        # A fixed donor catalogue can end exactly at the first segment.
+        # Map it directly even in a bank augmented with later public shards.
+        if prefix_bytes <= files[0].stat().st_size:
+            return np.memmap(files[0], mode="r", dtype="u1", shape=(prefix_bytes,))
+        return load(folder)[:prefix_bytes]
     if len(files) == 1:
         return np.memmap(files[0], mode="r", dtype="u1")
     # The native kernels accept a single contiguous buffer. Fill it once,

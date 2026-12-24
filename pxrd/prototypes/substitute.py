@@ -99,7 +99,7 @@ def initialize(path):
     mask = np.unpackbits(np.frombuffer(path.read_bytes(), "u1"))
     if len(mask) != 8 * ((BASE + 7) // 8) or mask[BASE:].any():
         raise ValueError("invalid public mask")
-    bank = SparseBank()
+    bank = SparseBank(first_rows=BASE)
     if len(bank.groups) < BASE:
         raise ValueError("missing base public database")
     labels = json.loads(Path("chemistry.json").read_text())

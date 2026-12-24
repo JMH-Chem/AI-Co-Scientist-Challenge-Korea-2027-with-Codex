@@ -80,3 +80,9 @@ bash "$repo/scripts/substitute_study.sh" tune miss 1 anchor
 # 출처를 가린 합성 보조 비교
 bash "$repo/scripts/substitute_study.sh" tune cross 1
 ```
+
+## 확장 DB에서의 동일 조건 확인
+
+공개 자료가 늘어도 [원소 치환용 출발 구조](../pxrd/prototypes/substitute.py)는 처음 3,983,209개 중 고정한 마스크를 통과한 3,957,209개로 유지한다. 확장 DB의 나머지 부분은 혼합 신호에서 함께 쓰는 구조를 찾는 데 사용한다. [기존 범위만 읽는 경로](../pxrd/expand/segments.py)로 N에서 첫 2,880,962,928바이트를 읽기 전용 메모리 맵으로 열었다. 전체 SHA-256 `7f65268cf4712a2fa9bfa95b1c5b1d2b4db8cf4a04f920dc0303bc3e238a586b`와 3,983,209개 행의 회절선 오프셋과 길이가 모두 원본과 일치했다. 기존 전체 DB 검색 경로는 그대로다.
+
+[추론 명령](../scripts/substitute_predict.sh)은 합성 조정과 별도 점검을 통과한 경우에만 해당 방식을 실행한다. FB에 기존 FCAV의 생성 결과를 붙인 대조군(FBV), 여기에 한 종류 치환을 더한 SUB를 우선 비교한다. 추가 시험 역시 각각의 합성 조건을 충족해야 한다. 두 종류 변경(EXCHANGE)과 회절선 대응(ANCHOR)이 모두 통과하면 ANCHOR의 마지막 인자로 `exchange`를 명시해 앞서 채택한 생성물을 유지한다. [채점 순서 검사](../pxrd/refit/lineup.py)에서 후속 비교를 명시하지 않으면 기존 DB 실험의 목록만 만든다. 후속 실험은 해당 DB에서 이미 채점한 목록과도 대조한다. 기존 결과를 그대로 내는 비교, 한 건만 바뀌는 비교는 추가로 채점하지 않는다.

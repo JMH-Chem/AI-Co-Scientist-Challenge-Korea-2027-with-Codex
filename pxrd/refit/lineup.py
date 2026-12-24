@@ -30,6 +30,17 @@ RUNS = {
 }
 
 
+# Additional tests have independent eligibility criteria and start only after
+# registering the main bank. They must never silently enter its default plan.
+PRIMARY = tuple(RUNS)
+RUNS.update(
+    FBV=("fbv", ""),
+    SUB=("substitution", ""),
+    EXCHANGE=("exchange", ""),
+    ANCHOR=("anchor", ""),
+)
+
+
 def digest(path):
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -106,7 +117,7 @@ def exports(root, tag, methods):
 def plan(a):
     base = {}
     for path, tag, header in a.prior:
-        if tag not in ("af", "n", "extended", "j") or tag == a.tag:
+        if tag not in ("af", "n", "extended", "j") or (tag == a.tag and not a.arms):
             raise ValueError("invalid prior catalogue")
         methods = header.split(",")
         if not set(methods).issubset(RUNS):
@@ -115,7 +126,7 @@ def plan(a):
         if set(base).intersection(records):
             raise ValueError("repeated prior prediction")
         base.update(records)
-    selected = a.arms or (["P", "FBCA"] if a.tag == "j" else list(RUNS))
+    selected = a.arms or (["P", "FBCA"] if a.tag == "j" else PRIMARY)
     files, records = exports(a.root, a.tag, selected)
     eligible = decide(base, records)
     return {key: {**files[key], **row} for key, row in eligible.items()}

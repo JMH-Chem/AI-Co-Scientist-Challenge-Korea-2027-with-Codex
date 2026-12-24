@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Input-only staged proposals. The caller chooses only validated families.
+set -euo pipefail
+bank=${1:?af, n, extended or j}
+family=${2:?fbv, substitution, exchange or anchor}
+jobs=${3:-1}
+mask=${4:-../precision/donor-mask.bin}
+previous=${5:-substitution}
+case "$bank" in af|n|extended|j) ;; *) exit 2;; esac
+case "$family" in
+    fbv|substitution)
+        prior="sites-$bank.jsonl"
+        parent=fcav ;;
+    exchange|anchor)
+        if [[ "$previous" != substitution && ( "$family" != anchor || "$previous" != exchange ) ]]; then
+            echo "Invalid proposal order" >&2
+            exit 2
+        fi
+        prior="$previous-$bank/final.jsonl"
+        parent=$previous ;;
+    *) exit 2;;
+esac
+tag="$bank$family"
+base="rm-$bank.jsonl"
+picks="rm-$bank-final.jsonl"
+for stage in rm fb fcav "$parent"; do
+    sha256sum --check --quiet "runs/$bank$stage.sha256"
+done
+if [[ "$family" == fbv ]]; then
+    proposal="$prior"
+else
+    printf '%s  %s\n' 2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718 "$mask" |
+        sha256sum --quiet --check -
+    out="$family-$bank"
+    mkdir "$out"
+    python -W ignore -m pxrd.prototypes.complete pxrd-challenge/inputs "$base" "$picks" \
+        "$out/raw.jsonl" --donors "$mask" --family "$family" --preserve "$prior" --workers "$jobs"
+    python -W ignore -m pxrd.prototypes.confirm pxrd-challenge/inputs "$base" "$out/raw.jsonl" \
+        "$out/confirmed.jsonl" --primary "$prior"
+    proposal="$out/final.jsonl"
+    python -W ignore -m pxrd.prototypes.relax pxrd-challenge/inputs "$base" "$out/confirmed.jsonl" \
+        "$proposal" "$out/raw.jsonl" --workers "$jobs"
+    sha256sum "$base" "$picks" "$prior" "$mask" "$out/"*.jsonl > "$out/frozen.sha256"
+    sha256sum --check --quiet "$out/frozen.sha256"
+fi
+python -m pxrd.prototypes.freeze "$proposal" --tag "$tag" \
+    --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced
+sha256sum --check --quiet "runs/$tag.sha256"
+sha256sum "runs/$tag.sha256"

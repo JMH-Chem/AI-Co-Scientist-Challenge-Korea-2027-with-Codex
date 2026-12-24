@@ -3,11 +3,33 @@
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from pxrd.refit.lineup import check, decide, digest
+from pxrd.refit.lineup import PRIMARY, check, decide, digest, plan
 
 
 class LineupTest(unittest.TestCase):
+    def test_main_plan_and_later_proposals_are_separate(self):
+        def mock_export(root, tag, methods):
+            keys = [f"{tag}-{arm}" for arm in methods]
+            return {k: {} for k in keys}, {k: {"a": (b"same",)} for k in keys}
+
+        args = SimpleNamespace(root=Path("."), tag="n", arms=None, prior=[])
+        with patch("pxrd.refit.lineup.exports", side_effect=mock_export):
+            self.assertEqual(tuple(plan(args)), tuple("n-" + m for m in PRIMARY))
+            self.assertNotIn("SUB", PRIMARY)
+            args.prior = [(".", "n", "FBCA")]
+            with self.assertRaises(ValueError):
+                plan(args)
+            args.arms = ["FBV", "SUB", "EXCHANGE", "ANCHOR"]
+            rows = plan(args)
+            self.assertEqual(rows["n-SUB"]["action"], "same")
+            self.assertEqual(rows["n-ANCHOR"]["closest"], "n-FBCA")
+            args.arms = ["FBCA"]
+            with self.assertRaises(ValueError):
+                plan(args)
+
     def test_priority(self):
         first = {"a": (b"A",), "b": (b"B",), "c": (b"C",)}
         second = {**first, "b": (b"B", b"D")}

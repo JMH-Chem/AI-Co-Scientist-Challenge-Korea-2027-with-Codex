@@ -29,9 +29,15 @@ class Rows:
 
 
 class SparseBank:
-    def __init__(self):
-        self.data = segments.load()
+    def __init__(self, *, first_rows=None):
         raw = np.memmap("spans.bin", mode="r", dtype=INDEX)
+        prefix = None
+        if first_rows is not None:
+            if not 1 <= first_rows <= len(raw):
+                raise ValueError("invalid public catalogue prefix")
+            raw = raw[:first_rows]
+            prefix = int(raw["offset"][-1]) + 6 * int(raw["size"][-1])
+        self.data = segments.load(prefix_bytes=prefix)
         self.spans = np.column_stack([raw["offset"], raw["size"]])
         self.groups = raw["group"].copy()
         assert self.spans[-1, 0] + 6 * self.spans[-1, 1] <= len(self.data)

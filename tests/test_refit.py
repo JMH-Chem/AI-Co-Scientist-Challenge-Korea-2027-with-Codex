@@ -115,6 +115,22 @@ class PreciseTest(unittest.TestCase):
             self.assertEqual(metadata["rows"], 2)
             self.assertEqual(metadata["logical_lines_sha256"], direct["sha256"]["sparse.bin"])
             self.assertEqual(segments.load(shared).tobytes(), (out / "sparse.bin").read_bytes())
+            from contextlib import chdir
+
+            from pxrd.expand.sparse import SparseBank
+
+            with chdir(shared):
+                prefix = SparseBank(first_rows=1)
+                self.assertIsInstance(prefix.data, np.memmap)
+                self.assertFalse(prefix.data.flags.writeable)
+                self.assertEqual(prefix.data.tobytes(), blob)
+                self.assertEqual(prefix.groups.shape, (1,))
+                full = SparseBank(first_rows=2)
+                self.assertEqual(full.data.tobytes(), (out / "sparse.bin").read_bytes())
+                with self.assertRaises(ValueError):
+                    SparseBank(first_rows=3)
+                with self.assertRaises(ValueError):
+                    segments.load(prefix_bytes=5)
             self.assertFalse(segments.load(shared).flags.writeable)
             for name in FILES:
                 if name != "sparse.bin":
