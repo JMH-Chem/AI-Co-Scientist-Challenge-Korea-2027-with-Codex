@@ -108,3 +108,36 @@ python -m pxrd.refit.evaluate tune1.jsonl split/tune.json --predictions tune1-pr
 ### 추가 AFLOW 후보 조사
 
 [NOMAD 공개 API](https://nomad-lab.eu/prod/v1/api/v1/openapi.json)에서 external_db가 AFLOW인 공개 계산 기록 6,788,692건을 확인했다. 동일 물질의 1차·2차 이완과 전자구조 계산이 섞여 있다. [메타데이터 수집](../pxrd/expand/nomad.py)은 모든 공개 계산을 entry_id 순서로 읽는다. 페이지 중복과 누락, 전체 수 변경을 검사한다. 측정 패턴, 대회 ID나 정답을 보내지 않는다. 표본 320건의 metadata.optimade에서 격자와 원자 배열을 확인했다. 좌표와 실험 결과는 외부 작업 폴더에만 보관한다. 이후의 실제 사용 범위와 효과는 따로 기록한다.
+
+## 3차 기록 · 상 수와 사전 지정 비교
+
+학습 시드 20261227, 잡음 가중치, 상 교체 1회, 폭 16, 깊이별 최대 80개로 고정했다. 합성 학습 6,000건의 후보 생성·판정에는 CPU 2,382초가 걸렸다. 새 상 수 특징은 전체 7개와 깊이별 27개씩 총 115개다. 상 수별로 원소 조건을 우선하고 기여도가 모두 양수인 해가 있으면 그중에서 결정한다. 모형에 실제 상 수를 주지 않는 조정 결과는 다음과 같다.
+
+| 합성 조정 1,200건 | 상 수 일치 | 구조 완전 일치 | 일반 966건 | 교란 234건 |
+|---|---:|---:|---:|---:|
+| 복잡도 비용 규칙 | 1,188 | 1,178 | 960 | 218 |
+| Extra Trees | 1,194 | 1,181 | 957 | 224 |
+| LightGBM | 1,197 | 1,183 | 958 | 225 |
+| 두 모델의 확률 평균 | 1,197 | 1,183 | 958 | 225 |
+| 두 모델과 물리 규칙의 혼합 | 1,197 | 1,183 | 958 | 225 |
+
+물리 규칙은 조정 자료에서 비용 배율 0.6, 1, 1.5, 2.5, 4, 8을 살펴보았고 상 수 일치가 각 1,074, 1,116, 1,140, 1,161, 1,173, 1,188건이어서 마지막 값을 택했다. 혼합의 경우 두 모델 평균에 0.65, 물리 규칙의 선택에 0.35를 부여했다. 동률인 세 방식 중 하나의 분류기에 의존하지 않는 혼합을 주 비교로 지정한다. 이 선택에는 조정 자료를 사용했다. 같은 혼합 상 수에서 가중 최소제곱도 포아송과 1,183건으로 같았다.
+
+### 독립 점검과 첫 공식 채점 전에 고정한 조건
+
+1. 새 실험을 P로 부른다. P의 기본은 위 혼합 상 수와 포아송 재순위다. 기존 DB에서 P와 W80을 비교한다. 참조를 연결하지 않은 작업 폴더에서 먼저 후보를 만든다. 개발용 입력의 원소·선 모형 통계를 참고했으므로 본선과 독립인 성능 추정으로 간주하지 않는다.
+2. 같은 후보를 쓰는 대조군은 W80 예측 상 수 유지(fixed), 물리 규칙 단독(physical), 혼합 상 수에서 가중 최소제곱 순위(weighted_ls)다. CFID-AFLOW-1 추가 후에는 모델을 다시 학습하지 않고 같은 P를 적용한다. 같은 DB에서 참조 CIF와의 대응, 후보 보존, 상 수, 선택 오류로 나눠 집계한다.
+3. 독립 합성 1,200건은 같은 생성기와 시드 53927을 한 번 사용한다. 별도의 [누락 실험](../pxrd/refit/withhold.py)은 시드 20261228로 각 합성 조정 시료의 상 하나를 골라 그 원본 행만 검색 DB에서 제거한다. 제거한 행에 대한 정보는 복원기에 제공하지 않는다. 같은 조성의 결정학적 대체물이 남은 수와 실제로 고른 수를 구분한다. 이 스트레스 시험에서는 추가 가설을 개발할 수 있다.
+4. 추가 공개 자료의 탐색 효과는 별도 후속 실험으로 남긴다. 공개 자료에 있는 격자 상수만으로 피크 위치를 먼저 걸러내는 실험에는 합성 학습과 조정 목록만 쓴다. 실험 자료의 공식 정답 CIF, 시료별 공인 판정 또는 개발용 분할을 이 필터에 넣지 않는다.
+
+```bash
+python -m pxrd.refit.simulate split test --workers 4
+python -m pxrd.refit.run split/test test1.jsonl --retain --control
+python -m pxrd.refit.select train1.jsonl split/train.json test1.jsonl test1-pred.jsonl
+python -m pxrd.refit.evaluate test1.jsonl split/test.json --predictions test1-pred.jsonl
+python -m pxrd.refit.withhold split tune tune-missing.jsonl --workers 3
+python -m pxrd.refit.select train1.jsonl split/train.json tune-missing.jsonl missing-pred.jsonl
+python -m pxrd.refit.withhold split tune tune-missing.jsonl --audit missing-pred.jsonl
+```
+
+[동결 도구](../pxrd/refit/freeze.py)는 후보에 없는 예측과 불완전한 목록을 거부하고 각 CIF 및 후보·예측 파일의 SHA-256을 기록한다. [사후 점검](../pxrd/refit/audit.py)은 정답과 완성한 제출물을 별도 프로세스에서 대조한다.
