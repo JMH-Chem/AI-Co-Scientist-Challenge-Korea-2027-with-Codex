@@ -145,3 +145,80 @@ class TestAxial(unittest.TestCase):
         q = np.array([0.1, 0.4])
         self.assertEqual(lengths(q, lines, parent).shape, (0, 2))
         self.assertFalse(plausible(parent, [0.4, 0.6]))
+
+
+@unittest.skipUnless(
+    importlib.util.find_spec("pxrd_cpu") and importlib.util.find_spec("pxrd_response"),
+    "requires compiled PXRD extensions",
+)
+class TestFrozenCell(unittest.TestCase):
+    @staticmethod
+    def proposal():
+        from pymatgen.core import Lattice, Structure
+
+        metal = Structure(Lattice.cubic(3.47), ["Ni"], [[0, 0, 0]])
+        trial = dict(dev=8550, parents=[], elements=["Ni"], cif=metal.to(fmt="cif"))
+        return dict(original=[8], dev=13900, model=trial)
+
+    def test_common_baseline_and_cif(self):
+        from pxrd.prototypes.freeze import merge, selection
+
+        cell = self.proposal()
+        original = dict(cell, model=None)
+        self.assertIs(merge([original, cell]), cell)
+        self.assertEqual(selection(original, 0.9), ([8], None))
+        self.assertEqual(selection(cell, 0.9), ([], cell["model"]))
+        with self.assertRaises(ValueError):
+            merge([cell, dict(cell, dev=13901)])
+        with self.assertRaises(ValueError):
+            merge([cell, dict(cell, original=[0])])
+        for changes in (dict(elements=["Cr"]), dict(parents=[8]), dict(parents=[1])):
+            with self.assertRaises(ValueError):
+                selection(dict(cell, model=dict(cell["model"], **changes)), 0.9)
+
+    def test_fallback_only_from_retained_sets(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from pxrd.prototypes.freeze import alternatives
+
+        with tempfile.TemporaryDirectory() as folder:
+            files = [Path(folder) / name for name in ("fits", "choices")]
+            files[0].write_text(json.dumps(["a", dict(shortlist=[[[8], [13]]])]))
+            records = {"a": self.proposal()}
+            for old, choice in (([8], [13]), ([5], [13]), ([8], [27]), ([8], [8, 13])):
+                files[1].write_text(json.dumps(["a", dict(original=old, w=choice)]))
+                if old == [8] and choice == [13]:
+                    self.assertEqual(alternatives(records, *files, "w"), {"a": [13]})
+                else:
+                    with self.assertRaises(ValueError):
+                        alternatives(records, *files, "w")
+
+
+class TestAggregate(unittest.TestCase):
+    def test_pairing_and_validation(self):
+        from pxrd.prototypes.report import summary
+
+        def fixture(one, two):
+            by = {str(i): dict(total=int(i <= 2), correct=0) for i in range(1, 5)}
+            by["1"]["correct"], by["2"]["correct"] = int(one), int(two)
+            return dict(
+                total=2, correct=int(one) + int(two), samples=dict(x=one, y=two), by_phase_count=by
+            )
+
+        counts = {"x": 1, "y": 2}
+        rows = {
+            "A": dict(x=["file"], y=["file"]),
+            "B": dict(x=["q"], y=["q", "cifs/indexed_0.cif"]),
+        }
+        scores = {"A": fixture(True, False), "B": fixture(False, True)}
+        out = summary(counts, rows, scores)
+        self.assertEqual(out["A"]["all"]["under"], 1)
+        self.assertEqual(out["B"]["all"]["indexed_gain_A"], 1)
+        self.assertEqual(out["B"]["1"]["wrong_structure"], 1)
+        self.assertEqual(out["B"]["all"]["loss_A"], 1)
+        self.assertEqual(out["B"]["all"]["p_A"], 1.0)
+        scores["A"] = fixture(False, True)
+        with self.assertRaises(ValueError):
+            summary(counts, rows, scores)
