@@ -100,6 +100,11 @@ def current_mp(counts):
 
 
 def stream(name, counts, table=None):
+    if name == "mp_relax":
+        from pxrd.expand.alternates import stream as alternate_rows
+
+        yield from alternate_rows(counts, table)
+        return
     if name.startswith("mc3d_"):
         from pxrd.expand.mc3d import rows
 

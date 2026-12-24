@@ -352,3 +352,16 @@ python -m pxrd.expand.precompute --workers 1 nomad_extra
 ```
 
 첫 확인에서 이미 좌표가 있는 원자료 중 확장자가 붙은 파일까지 미복구 파일의 이름과 비교해 수집 전에 중단했다. 원자료의 기본 이름과 계산 단계는 동일했다. 좌표가 있는 21,260개 중 확장자가 없는 경우 13,172개, XZ 7,533개, BZip2 555개다. [계산 단계 검사](../tests/test_secondpos.py)를 수정해 두 압축 확장자는 이미 좌표가 있는 경우에만 허용한다. 실제 복구 목록은 124개로 같고 각 원본에 비압축 이름을 계속 요구한다.
+
+### J 병합 검증
+
+[검사기](../pxrd/expand/integrity.py)로 H의 기존 4,622,392개 대표에 대해 구조와 별칭, 회절선 및 조성 인덱스가 보존됐는지 검사했다. J에는 대표 **4,639,427개**와 별칭 658,474개, 원소 집합 127,385개, 회절선 535,991,718개가 있다. SQLite 파일 SHA-256은 `d8e8b4513fe42ed93d617e9cea1de7fd802cdfa61fa7ae5be7edae16ebc571fc`, 연결한 전체 회절선 SHA-256은 `8955614bebcab805ac58804046e0bd32cd3953850f5851ee12e2d7d9b0d90b62`다.
+
+```bash
+python -m pxrd.expand.append jdb nomad_stages nomad_xml nomad_second --base hdb --share-lines
+python -m pxrd.expand.integrity jdb --base hdb
+```
+
+### 두 번째 목록의 XML 복구 결과
+
+고정한 124건에서 모두 원본 2차 이완 XML의 마지막 구조를 읽었다. 기존 메타데이터와 격자 및 원소별 원자 수가 일치했다. 모두 단원소 구조다. 원본 해시와 공개 ID의 결합 SHA-256은 `85425fab11704db3162e0c1d66ffe0436594f02fb7df22c94bee7a80f45828f8`, 좌표 SHA-256은 `d12758ffcb09b79538b85dc340817b53d51e856b4a6b85931f5d5de163b927c5`이다. 7,374바이트의 회절선 파일을 별도로 만들었다. [보조 검색](supplementary-search.md) NXML에서만 검토한다.

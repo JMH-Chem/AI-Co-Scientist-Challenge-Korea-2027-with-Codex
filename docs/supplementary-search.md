@@ -175,3 +175,34 @@ done
 | GNoME | `f0df22f43534e2c23b88aa294d263d793ba840252544bf1cbbace7be43701799` | `0060bc7061d4ba50a34c63e59ab9d6bab69e488cf6d52a48c3862f44565b6114` |
 
 배율 보정 시험에 필요한 최소 정답은 조정 424건, 별도 점검 396건이다. 인위적 배율 변경 DB와 회절선의 SHA-256은 각각 `22f3fdcd634e0f40a7e57793884c1fe7c74578c6318b6a88115169dd4f52acc7`, `69eb5d16fc90601ba64a728a344aedd79fdedad71cffb7fb3b292cd4ef197ad5`다.
+
+## 후속 조정의 두 대조 조건
+
+| 방법 | 원본 포함 / 1,200 | AFLOW-1 초기 제외 / 600 | 추가 채택 |
+|---|---:|---:|---:|
+| MC3D 원래 격자 | 1,181 | 391 | 0 |
+| 인위적으로 배율을 바꾼 AFLOW-1, 보정 전 | 1,181 | 391 | 0 |
+
+MC3D 조정의 원본 포함 및 초기 제외 동결 목록 SHA-256은 `7a14341c162a4ed64e09e65cd52d2fc536ba1d9e6692fe54e2ede7bcb8aac3dd`, `4a1a41db4bf995138c6156a834b736c72548c07757ff72fbf8aeb2669eda1eab`다. 배율 대조의 해당 값은 `30dcf675d1556af19c03afce8a8e86605ccd2e9da7235a05cc1f2ea35d04ed65`, `59d5f35ea9f9a70a2d2071ac657a801cb49792138e18ef44ac1b4a481fbd57c0`다.
+
+## 동일 물질의 다른 이완 계산과 별도 원본 좌표
+
+[Materials Project](https://materialsproject.org/)의 [공개 AWS 배포](https://registry.opendata.aws/materials-project/)에서 2026-09-28 판의 `materials` 자료를 조사했다. 기존에 사용한 `summary`는 물질별 대표 구조다. 이번에는 GGA, GGA+U, PBEsol, SCAN, R2SCAN 및 HSE 계산별로 완료된 구조가 남아 있는지 확인한다.
+
+- [원격 읽기](../pxrd/expand/mp_relax.py)에서 공개 열 목록과 Parquet 메타데이터로 요청 범위를 정한다. 1,068,053,572바이트와 85,541,109바이트인 두 파일에서 각각 170,572,903바이트와 14,309,998바이트를 읽는다. 각 ETag와 푸터 해시를 확인하고, 푸터를 앞에 두고 실제 요청한 구간을 오름차순으로 이어 [SHA-256](../pxrd/expand/mp_relax.json)을 검사한다. 자료별로 선택한 열을 읽기 위한 희소 임시 파일이다.
+- [선별](../pxrd/expand/alternates.py)에서 이전과 같이 `deprecated == false`, `builder_meta.license == BY-C`인 공개 레코드만 사용한다. 대표 및 계산 전 좌표를 후보에 넣지 않는다. 별도 계산에서 얻은 원자 위치, 점유율, 격자, 셀 부피를 확인한다. 원소 조건을 통과한 구조 중 동일 배포판의 대표 회절선 파일에서 이미 같은 구조 서명을 찾은 경우, 추가분 안에서 반복되는 경우를 뺀다. 다른 공개 DB와 중복될 수 있다.
+- 별도 자료 MPRELAX와 [NOMAD의 두 번째 XML 복구](nomad.md) NXML을 독립적으로 비교한다. 앞선 양성 대조가 통과했으며, 새 자료별로 원본 포함 및 초기 AFLOW-1 제외의 합성 조정에서 1,181/1,200 및 391/600 이상이어야 별도 점검을 실시한다. 별도 점검도 각각 1,190/1,200 및 358/600 이상인 경우에만 N FBV에서 개발용 예측을 보조한다. 이전 생성물을 보존한다. 같은 제출 내용 또는 한 건만 바뀐 출력의 개별 채점을 생략한다. 두 자료는 N·H·J 정식 DB와 분리한다.
+
+```bash
+# N의 추가 자료를 복원한 경로에서 계산한다.
+python -m pxrd.expand.mp_relax --fetch
+python -m pxrd.expand.import_db mp_relax
+python -m pxrd.expand.precompute --workers 1 mp_relax
+# nomad_extra는 NOMAD 두 번째 목록의 원본 좌표 복구 명령을 먼저 수행한다.
+cd precision
+for extra in mp_relax nomad_extra; do
+    for bank in full cross; do
+        bash "$repo/scripts/shard_study.sh" tune "$bank" "$extra" 1
+    done
+done
+```

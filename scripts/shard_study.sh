@@ -3,7 +3,7 @@
 set -euo pipefail
 part=${1:?tune or test}
 bank=${2:?full or cross}
-extra=${3:?aflow1, layers, gnome or mc3d}
+extra=${3:?aflow1, layers, gnome, mc3d, mp_relax or nomad_extra}
 workers=${4:-1}
 mode=${5:-raw}
 case "$part" in tune|test) ;; *) exit 2;; esac
@@ -24,6 +24,7 @@ case "$extra" in
     stress) sources=(../staging/stress_aflow1) ;;
     aflow1) sources=(../staging/aflow1) ;;
     mc3d) sources=(../staging/mc3d_pbe_v1 ../staging/mc3d_pbesol_v1 ../staging/mc3d_pbesol_v2) ;;
+    mp_relax|nomad_extra) sources=("../staging/$extra") ;;
     gnome) sources=(../staging/gnome) ;;
     layers) sources=(../staging/alex_1d ../staging/alex_2d) ;;
     *) exit 2;;

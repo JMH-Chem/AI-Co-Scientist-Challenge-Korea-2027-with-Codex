@@ -45,6 +45,8 @@ RUNS.update(
     MC3D=("mc3d", ""),
     MCELL=("mcell", ""),
     WINDOW=("window", ""),
+    MPRELAX=("mp_relax", ""),
+    NXML=("nomad_extra", ""),
 )
 
 
