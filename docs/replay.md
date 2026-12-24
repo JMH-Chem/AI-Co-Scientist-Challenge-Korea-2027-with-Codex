@@ -76,3 +76,17 @@ env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
 ## 재현 환경 점검
 
 연구용 Linux 환경에서 네 모듈을 비어 있던 경로에 다시 빌드했다. 각 모듈이 새 경로에서 로드됐고 학습·추론 경로에 사용한 네 파일과 `cmp`로 각각 비교한 결과가 같았다. 기본 3,983,209개 DB를 사용한 검색·복원 관련 단위 및 결합 시험 111개가 생략 없이 통과했다. 별도 예제로 압축본의 허용 파일 목록과 압축을 풀면서 확인하는 SHA-256 검사도 통과했다. 이 환경에 대한 검사 결과이며 다른 CPU나 다른 라이브러리에서 바이트 단위 동일성을 보장하지 않는다.
+
+## 약한 상 빈도 보정까지 재현하기
+
+[합성 점검을 통과한 FBCA](weak-selection.md)를 만들려면 위와 같이 FCA를 먼저 동결한다. 추가 보관본을 만드는 쪽에서 `bash "$repo/scripts/package_additions.sh" extended /path/to/pxrd-db-extensions.tar.zst research`를 사용하면 원본 DB에서 추출한 빈도표와 829개 추가 원형까지 각각 해시 확인 후 포함한다. 기본 옵션은 기존 보관 목록을 유지한다.
+
+```bash
+cd "$root/$tag"
+bash "$repo/scripts/balance_predict.sh" "$tag" "$root/additions/precision/frequency.json" 2
+sha256sum "runs/${tag}fb.sha256" "runs/${tag}fbca.sha256"
+cat "balance-$tag-changes.json"
+# 예측을 동결한 뒤 기존 F와 FCA 채점이 모두 끝난 상태에서 실행한다.
+bash "$repo/scripts/balance_score.sh" "$dev" "$root/score/bin/python" "$tag" 2
+python -m pxrd.refit.bundle "runs/${tag}fbca" "runs/${tag}fbca.sha256" "$root/${tag}fbca.zip"
+```
