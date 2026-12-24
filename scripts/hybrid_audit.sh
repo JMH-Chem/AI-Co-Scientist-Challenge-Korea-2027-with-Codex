@@ -7,7 +7,10 @@ db=${2:?bank}
 variant=${3:?comparison}
 workers=${4:-1}
 case "$db" in af|n|extended|j) ;; *) exit 2;; esac
-case "$variant" in fbca|fbv|substitution|exchange|anchor|partners|co_phases|layers|gnome|mc3d|mcell) ;; *) exit 2;; esac
+case "$variant" in
+    fbca|fbv|substitution|exchange|anchor|partners|co_phases|orbit|window|layers|gnome|mc3d|mcell|mp_relax|nomad_extra) ;;
+    *) exit 2 ;;
+esac
 before="${db}fb_balanced"
 after="$db$variant"
 fit="f-$db.jsonl"
