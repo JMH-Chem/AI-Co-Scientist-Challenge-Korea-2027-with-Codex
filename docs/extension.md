@@ -100,3 +100,46 @@ done
 ```
 
 공식 개발용 비교 스크립트는 [후보 작성](../scripts/extension_index.sh)과 [동결 후의 채점](../scripts/extension_score.sh)을 분리했다. AFLOW-1까지의 폴더에서는 `bash "$repo/scripts/extension_index.sh" af axial 2`로 FCA를 만든다. FCAG 진행 시 `bash "$repo/scripts/extension_index.sh" af public 2 ../precision/donor75.json`을 추가한다. 두 결과의 목록을 기록한 뒤 `bash "$repo/scripts/extension_score.sh" "$dev" "$interpreter" af fca fcag`를 실행한다.
+
+## 첫 추가 자료 검증과 비교 조건
+
+### 실험 CIF 검증
+
+모든 435개가 같은 공개 파일 ID와 판본으로 확인됐다. 캐시에는 기존 스냅숏의 170개와 그라나다 대학 미러의 265개가 있다. 원문 캐시 연결 SHA-256은 `66b9f02bf434c6cf14fe9f7256729cc5846faaeb029813852baf11e416f643bb`이다. SVN 날짜 주석의 언어가 미러에 따라 달라질 수 있어 변환한 좌표와 회절선도 확인했다.
+
+| COD 확인 결과 | 수 |
+|---|---:|
+| 무질서 점유 | 67 |
+| 선언과 다른 셀 조성 | 15 |
+| CIF 해석 실패 | 4 |
+| 기하학적 부적합 | 3 |
+| 최종 좌표 변환 | 346 |
+| 추가분 내 중복 | 4 |
+| CFID-AFLOW-1까지의 DB에 단독 추가 시 새 대표 | 342 |
+
+306종 기약 조성 중 28종이 새 조성이며 해당 대표는 29개였다. 변환한 임시 SQLite의 SHA-256은 `e89946e695b80d2f4937bfd2159a51bca1d988d8285a167792bb4d00d39daa68`, 회절선은 `dbf556ff897da0c300b025c8d13650d931f3afb3856a5267e35acc4495320c14`다.
+
+### 두 축 후보의 독립 점검
+
+합성 원본 한 행을 숨긴 독립 점검에서 M이 맞힌 291건을 기준으로 비교한다. 모든 상이 일대일로 일치한 시료 수다.
+
+| 원형 | 1상 / 600 | 2상 / 200 | 3상 / 200 | 4상 / 200 | 합계 | 교체 | 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| M | 151 | 51 | 47 | 42 | 291 | — | — |
+| 입방 | 167 | 51 | 47 | 42 | 307 | 31 | 16 / 0 |
+| 두 축 | 154 | 54 | 47 | 43 | 298 | 30 | 7 / 0 |
+| 두 종류 결합 | 170 | 54 | 47 | 43 | 314 | 54 | 23 / 0 |
+
+합성 조정에서 입방 대비 18건이었던 순증은 7건으로 줄었다. 결합안의 60% 조건은 25건을 얻고 2건을 잃었으며, 97% 조건은 16건을 얻고 0건을 잃었다. 사전 지정한 90% 조건을 적용한다.
+
+### 익명 원형의 추가 검증
+
+- FCAG는 원본 포함 조정 1,200건에서 1,181건 중 1건을 잃었다. [이미 정한 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/2572ce1)을 만족하지 못했기 때문에 이 설정은 개발용에서 평가하지 않는다.
+- [새 확인 절차](../pxrd/prototypes/confirm.py)를 붙인 실험을 FCAT로 부른다. FCA가 이미 채택한 구조는 유지한다. 별도 공개 표본에서 제안된 후보는 앞서 정한 90%와 120 기준을 통과해야 한다. 이후 새로 쓴 CIF에서 좌표를 읽어 기존 공개 후보와 각각 영점, 이중선 비율, 폭, 로렌츠 성분을 같은 방법으로 보정한다. 두 모형의 예측 평균을 사용해 계수 분산과 추가 오차 분산을 계산한다. [기존 합성 교란](../pxrd/refit/simulate.py)의 세기 표준편차 0.085, 폭의 ±6% 변화, 영점 0.006°, 상대 격자 변화 0.0001을 가정해 강한 피크 주변의 과도한 지지를 줄인다. 보정 뒤에도 기존 기준을 통과하며 공통 분산으로 나눈 제곱오차 합도 120보다 크게 줄 때만 교체한다.
+- 이 규칙은 앞서 관찰한 실수를 고려해 만들었다. 같은 원본 포함 조정에서 잃었던 한 건을 보존했다는 사실은 독립 검증이 아니다. 원본 누락 조정에서 FCA 336건을 넘어야 독립 점검을 진행한다. 독립 점검 원본 포함 1,190건을 유지하며 누락 314건보다 나아질 때 개발용에서도 실험한다. 별도 출처 실험은 CFID-AFLOW-1 전체를 가린 뒤 Q로 상 수를 선택한 600건에서 비교한다. 해당 결과에서 문턱을 고르지 않는다.
+
+```bash
+python -m pxrd.prototypes.confirm split/tune tune-metric-full.jsonl public-tune-full.jsonl \
+    trust-tune-full.jsonl --primary cubic-tune-full.jsonl axial-tune-full.jsonl
+python -m pxrd.prototypes.check split/tune.json trust-tune-full.jsonl --shift none
+```

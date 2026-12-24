@@ -122,3 +122,57 @@ class TestIndexing(unittest.TestCase):
         self.assertFalse(model.plausible(np.diag([0.5, 12.0, 9.0])))
         with self.assertRaises(ValueError):
             from_json(dict(data, sites=[0, 2]))
+
+
+@unittest.skipUnless(
+    all(importlib.util.find_spec(s) for s in ["pxrd_cpu", "pxrd_response"]),
+    "requires compiled PXRD extensions",
+)
+class TestConfirmation(unittest.TestCase):
+    def test_common_variance_reverses_with_order(self):
+        from pxrd.prototypes.confirm import gain
+
+        y = np.array([1.0, 0.1, 0.0])
+        a = y + 0.004
+        b = y + 0.08
+        va = 0.08 * a**2
+        vb = 0.08 * b**2
+        forward = gain(y, 1000, a, b, va, vb)
+        backward = gain(y, 1000, b, a, vb, va)
+        self.assertLess(forward, 0.0)
+        self.assertAlmostEqual(forward, -backward)
+        self.assertLess(backward, gain(y, 1000, b, a, 0.0, 0.0))
+
+    def test_preserve_accepted_template(self):
+        from pxrd.prototypes.confirm import reconsider
+
+        level = {"rows": [7], "dev": 9800.0}
+        base = dict(original=[7], dev=9800.0, model={"dev": 8530.0})
+        challenger = dict(base, model={"dev": 8440.0})
+        selected, label = reconsider(None, None, level, base, challenger)
+        self.assertEqual(label, "first")
+        self.assertEqual(selected, base)
+        with self.assertRaises(ValueError):
+            reconsider(None, None, level, base, dict(challenger, original=[8]))
+        with self.assertRaises(ValueError):
+            reconsider(None, None, dict(level, dev=9890.0), base, challenger)
+
+    def test_shift_is_a_nuisance(self):
+        from pxrd.expand.precompute import init
+        from pxrd.prototypes.confirm import incumbent, setup, uncertainty
+        from pxrd.refit.profile import Shape, render
+        from pxrd.refit.strain import strained
+
+        init()
+        peaks = np.array([[18.0, 0.6], [28.0, 0.8], [34.0, 1.0], [62.0, 0.2], [82.0, 0.45]])
+        h = Shape(False, 0.174)
+        y = render(strained(peaks, 0.02), h) + 0.03
+        scan = setup(y, None)
+        scan.peaks[4] = peaks
+        scan.counts = 800
+        state = incumbent(scan, dict(rows=[4], width=h.width, split=False, shifted=4, scale=0.02))
+        self.assertLess(state.dev, 1.0e-4)
+        err = uncertainty(scan, state)
+        self.assertEqual(len(err), len(y))
+        self.assertTrue(np.all(err >= 0))
+        self.assertGreater(err.max(), 1e-3)
