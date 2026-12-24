@@ -1,0 +1,74 @@
+# 개발용 PXRD 실험 재현
+
+공개 구조 DB와 합성 학습 중간 결과가 있는 경우의 실행 절차다. [원래 DB](expanded-db.md), [합성 생성과 모델 학습](refit.md), [공개 자료의 선별 조건](public-search.md), [원형 추출과 보정](extension.md)에서 과정을 확인할 수 있다. 본선 자료는 공개되지 않았다. 여기서 사용한 원소 필터와 격자 선별 결과는 개발용 2,000건에 맞춰 만들어졌다. 새 입력에서는 원소 조건과 격자 검색부터 다시 계산한다.
+
+## 환경
+
+Linux x86-64, GNU tar, zstd, g++, uv를 사용했다. 실험 폴더와 Git 저장소를 구분한다. 아래 예시는 Bash에서 실행하며 `dev`는 대회에서 제공하는 개발용 패키지의 절대 경로다. 예측 단계에는 `inputs`만 연결한다.
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+dev=/absolute/path/to/pxrd-challenge
+mkdir ../pxrd-replay
+cd ../pxrd-replay
+root=$PWD
+uv venv --python 3.12.14 work
+uv venv --python 3.12.14 score
+uv pip install --python work/bin/python -r "$repo/requirements-refit.txt"
+uv pip install --python score/bin/python -r "$dev/requirements.txt"
+export PATH="$root/work/bin:$PATH"
+export PYTHONPATH="$root/native:$repo"
+export PYTHONSAFEPATH=1
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+bash "$repo/scripts/build_refit.sh" "$root/native" "$root/work/bin/python"
+```
+
+[작업용 48개 패키지](../requirements-refit.txt)는 Python 3.12.14에서 호환성을 확인했다. [빌드](../scripts/build_refit.sh)는 새 폴더에 `pxrd_cpu`, `pxrd_response`, `pxrd_lattice`, `pxrd_rings`를 컴파일한다. CPU에 맞춰 최적화하므로 다른 장치에서는 다시 빌드한다. 채점용 인터프리터를 분리하고 공식 패키지의 코드는 수정하지 않는다.
+
+## 자료 복원
+
+기본 보관본은 [3,983,209개 DB와 색인](retry-validation.md#db-재구축-결과)이다. 추가 보관본의 `staging`에는 새 공개 구조의 처리 결과만 들어간다. `precision`에는 합성 학습 목록, 원본 포함·누락 훈련용 적합 기록, 격자 선별 모델과 익명 원형이 들어간다. [보관 스크립트](../scripts/package_additions.sh)는 지정된 파일만 묶고 압축을 다시 풀어 각 파일의 해시를 검증한다. 보관본은 Git에 업로드하지 않는다. 외부 사용 시에는 원자료별 라이선스와 인용 조건을 확인한다.
+
+```bash
+mkdir base additions
+tar --zstd -xf /path/to/pxrd-db-3983209.tar.zst -C base
+tar --zstd -xf /path/to/pxrd-db-extensions.tar.zst -C additions
+(cd base && sha256sum --quiet --check union.sha256)
+(cd additions && sha256sum --quiet --check additions.sha256)
+# 최초 AFLOW-1 확장의 FCA를 재현하는 예시
+tag=af
+arm=fca
+bash "$repo/scripts/replay_bank.sh" base additions "$tag" "$tag" share
+(cd "$tag" && bash "$repo/scripts/check_refit.sh")
+```
+
+| DB 인자 | 3,983,209개 이후 추가 순서 |
+|---|---|
+| af | CFID-AFLOW-1 |
+| n | af에 NOMAD 2차 이완, Alexandria PBEsol, SCAN, MP 2026-09-28 BY-C |
+| extended | n에 OQMD 2021년판 차이, JARVIS-DFT 2025년판, COD 실험 구조 |
+
+[복원 명령](../scripts/replay_bank.sh)의 `share`는 기본 보관본의 회절선을 링크한다. 이때 기본 DB 폴더는 이동하거나 수정하지 않는다. `full`은 전체 회절선을 복사해 독립된 폴더를 만든다. 병합 경로와 조각 수가 달라도 기존 ID와 구조는 그대로 유지해야 한다. `logical_lines_sha256`은 분할을 무시한 전체 회절선의 해시다. [검사 명령](../scripts/check_refit.sh)은 검색·DB·격자·원형 생성 시험을 수행한다. 과거 Dara·PhaseDifformer 파이프라인은 [별도 환경](reproduce.md)을 사용한다.
+
+## 예측과 동결
+
+```bash
+cd "$root/$tag"
+bash "$repo/scripts/replay_predict.sh" "$root/additions" "$dev/inputs" "$tag" "$arm" 3
+sha256sum "runs/$tag$arm.sha256"
+sha256sum --quiet --check "runs/$tag$arm.sha256"
+python -m pxrd.refit.bundle "runs/$tag$arm" "runs/$tag$arm.sha256" "$root/$tag$arm.zip"
+```
+
+[예측 명령](../scripts/replay_predict.sh)은 새 작업 DB에서만 실행한다. 상 수 및 격자 보정, 약한 상 재검색, 입방·두 축 원형까지가 `fca`다. `fcat`은 별도 원형의 기기 오차 재확인까지, `fcav`는 내부 좌표 보정까지 계산한다. 여러 방법을 생성하더라도 사전 지정한 주 비교와 제한 조건에 따라 채점 대상을 정한다.
+
+## 동결 후 채점
+
+실험 기록에 예측 목록의 SHA-256을 먼저 남긴다. 같은 입력에 대해 다른 실험과 한 건만 바뀐 출력을 단독 채점하지 않는다. [변경 건수 검사](../pxrd/refit/changes.py)는 예측의 파일 내용만 비교한다.
+
+```bash
+env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
+    "$dev" "$root/score/bin/python" "runs/$tag$arm.sha256" "$tag$arm"
+```
+
+이 명령은 하나의 동결된 방법만 채점한다. 전체 비교 및 사후 원인 분석을 진행할 때는 [검색별 채점](public-search.md), [CIF 생성 결과 비교](extension.md)의 명령을 사용한다. 지표는 상 수와 모든 결정구조가 정확히 대응되는 시료 수다. 개발용 점수와 합성 점검은 분모, 난이도와 입력이 다르다.

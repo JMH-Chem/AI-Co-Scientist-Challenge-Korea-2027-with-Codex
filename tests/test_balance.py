@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import tempfile
 import unittest
@@ -5,12 +6,15 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.refit.balance import ARMS, decide, neighborhood, penalty
-from pxrd.refit.frequency import BASE, SEED, SIZE, distribution
 
-
+@unittest.skipUnless(
+    importlib.util.find_spec("pxrd_cpu") and importlib.util.find_spec("pxrd_response"),
+    "requires the structural search environment",
+)
 class PublicFrequencyTests(unittest.TestCase):
     def test_frequencies(self):
+        from pxrd.refit.frequency import BASE, SEED, SIZE, distribution
+
         info = dict(base=BASE, seed=SEED, size=SIZE, missing=2, counts={"1/a": SIZE - 2})
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "table"
@@ -22,6 +26,8 @@ class PublicFrequencyTests(unittest.TestCase):
                 distribution(path)
 
     def test_common_and_rare(self):
+        from pxrd.refit.balance import ARMS, decide, penalty
+
         count = {1: 2000, 2: 1, 4: 10}.__getitem__
         groups = {(1, 4): (0, 0), (2, 4): (0.5, 0.1)}
         got, n = decide(groups, lambda a, b: False, count)
@@ -33,6 +39,8 @@ class PublicFrequencyTests(unittest.TestCase):
         self.assertEqual(penalty((1, 4), count), penalty((4, 1), count))
 
     def test_dont_merge_chain_or_far_tails(self):
+        from pxrd.refit.balance import decide, neighborhood
+
         groups = [(1,), (2,), (3,)]
 
         def match(a, b):
@@ -47,6 +55,8 @@ class PublicFrequencyTests(unittest.TestCase):
         self.assertEqual(result["wls_full_pool"], (2,))
 
     def test_no_lookup_when_separated_or_invalid(self):
+        from pxrd.refit.balance import decide
+
         def forbidden(*args):
             raise AssertionError("unexpected lookup")
 

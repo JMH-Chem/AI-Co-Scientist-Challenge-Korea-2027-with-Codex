@@ -10,7 +10,6 @@ import numpy as np
 import orjson
 
 from pxrd.expand.nomad import read
-from pxrd.lattice.index import Builder
 from pxrd.library import SYMBOL, eligible, masks
 
 Z = {symbol: i for i, symbol in enumerate(SYMBOL)}
@@ -58,6 +57,8 @@ def parse(record, allowed, stats):
 
 
 def convert(meta, folder, inputs, begin, end):
+    from pxrd.lattice.index import Builder
+
     allowed = masks([v["elements"] for v in orjson.loads((inputs / "samples.json").read_bytes())])
     if not 0 <= begin < end or not (meta / f"meta-{end - 1:05}.json.gz").exists():
         raise ValueError("missing required pages")

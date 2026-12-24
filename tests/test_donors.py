@@ -177,8 +177,6 @@ class TestConfirmation(unittest.TestCase):
         self.assertTrue(np.all(err >= 0))
         self.assertGreater(err.max(), 1e-3)
 
-
-class PreserveAccepted(unittest.TestCase):
     def test_reuse_only_identical_baseline(self):
         from pxrd.prototypes.complete import propose
 
