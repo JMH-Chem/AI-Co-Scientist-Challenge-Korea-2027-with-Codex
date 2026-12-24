@@ -227,3 +227,25 @@ bash "$repo/scripts/nomad_second.sh" rank 2
 # 목록을 등록한 다음
 bash "$repo/scripts/nomad_second.sh" fetch 1 12ea435238c4df81c8ac3d15cd14ca96cd2f93ac6c55f348c37e3e1f70c50cbf
 ```
+
+## H 병합 검증
+
+N의 4,597,832개 대표 행을 모두 유지하고 24,560개를 추가했다. [기존 순서 및 파일 검사](../pxrd/expand/integrity.py)가 통과했다. H의 대표 구조 수는 **4,622,392개**, 별칭은 654,081개, 원소 집합은 127,285개, 회절선은 535,310,454개다.
+
+| 추가 자료 | 기록 | 중복 | 신규 대표 |
+|---|---:|---:|---:|
+| 과거 OQMD | 11,984 | 23 | 11,961 |
+| JARVIS-DFT 2025 | 68,565 | 56,308 | 12,257 |
+| COD | 346 | 4 | 342 |
+
+구조 DB의 SHA-256은 `27ecdbda1ce6597c26aa01fe4b9e180b05529b2077f2c5f48be62ef3f3383323`이다. 회절선 세 파일을 차례로 연결한 SHA-256은 `0e1efdc96dde8f38b7ea73af58ede767a2b453a51382f0bae5793250d6a27f81`이다. 출처별 공개 기록 수와 신규 대표 수는 정답에 맞는 구조가 추가된 건수와 구분한다.
+
+```bash
+python -m pxrd.expand.append hdb oqmd21 jarvis25 cod_exp --base ndb --share-lines
+python -m pxrd.expand.integrity hdb --base ndb
+(
+  cd hdb
+  bash "$repo/scripts/replay_predict.sh" .. ../pxrd-challenge/inputs extended fcav 2
+  bash "$repo/scripts/balance_predict.sh" extended ../precision/frequency.json 2
+)
+```

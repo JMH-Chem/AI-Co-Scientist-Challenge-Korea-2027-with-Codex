@@ -8,7 +8,7 @@ jobs=${3:-1}
 family=${4:-substitution}
 case "$family" in
     substitution) stem=substitute; prior="sites-$part-$bank.jsonl";;
-    exchange|anchor) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
+    exchange|anchor|partners) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
     *) exit 2;;
 esac
 case "$part" in

@@ -2,7 +2,7 @@
 # Input-only staged proposals. The caller chooses only validated families.
 set -euo pipefail
 bank=${1:?af, n, extended or j}
-family=${2:?fbv, substitution, exchange or anchor}
+family=${2:?fbv, substitution, exchange, anchor or partners}
 jobs=${3:-1}
 mask=${4:-../precision/donor-mask.bin}
 previous=${5:-substitution}
@@ -11,11 +11,11 @@ case "$family" in
     fbv|substitution)
         prior="sites-$bank.jsonl"
         parent=fcav ;;
-    exchange|anchor)
-        if [[ "$previous" != substitution && ( "$family" != anchor || "$previous" != exchange ) ]]; then
-            echo "Invalid proposal order" >&2
-            exit 2
-        fi
+    exchange|anchor|partners)
+        case "$family/$previous" in
+            */substitution|anchor/exchange|partners/exchange|partners/anchor) ;;
+            *) echo "Invalid proposal order" >&2;exit 2;;
+        esac
         prior="$previous-$bank/final.jsonl"
         parent=$previous ;;
     *) exit 2;;

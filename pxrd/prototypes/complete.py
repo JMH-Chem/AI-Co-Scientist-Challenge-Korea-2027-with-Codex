@@ -148,11 +148,11 @@ def main(args):
     if args.preserve and prior_choices.keys() != set(ids):
         raise ValueError("unmatched previous proposals")
     method = args.method
-    if (args.family in ("public", "substitution", "exchange", "anchor")) != (
+    if (args.family in ("public", "substitution", "exchange", "anchor", "partners")) != (
         args.donors is not None
     ):
-        raise ValueError("only public, substitution, exchange and anchor require --donors")
-    if args.family in ("substitution", "exchange", "anchor"):
+        raise ValueError("donor argument does not match proposal family")
+    if args.family in ("substitution", "exchange", "anchor", "partners"):
         from pxrd.prototypes import substitute
 
         substitute.initialize(args.donors)
@@ -165,6 +165,11 @@ def main(args):
             from pxrd.prototypes import anchor
 
             finder = anchor.search
+        elif args.family == "partners":
+            from pxrd.prototypes import partners
+
+            partners.initialize()
+            finder = partners.search
     elif args.family == "public":
         from pxrd.prototypes import decorate
 
@@ -204,7 +209,7 @@ if __name__ == "__main__":
     p.add_argument("--method", default="gated")
     p.add_argument(
         "--family",
-        choices=("cubic", "axial", "public", "substitution", "exchange", "anchor"),
+        choices=("cubic", "axial", "public", "substitution", "exchange", "anchor", "partners"),
         default="cubic",
     )
     p.add_argument("--donors", type=Path)

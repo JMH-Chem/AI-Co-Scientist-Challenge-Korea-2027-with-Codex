@@ -38,6 +38,7 @@ RUNS.update(
     SUB=("substitution", ""),
     EXCHANGE=("exchange", ""),
     ANCHOR=("anchor", ""),
+    PARTNERS=("partners", ""),
 )
 
 
