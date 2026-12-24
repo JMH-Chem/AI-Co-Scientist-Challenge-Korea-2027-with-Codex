@@ -129,3 +129,42 @@ class NomadTest(unittest.TestCase):
             self.assertEqual(winners.tolist(), [[b"g", b"j"], [b"x", b"z"]])
             with self.assertRaises(ValueError):
                 merge(folders[::-1], 2)
+
+    def test_incompatible_profiles_use_wider_retrieval(self):
+        from pxrd.lattice.acquire import budget
+
+        base = {"dev": 8501, "positive": 3, "missing": 0, "rows": [42]}
+        self.assertEqual(budget({"levels": [base]}, [42], 160, 10), 10)
+        for field, val in [("dev", 9800), ("positive", 9), ("missing", 1)]:
+            self.assertEqual(budget({"levels": [{**base, field: val}]}, [42], 160, 10), 160)
+        with self.assertRaises(ValueError):
+            budget({"levels": [base]}, [41], 160, 10)
+
+    def test_prefetch_and_final_selection_are_distinct(self):
+        import json
+
+        from pxrd.lattice.acquire import selected
+
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            (root / "origin.json").write_text(json.dumps({"begin": 20, "end": 31}))
+            keys = [c * 24 for c in "abcd"]
+            np.savez(root / "keys.npz", ids=np.array(keys, "S"))
+            np.savez(
+                root / "combined.npz",
+                index=[[0, 1, 2], [1, 2, 3]],
+                values=[[3, 2, 1], [2, 0, -2]],
+                sample_ids=["y", "z"],
+            )
+            fits, pred = root / "fits", root / "pred"
+            with fits.open("w") as f, pred.open("w") as g:
+                for i, sid in enumerate(["y", "z"]):
+                    level = {"dev": 8501, "positive": 3 + i * 12, "missing": 0, "rows": [i]}
+                    print(json.dumps([sid, {"levels": [level]}]), file=f)
+                    print(json.dumps([sid, {"mixed": [i]}]), file=g)
+            a = selected([root], 3, 1.0, True, [fits, pred], 1)
+            self.assertEqual(a, keys[:2])
+            b = selected([root], 3, -np.inf, True, [fits, pred], 1)
+            self.assertEqual(b, keys)
+            with self.assertRaises(ValueError):
+                selected([root], 4, -np.inf, True, [fits, pred], 1)

@@ -13,7 +13,9 @@ from pxrd.expand.sparse import Pool as ChemicalPool
 from pxrd.lattice.index import Atlas, probes
 from pxrd.lattice.model import read_shapes, scores
 from pxrd.library import SYMBOL
+from pxrd.refit import run as fit_run
 from pxrd.refit.run import read
+from pxrd.refit.select import read as read_jsonl
 
 
 def worker(i):
@@ -21,20 +23,41 @@ def worker(i):
     rows = pool[i]
     if not len(rows):
         return rows, np.empty(0, "f")
-    profile = probes(observed[i], shape, counts)
-    features = atlas.describe(rows, profile)
-    score = scores(model, features, arity[groups[rows]], len(elements[i]), shape)
-    score[features[:, 0] == 0] = -np.inf
+
+    def predict(curve, h):
+        features = atlas.describe(rows, probes(curve, h, counts))
+        score = scores(model, features, arity[groups[rows]], len(elements[i]), h)
+        score[features[:, 0] == 0] = -np.inf
+        return score
+
+    score = predict(observed[i], shape)
+    if pairs:
+        from pxrd.lattice.residual import residual
+
+        sample, chosen = pairs[i]
+        rest, h = residual(observed[i], sample, chosen, fit_run.db)
+        score = np.maximum(score, predict(rest, h))
+
     choice = np.argsort(-score, kind="stable")[:keep]
     return rows[choice], score[choice]
 
 
-def run(folder, path, fit_path, inputs, k, workers):
-    global atlas, model, arity, pool, observed, elements, settings, groups, keep
+def run(folder, path, fit_path, inputs, k, workers, predictions=None):
+    global atlas, model, arity, pool, observed, elements, settings, groups, keep, pairs
     keep = k
     model = lgb.Booster(model_file=str(path))
     ids, elements, observed = read(inputs)
     settings = read_shapes(fit_path, ids)
+    pairs = []
+    if predictions:
+        fits = read_jsonl(fit_path)
+        choices = read_jsonl(predictions)
+        if choices.keys() != fits.keys():
+            raise ValueError("missing original predictions")
+        pairs = [(fits[sid], choices[sid]["mixed"]) for sid in ids]
+        for sample, chosen in pairs:
+            if not chosen or chosen != sample["levels"][len(chosen) - 1]["rows"]:
+                raise ValueError("predictions must use the original frozen fits")
     atlas = Atlas(folder)
     with np.load(folder / "keys.npz") as keys:
         groups = keys["groups"]
@@ -48,11 +71,12 @@ def run(folder, path, fit_path, inputs, k, workers):
     index = np.full((len(ids), k), -1, dtype="i")
     values = np.full((len(ids), k), -np.inf, dtype="f")
     start = time.monotonic()
-    with Pool(workers) as processes:
+    with Pool(workers, initializer=fit_run.startup if pairs else None) as processes:
         for j, (rows, score) in enumerate(processes.imap(worker, range(len(ids)), chunksize=4)):
             index[j, : len(rows)] = rows
             values[j, : len(rows)] = score
-    with (folder / "scores.npz").open("xb") as f:
+    filename = "combined.npz" if pairs else "scores.npz"
+    with (folder / filename).open("xb") as f:
         np.savez_compressed(f, index=index, values=values, sample_ids=ids)
     print(
         "lattices",
@@ -65,7 +89,7 @@ def run(folder, path, fit_path, inputs, k, workers):
     )
 
 
-def merge(folders, limit):
+def merge(folders, limit, combined=False):
     """Keep the top public NOMAD IDs per input, independent of paging granularity."""
     last = None
     names = None
@@ -77,7 +101,7 @@ def merge(folders, limit):
         last = info["end"]
         with np.load(directory / "keys.npz") as data:
             entry = data["ids"]
-        with np.load(directory / "scores.npz") as d:
+        with np.load(directory / ("combined.npz" if combined else "scores.npz")) as d:
             ids = d["sample_ids"]
             if names is None:
                 names = ids
@@ -104,7 +128,10 @@ if __name__ == "__main__":
     p.add_argument("fits", type=Path)
     p.add_argument("folder", type=Path)
     p.add_argument("--inputs", type=Path, default=Path("pxrd-challenge/inputs"))
+    p.add_argument(
+        "--predictions", type=Path, help="Add a second pass on a foreground-subtracted observation"
+    )
     p.add_argument("--keep", type=int, default=256)
     p.add_argument("--workers", type=int, default=3)
     a = p.parse_args()
-    run(a.folder, a.model, a.fits, a.inputs, a.keep, a.workers)
+    run(a.folder, a.model, a.fits, a.inputs, a.keep, a.workers, a.predictions)

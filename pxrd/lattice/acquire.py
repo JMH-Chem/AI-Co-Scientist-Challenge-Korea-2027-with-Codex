@@ -18,11 +18,33 @@ from pxrd.lattice.screen import merge
 from pxrd.library import eligible, masks
 
 
-def selected(directories, limit, threshold):
-    _, ids, scores = merge(directories, limit)
+def budget(record, chosen, wide, narrow):
+    """Avoid unnecessary public downloads if the existing fit explains the input."""
+    if not 0 <= narrow <= wide or not chosen:
+        raise ValueError("unexpected retrieval budget")
+    item = record["levels"][len(chosen) - 1]
+    if chosen != item["rows"]:
+        raise ValueError("predictions and profiles do not match")
+    if item["dev"] > 8501 * 1.09 or item["positive"] > 8 or item["missing"] > 0:
+        return wide
+    return narrow
+
+
+def selected(directories, limit, threshold, combined=False, profiles=None, narrow=10):
+    names, ids, scores = merge(directories, limit, combined)
+    if profiles:
+        from pxrd.refit.select import read as read_fits
+
+        fits, choices = map(read_fits, profiles)
+        if set(names) != fits.keys() or fits.keys() != choices.keys():
+            raise ValueError("inputs changed across stages")
+        counts = [budget(fits[k], choices[k]["mixed"], limit, narrow) for k in names]
+        print("wide budget", counts.count(limit), "total", sum(counts), flush=True)
+    else:
+        counts = [limit] * len(ids)
     result = set()
-    for row, values in zip(ids, scores):
-        for key, score in zip(row, values):
+    for row, values, count in zip(ids, scores, counts):
+        for key, score in zip(row[:count], values[:count]):
             if key and score >= threshold:
                 key = key.decode("ascii")
                 if not re.fullmatch(r"[A-Za-z0-9_-]{20,64}", key):
@@ -145,13 +167,18 @@ if __name__ == "__main__":
     parser.add_argument("cache", type=Path)
     parser.add_argument("folders", type=Path, nargs="+")
     parser.add_argument("--limit", type=int, required=True)
+    parser.add_argument("--combined", action="store_true")
+    parser.add_argument("--profiles", nargs=2, type=Path, metavar=("FITS", "PREDICTIONS"))
+    parser.add_argument("--narrow", type=int, default=10)
     parser.add_argument("--threshold", type=float, default=-np.inf)
     parser.add_argument("--pages", type=int)
     parser.add_argument("--stage")
     parser.add_argument("--batch", type=int, default=160)
     parser.add_argument("--inputs", type=Path, default=Path("pxrd-challenge/inputs"))
     args = parser.parse_args()
-    ids = selected(args.folders, args.limit, args.threshold)
+    ids = selected(
+        args.folders, args.limit, args.threshold, args.combined, args.profiles, args.narrow
+    )
     print("public IDs", len(ids), hashlib.sha256("\n".join(ids).encode()).hexdigest(), flush=True)
     if args.stage:
         stage(args.cache, ids, args.inputs, args.stage)
