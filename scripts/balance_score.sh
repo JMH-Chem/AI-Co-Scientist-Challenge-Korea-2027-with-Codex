@@ -6,7 +6,7 @@ dev=$(realpath "${1:?development package}")
 interpreter=${2:?scoring interpreter}
 db=${3:?bank}
 jobs=${4:-2}
-case "$db" in af|n|extended) ;; *) exit 2;; esac
+case "$db" in af|n|extended|j) ;; *) exit 2;; esac
 base="${db}f_contrast_wls"
 before="${db}fca"
 balanced="${db}fb_balanced"

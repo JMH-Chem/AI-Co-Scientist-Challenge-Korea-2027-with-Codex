@@ -6,8 +6,8 @@ training=$(realpath "${1:?training folder}")
 base=${2:?database experiment tag}
 case "$base" in
     af) full=af1;;
-    n|extended) full="$base";;
-    *) echo 'Specify af, n or extended' >&2; exit 2;;
+    n|extended|j) full="$base";;
+    *) echo 'Specify af, n, extended or j' >&2; exit 2;;
 esac
 test -f "$full.jsonl"
 test -f "$full-pred.jsonl"

@@ -10,7 +10,7 @@ case "$base" in
         tags=(afs afr afq afrq)
         methods=(mixed mixed gated gated)
         ;;
-    n|extended)
+    n|extended|j)
         tags=("$base" "${base}q" "${base}rq")
         methods=(mixed gated gated)
         ;;

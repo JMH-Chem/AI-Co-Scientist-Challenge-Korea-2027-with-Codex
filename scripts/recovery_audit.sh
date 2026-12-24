@@ -22,7 +22,7 @@ case "$tag" in
         check sr-af.jsonl afrq_gated --compare "${prior[@]}" Q=afq_gated-results.json \
             R=afr_mixed-results.json S=afs_mixed-results.json > rq-audit.json
         ;;
-    n|extended)
+    n|extended|j)
         for arm in "${tag}_mixed" "${tag}q_gated" "${tag}rq_gated"; do
             test -s "$arm-results.json"
         done
@@ -33,5 +33,5 @@ case "$tag" in
         check "sr-$tag.jsonl" "${tag}rq_gated" --compare "${prior[@]}" \
             newQ="${tag}q_gated-results.json" > "${tag}rq-audit.json"
         ;;
-    *) echo "Specify af, n or extended" >&2; exit 2;;
+    *) echo "Specify af, n, extended or j" >&2; exit 2;;
 esac

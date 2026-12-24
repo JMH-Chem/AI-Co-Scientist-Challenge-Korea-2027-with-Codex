@@ -6,8 +6,8 @@ training=$(realpath "${1:?synthetic training directory}")
 tag=${2:?database tag}
 jobs=${3:-2}
 case "$tag" in
-    af|n|extended) ;;
-    *) echo 'Specify af, n or extended' >&2; exit 2;;
+    af|n|extended|j) ;;
+    *) echo 'Specify af, n, extended or j' >&2; exit 2;;
 esac
 f="recount-$tag"
 sha256sum --check --quiet "runs/${tag}rm.sha256"

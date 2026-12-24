@@ -4,8 +4,8 @@ set -euo pipefail
 db=${1:?bank tag}
 jobs=${2:-2}
 case "$db" in
-    af|n|extended) ;;
-    *) echo 'Specify af, n or extended' >&2; exit 2;;
+    af|n|extended|j) ;;
+    *) echo 'Specify af, n, extended or j' >&2; exit 2;;
 esac
 sha256sum --quiet --check "runs/${db}rm.sha256"
 inputs=pxrd-challenge/inputs

@@ -90,3 +90,18 @@ cat "balance-$tag-changes.json"
 bash "$repo/scripts/balance_score.sh" "$dev" "$root/score/bin/python" "$tag" 2
 python -m pxrd.refit.bundle "runs/${tag}fbca" "runs/${tag}fbca.sha256" "$root/${tag}fbca.zip"
 ```
+
+## 별도 공개 보충분 J
+
+[검색 범위와 원본 좌표 검사](nomad.md)에서 정한 후속 비교용 인자는 `j`다. `extended`의 여덟 가지 추가 자료 뒤에 NOMAD의 대체 계산 단계, XML 마지막 좌표와 두 번째 공개 검색의 실제 원좌표를 차례로 병합한다. 추가 3개 자료의 구조·회절선·통계 파일 9개만 별도 묶음으로 만든다. 이전 보관본이나 검증 파일을 덮어쓰지 않는다. 첫 보관본 안의 자료와 별도 보충분을 같은 추가 자료 폴더에 풀어 사용한다.
+
+```bash
+# 추가 자료를 모두 확보한 작업 폴더에서 보관할 때
+bash "$repo/scripts/package_additions.sh" j /path/to/pxrd-db-j.tar.zst
+# 앞서 extended 용도까지 준비한 additions 폴더에서 복원할 때
+tar --zstd -xf /path/to/pxrd-db-j.tar.zst -C additions
+(cd additions && sha256sum --quiet --check j-additions.sha256)
+bash "$repo/scripts/replay_bank.sh" base additions j j share
+```
+
+중간 DB를 갖고 있으면 H 폴더를 보존한 채 `python -m pxrd.expand.append j nomad_stages nomad_xml nomad_second --base extended --share-lines`로도 같은 순서의 구조와 회절선을 만들 수 있다. 이때는 추가 자료 폴더에서 명령을 실행하거나 staging을 그 폴더로 연결한다. 예측을 시작하기 전에 `python -m pxrd.expand.integrity j --base extended`의 앞부분 검증을 통과해야 한다. 개발용 비교 대상으로 등록하지 않은 제출물과 변경이 한 건뿐인 제출물은 별도로 채점하지 않는다.

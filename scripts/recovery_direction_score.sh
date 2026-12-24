@@ -6,8 +6,8 @@ dev=$(realpath "${1:?development package}")
 interpreter=${2:?scoring interpreter}
 tag=${3:?database tag}
 case "$tag" in
-    af|n|extended) ;;
-    *) echo 'Specify af, n or extended' >&2; exit 2;;
+    af|n|extended|j) ;;
+    *) echo 'Specify af, n, extended or j' >&2; exit 2;;
 esac
 for variant in m rm; do
     sha256sum --check --quiet "runs/$tag$variant.sha256"
