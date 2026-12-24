@@ -4,6 +4,7 @@ set -euo pipefail
 bank=${1:?af, n, extended or j}
 extra=${2:?layers, gnome or mc3d}
 workers=${3:-1}
+mode=${4:-raw}
 case "$bank" in af|n|extended|j) ;; *) exit 2;; esac
 case "$extra" in
     layers) sources=(../staging/alex_1d ../staging/alex_2d) ;;
@@ -20,12 +21,24 @@ fit="rm-$bank.jsonl"
 picks="rm-$bank-final.jsonl"
 baseline="sites-$bank.jsonl"
 tag="$bank$extra"
+case "$mode" in
+    raw) family=shards ;;
+    aligned)
+        [[ "$extra" == mc3d ]] || exit 2
+        sha256sum --check --quiet "runs/$tag.sha256"
+        sha256sum --check --quiet "$out/frozen.sha256"
+        baseline="$out/final.jsonl"
+        out="aligned-$extra-$bank"
+        tag="${bank}mcell"
+        family=shard_metric ;;
+    *) exit 2;;
+esac
 mkdir "$out"
 for source in "${sources[@]}"; do
     sha256sum "$source.db" "$source.lines" >>"$out/sources.sha256"
 done
 python -W ignore -m pxrd.prototypes.complete "$inputs" "$fit" "$picks" "$out/raw.jsonl" \
-    --workers "$workers" --preserve "$baseline" --family shards --shards "${sources[@]}"
+    --workers "$workers" --preserve "$baseline" --family "$family" --shards "${sources[@]}"
 python -W ignore -m pxrd.prototypes.confirm "$inputs" "$fit" "$out/raw.jsonl" \
     "$out/final.jsonl" --primary "$baseline"
 sha256sum --quiet --check "$out/sources.sha256"

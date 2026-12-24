@@ -43,6 +43,7 @@ RUNS.update(
     LAYERS=("layers", ""),
     GNOME=("gnome", ""),
     MC3D=("mc3d", ""),
+    MCELL=("mcell", ""),
 )
 
 

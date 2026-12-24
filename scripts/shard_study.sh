@@ -5,6 +5,7 @@ part=${1:?tune or test}
 bank=${2:?full or cross}
 extra=${3:?aflow1, layers, gnome or mc3d}
 workers=${4:-1}
+mode=${5:-raw}
 case "$part" in tune|test) ;; *) exit 2;; esac
 case "$bank" in
     full)
@@ -20,6 +21,7 @@ case "$bank" in
     *) exit 2;;
 esac
 case "$extra" in
+    stress) sources=(../staging/stress_aflow1) ;;
     aflow1) sources=(../staging/aflow1) ;;
     mc3d) sources=(../staging/mc3d_pbe_v1 ../staging/mc3d_pbesol_v1 ../staging/mc3d_pbesol_v2) ;;
     gnome) sources=(../staging/gnome) ;;
@@ -28,12 +30,22 @@ case "$extra" in
 esac
 previous="sites-$part-$bank.jsonl"
 out="shards-$extra-$part-$bank"
+case "$mode" in
+    raw) family=shards ;;
+    aligned)
+        case "$extra" in stress|mc3d) ;; *) exit 2;; esac
+        sha256sum --check --quiet "$out/frozen.sha256"
+        previous="$out/final.jsonl"
+        family=shard_metric
+        out="aligned-$extra-$part-$bank" ;;
+    *) exit 2;;
+esac
 mkdir "$out"
 for source in "${sources[@]}"; do
     sha256sum "$source.db" "$source.lines" >>"$out/sources.sha256"
 done
 python -W ignore -m pxrd.prototypes.complete "$inputs" "$fit" "$baseline" "$out/raw.jsonl" \
-    --workers "$workers" --preserve "$previous" --family shards --shards "${sources[@]}"
+    --workers "$workers" --preserve "$previous" --family "$family" --shards "${sources[@]}"
 python -W ignore -m pxrd.prototypes.confirm "$inputs" "$fit" "$out/raw.jsonl" \
     "$out/final.jsonl" --primary "$previous"
 sha256sum --check --quiet "$out/sources.sha256"
