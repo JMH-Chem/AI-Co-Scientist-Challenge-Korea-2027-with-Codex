@@ -159,3 +159,12 @@ done
 bash "$repo/scripts/substitute_predict.sh" n fbv 1
 bash "$repo/scripts/substitute_predict.sh" n substitution 2
 ```
+
+### N의 FBV·SUB 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `0e388e95788093535a82c233b4f80cc039066a269add6745653e09b083310e94`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| FBV | N FBCA | 14 | 채점 | `fa0ec7d7a4375998be5ae1d519822fdb2c33bfb42e9c4cf1828a66120d491735` |
+| SUB | N FBV | 3 | 채점 | `b74bc13931020ff38eb4b5a96a28302be05037ff7ecaa3e39862023637f1c793` |
