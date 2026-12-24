@@ -139,3 +139,17 @@ bash "$repo/scripts/nomad_second.sh" bank 2
 bash "$repo/scripts/nomad_second.sh" rank 2
 bash "$repo/scripts/nomad_second.sh" fetch 1 "$registered_sha256"
 ```
+
+## N에 사용할 원좌표와 강도 추정의 별도 점검
+
+[사전 수집 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/13bbaec)에 해당한 77,198개 공개 ID의 2차 이완 자료를 모두 조회했다. 추가 24,291건에는 약 60분이 걸렸다. 77,047개에서 OPTIMADE 좌표를 읽어 정규화하고 151개를 제외했다. 공개 ID, 원자 번호, 분율 좌표, 셀의 순서로 결합한 좌표 SHA-256은 `e1699c2a83e251e9663e611e316d6bc63ad71309ecefe94b8ed13bfe9a82beae`다. 중복 대표를 합치기 전의 수다. 별도 수집한 대체 계산 단계 17개 전부에서도 좌표를 읽었고 SHA-256은 `7f2d50a0de42f94e09204267473bac2023f5636ef496b1dec442a429e8dcb02b`다.
+
+원소 조합을 따로 둔 2,136개 모두에서 공개 좌표가 유효했다. 제공용 자료는 360,340건이다. 조정에서 선정한 `radii-3`은 2,101개에서 원형 전이가 가능했고 1,837개에서 회절 곡선 코사인 유사도 0.90 이상을 얻었다. 비율은 **86.00%**로 사전 요구 80%를 넘었다. 0.99 이상은 1,231개(57.63%)였다. 이원 51/60, 삼원 1,717/2,007, 사원 68/68, 단원소 1/1이 0.90을 통과했다. 이 수치는 공개 구조 사이의 회절 곡선 근사 성능이다. 실제 개발용 구조 복원율과 지표·분모가 모두 다르다.
+
+별도 점검 결과의 SHA-256은 `29c5af0c6596220f577777eed7874a44f1b81e640767dfd8a16ae804cd17c0ef`다. [사전 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/a4dea93)에 따라 두 번째 자료 선정에만 이 근사 회절선을 쓴다.
+
+### 재현용 파일
+
+기존 3,983,209개 구조의 보존 파일에 이어 [재현 명령](replay.md)의 `extended`와 `research` 조합으로 N 및 H의 공개 추가분과 합성 훈련 자료를 묶었다. `additions.sha256`은 허용한 파일 31개를 담는다. SHA-256은 `58d81cb77986e2b4cbadcb11f08c486a296cfcc7dff31d8938d3f4a02049548f`, `pxrd-db-extensions.tar.zst`의 SHA-256은 `742ac615b61c512ec4a2cef5b7553bf0ad774e2a330e3cc2a01d0cdf8144f2ee`다. 압축을 다시 읽어 모든 파일을 검증했다. 공개 자료의 인용 및 이용 조건은 각 출처를 따른다. 저장소에는 실행 자료를 올리지 않는다.
+
+확장 실험용 CFID-AFLOW-1의 연속 색인은 변경 전 해시를 확인하고, 기존 DB의 앞 2,880,962,928바이트를 공유한 뒤 새 회절선 115,532,364바이트를 이어 읽도록 전환했다. 전체 SHA-256은 `67148fd47fdf3d6b494f9d5977de8476a2683cf980327431b66e10a2d7b9c21c`로 같았다. 연속 원본 색인과 기존 대표 행은 그대로 남는다.
