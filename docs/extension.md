@@ -294,3 +294,25 @@ FCAT의 추가 29건 중 14건이 정답으로 바뀌었다. FCAV에서 한 번 
 | 재확인 로그 | `be0ff903d0deb06b0eb720c4c783c223e82d3f314eb02f4805b0d69ec708fd4c` |
 
 내부 좌표 보정 FCAV는 이전 37건을 유지하고 205개 후보를 검토했다. 비용이 낮아진 후보는 91개였으나 추가 채택 기준을 통과한 경우는 없었다. FCAV 동결 목록은 `14284d6b063b7a694e354d4497a8510f77238454f518876b758c3fd2978521a3`이다. 파일 경로가 달라 목록 해시가 다르다. 두 예측 JSON과 모든 시료의 CIF 내용이 같아 FCAT만 공식 채점한다.
+
+## FCAT 공식 개발용 채점
+
+[예측 동결 9445426](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/9445426) 후 채점했다. 공식 결과의 SHA-256은 `68eae0d2328df0eb0969cb704b96fa67824d457ac625b891dce50d37dafaab77`이다. FCA와 결과 JSON이 바이트 단위로 같았다.
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 완전 일치 | 생성 후보 중 정답 |
+|---|---:|---:|---:|---:|---:|---:|
+| FCA | 931 | 295 | 253 | 237 | 1,716/2,000 (85.80%) | 12/22 |
+| FCAT | 931 | 295 | 253 | 237 | 1,716/2,000 (85.80%) | 12/37 |
+
+기존 정답 손실은 없고 새로 맞힌 시료도 없었다. 첫 실패 집계 역시 조합 부재 217건, 탐색 탈락 22건, 상 수 오류 5건, 보존 후 순위 오류 40건으로 같았다. 별도 합성 누락 실험에서의 순증 14건은 이 개발 자료에서 나타나지 않았다. 같은 4,294,225개 DB에서 권장하는 방법은 앞선 FCA로 유지한다.
+
+```bash
+bash "$repo/scripts/extension_index.sh" af confirmed 2 ../precision/donor75.json
+bash "$repo/scripts/extension_index.sh" af refined 2
+python -m pxrd.refit.changes runs/{affca,affcat,affcav}
+# 사전 동결과 비교를 마친 뒤 채점했다.
+bash "$repo/scripts/extension_score.sh" "$dev" "$score_python" af fcat
+python -m pxrd.prototypes.outcome "$dev/reference" f-af.jsonl f-audit.json aff_contrast_wls affcat
+```
+
+다음 공개 자료 추가 효과는 [NOMAD 전체 공개 메타데이터와 새 DB](nomad.md)에서 별도 비교한다.
