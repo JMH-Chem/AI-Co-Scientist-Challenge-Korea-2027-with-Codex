@@ -2,12 +2,41 @@
 
 import importlib.util
 import unittest
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
 from pxrd.library import pattern
 from pxrd.select import pursuit, select_parts
+
+
+@unittest.skipUnless(importlib.util.find_spec("pyarrow"), "requires bulk importer")
+class TestAdditionalSources(unittest.TestCase):
+    def test_mp_filter_requires_a_current_record_with_individual_license(self):
+        from pxrd.expand.import_db import mp_summary
+
+        example = {
+            "material_id": "mp-example",
+            "structure": {
+                "sites": [{"species": [{"element": "Fe", "occu": 1.0}], "abc": [0, 0, 0]}],
+                "lattice": {"matrix": np.eye(3).tolist()},
+            },
+            "deprecated": False,
+            "builder_meta": {"license": "BY-C"},
+        }
+        rows = [
+            example,
+            dict(example, deprecated=True),
+            dict(example, deprecated=None),
+            dict(example, builder_meta={"license": "BY-NC"}),
+            {"deprecated": False},
+        ]
+        counts = Counter()
+        found = list(mp_summary(rows, counts))
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0][:2], ("mp-example", [26]))
+        self.assertEqual(counts, {"deprecated": 2, "other_license": 2, "surveyed": 5})
 
 
 @unittest.skipUnless(importlib.util.find_spec("pxrd_cpu"), "build the CPU extension in the workdir")

@@ -61,7 +61,43 @@ def alternatives(name):
                 yield pymatgen_record(entry["data"]["mat_id"], entry["structure"])
 
 
+def mp_summary(rows, counts):
+    """Retain current, individually BY-C marked entries in the public MP export."""
+    for row in rows:
+        counts["surveyed"] += 1
+        if row["deprecated"] is not False:
+            counts["deprecated"] += 1
+            continue
+        if (row.get("builder_meta") or {}).get("license") != "BY-C":
+            counts["other_license"] += 1
+            continue
+        yield pymatgen_record(row["material_id"], row["structure"])
+
+
+def current_mp(counts):
+    from pxrd.expand.download import download
+
+    name = "mp2026-09-28.parquet"
+    sources = json.loads(Path(__file__).with_name("additions.json").read_text())
+    download((name, sources[name]))
+    columns = [
+        "material_id",
+        "deprecated",
+        "builder_meta.license",
+        "structure.lattice.matrix",
+        "structure.sites.list.element.species.list.element.element",
+        "structure.sites.list.element.species.list.element.occu",
+        "structure.sites.list.element.abc",
+    ]
+    data = pq.ParquetFile(RAW / name)
+    for batch in data.iter_batches(2048, columns=columns, use_threads=False):
+        yield from mp_summary(batch.to_pylist(), counts)
+
+
 def stream(name, counts):
+    if name == "mp26c":
+        yield from current_mp(counts)
+        return
     if name in ("alex_ps", "alex_scan"):
         yield from alternatives(name)
         return
