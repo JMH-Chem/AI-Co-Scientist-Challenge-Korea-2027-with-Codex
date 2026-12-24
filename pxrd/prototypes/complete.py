@@ -148,9 +148,14 @@ def main(args):
     if args.preserve and prior_choices.keys() != set(ids):
         raise ValueError("unmatched previous proposals")
     method = args.method
-    if (args.family == "public") != (args.donors is not None):
-        raise ValueError("only the public family requires --donors")
-    if args.family == "public":
+    if (args.family in ("public", "substitution")) != (args.donors is not None):
+        raise ValueError("only public and substitution require --donors")
+    if args.family == "substitution":
+        from pxrd.prototypes import substitute
+
+        substitute.initialize(args.donors)
+        finder = substitute.search
+    elif args.family == "public":
         from pxrd.prototypes import decorate
 
         decorate.initialize(args.donors)
@@ -187,7 +192,9 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--workers", type=int, default=2)
     p.add_argument("--method", default="gated")
-    p.add_argument("--family", choices=("cubic", "axial", "public"), default="cubic")
+    p.add_argument(
+        "--family", choices=("cubic", "axial", "public", "substitution"), default="cubic"
+    )
     p.add_argument("--donors", type=Path)
     p.add_argument("--preserve", type=Path, help="skip already accepted cases")
     main(p.parse_args())
