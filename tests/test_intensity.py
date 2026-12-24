@@ -12,6 +12,34 @@ from pymatgen.core import Lattice, Structure
     "build native PXRD extensions first",
 )
 class IntensityTest(unittest.TestCase):
+    def test_fraction_covariance(self):
+        from pxrd.refit.support import evidence
+
+        gram = np.array([[4000, 330], [330, 5000]])
+        a = np.array([0.8, 0.02])
+        result = evidence(a, gram)
+        self.assertGreater(result[0], np.log(0.1))
+        self.assertLess(result[0], -0.8)
+        np.testing.assert_allclose(evidence(a * 10, gram / 100), result)
+        np.testing.assert_allclose(evidence(a[::-1], gram[::-1, ::-1]), result)
+        self.assertAlmostEqual(evidence(a, gram, 0.0)[0], 0)
+        self.assertAlmostEqual(evidence([0.6, 0.4], gram)[0], 0)
+        self.assertTrue(np.isfinite(evidence(a, np.ones((2, 2)))).all())
+        self.assertEqual(evidence([0.2], np.ones((1, 1))).tolist(), [0, 0])
+        with self.assertRaises(ValueError):
+            evidence(a, np.diag([-1, 1]))
+
+    def test_bounded_prior(self):
+        from pxrd.refit.support import updated
+
+        record = dict(groups=[[0, 1], [0, 2]], base=[0.0, -0.5], peers=[[0], [1]])
+        pick = updated(record, np.array([[-0.8, 4.0], [0.0, 4.0]]))
+        self.assertEqual(pick["support"], [0, 2])
+        self.assertEqual(pick["jacobian"], [0, 1])
+        record["base"][1] = -5.0
+        pick = updated(record, np.array([[-2.3, 2.0], [0.0, 500.0]]))
+        self.assertEqual(pick["amount"], [0, 1])
+
     def test_bounded_simplex(self):
         from pxrd.refit.simplex import amplitudes
 

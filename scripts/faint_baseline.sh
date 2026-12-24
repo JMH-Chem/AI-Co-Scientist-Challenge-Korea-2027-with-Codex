@@ -8,9 +8,14 @@ case "$part" in
     train|tune|test) ;;
     *) echo "Expected a synthetic train, tune or test directory" >&2; exit 2;;
 esac
-input="faint/$part"
+bank=${3:-faint}
+case "$bank/$part" in
+    faint/*|simplex/tune|simplex/test) ;;
+    *) echo "Unknown synthetic cohort" >&2; exit 2;;
+esac
+input="$bank/$part"
 test -s "$input/profiles.npz"
-root="faint/$part-run"
+root="$bank/$part-run"
 mkdir "$root"
 python -m pxrd.refit.run "$input" "$root/p.jsonl" --retain --workers "$jobs"
 python -m pxrd.refit.spectral "$input" "$root/p.jsonl" "$root/r.jsonl" --workers "$jobs"

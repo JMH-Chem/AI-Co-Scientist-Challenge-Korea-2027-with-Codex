@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Compare the same rankers on explicitly named synthetic observations.
 set -euo pipefail
-source_bank=${1:?faint, separate or split}
+source_bank=${1:?faint, simplex, separate or split}
 part=${2:?tune or test}
 jobs=${3:-1}
 case "$part" in
@@ -9,7 +9,9 @@ case "$part" in
     *) exit 2;;
 esac
 case "$source_bank" in
-    faint) prev="faint/$part-run/f"; sha256sum --check --quiet "faint/$part-run/frozen.sha256";;
+    faint|simplex)
+        prev="$source_bank/$part-run/f"
+        sha256sum --check --quiet "$source_bank/$part-run/frozen.sha256";;
     separate) prev="fit-$part-nominal";;
     split) prev="fit-$part-nominal-base";;
     *) exit 2;;

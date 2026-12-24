@@ -53,3 +53,19 @@ python -m pxrd.refit.intensity pxrd-challenge/inputs rm-af.jsonl rm-af-final.jso
 python -m pxrd.refit.simplex simplex --prepare
 python -m pxrd.refit.simplex simplex --generate tune
 ```
+
+## 상대량을 부드럽게 반영하는 방법
+
+[비교 코드](../pxrd/refit/support.py)에서 후보별 높이 벡터 a와 잡음 가중 설계행렬을 구한다. 배경을 투영해 제거하고 정보 행렬 G를 계산한다. 계수 공분산은 G의 역행렬로 근사한다. 완전히 같은 피크의 중복에 대비해 고윳값 하한을 최대의 10⁻⁸로 둔다.
+
+1. 주 비교 `support`는 각 i에서 aᵢ−0.05Σaⱼ가 0보다 클 확률을 정규분포로 근사한다. 각 제약의 분산에는 높이 합과의 공분산을 포함한다. 모든 조건의 확률은 개별 확률의 곱으로 근사하므로 조건끼리의 의존성은 무시한다. 하한을 0으로 둔 확률과의 비를 r로 하고 FB 로그 점수에 log(0.1+0.9 min(r,1))를 더한다. 불리한 경우에도 기존 지지의 10%를 남긴다.
+2. 보조 진단 `jacobian`은 상대량과 총 높이 로그에서 균일한 사전분포를 가정한다. −0.5 log det G − n log Σaⱼ에 양수 영역의 로그 확률을 더하고 FB 최고점 대비 ±1.5 안에서만 반영한다. `amount`는 두 가정을 함께 적용한다. 보조 진단에서 더 좋은 결과가 나와도 자동으로 주 비교를 교체하지 않는다.
+3. 세 경우 모두 상 수와 후보를 유지하고 단일상에는 적용하지 않는다. 새 코드는 보정 직전의 FB를 재현해야 하며 합성 모집단에서 예측 파일을 동결한 뒤에 구조를 대조한다. 사전 조건 미달 시 실제 개발용 채점은 생략한다.
+
+```bash
+bash "$repo/scripts/faint_baseline.sh" tune 2 simplex
+bash "$repo/scripts/balance_study.sh" simplex tune 2
+for source in simplex split separate faint; do
+    bash "$repo/scripts/support_study.sh" "$source" tune 2
+done
+```
