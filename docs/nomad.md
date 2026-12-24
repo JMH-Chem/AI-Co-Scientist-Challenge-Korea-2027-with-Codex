@@ -166,3 +166,29 @@ python -m pxrd.lattice.finalpos nomad/original nomad/xml nomad/transfer.npy --fe
 python -m pxrd.lattice.finalpos nomad/original nomad/xml nomad/transfer.npy
 python -m pxrd.expand.precompute --workers 1 nomad_xml
 ```
+
+## N 병합 검증
+
+기존 4,294,225개 대표에 303,607개를 추가해 구조 **4,597,832개**, 별칭 597,746개, 원소 집합 127,285개, 회절선 533,548,615개를 얻었다. 원소 조건을 통과한 레코드와 대표로 새로 등록한 구조를 구분했다.
+
+| 추가 자료 | 입력에 사용 가능한 레코드 | 기존 서명과 중복 | 신규 대표 |
+|---|---:|---:|---:|
+| NOMAD AFLOW | 77,047 | 49,403 | 27,644 |
+| Alexandria PBEsol | 240,029 | 32 | 239,997 |
+| Alexandria SCAN | 240,029 | 239,409 | 620 |
+| Materials Project 2026-09-28 BY-C | 104,259 | 68,913 | 35,346 |
+
+DB SHA-256은 `3e845e62821879c7da178693f342b4c9b560cfa68284a9b56bbb6ec495c6282f`, 전체 회절선의 SHA-256은 `b7a92838848175919bae1b185d869a17f1418ac3cc7dbbe4f7c7a184e0e671b6`이다. [무결성 검사](../pxrd/expand/integrity.py)를 원래 3,983,209개와 AFLOW-1을 더한 4,294,225개 양쪽에 적용해 기존 대표 행 및 별칭, 회절선과 원소 순서를 확인했다.
+
+후속 수집에서 남은 1,299,431개 중 1,283,362개에 대한 근사 회절선 52,912,342개를 계산했다. [별도 색인](../pxrd/lattice/proxies.py)의 SHA-256은 `57527f883b1db21fdf340ee979fa429aa21363dbee6ac8a824e23078175f0b11`이다. 이 숫자는 N의 구조 수나 회절선 수에 포함하지 않는다.
+
+```bash
+# 최초 작업 경로의 예시
+bash "$repo/scripts/replay_bank.sh" . . ndb n share
+python -m pxrd.expand.integrity ndb --base afdb
+(
+  cd ndb
+  bash "$repo/scripts/replay_predict.sh" .. ../pxrd-challenge/inputs n fcav 3
+  bash "$repo/scripts/balance_predict.sh" n ../precision/frequency.json 3
+)
+```
