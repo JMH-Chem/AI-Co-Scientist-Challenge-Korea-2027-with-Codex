@@ -14,10 +14,16 @@ case "$part" in
             "$root/proxy" "${params[@]}" --workers "$jobs"
         ;;
     rank)
-        (cd ndb && sha256sum --check --quiet runs/nf.sha256)
-        python -m pxrd.lattice.second "$root/transfer.npy" "$root/linked.npz" \
-            "$root/sitebank/test.json" "$ids" --model precision/lattice.txt --proxies "$root/proxy" \
-            --frozen ndb/f-n.jsonl ndb/f-n-pred.jsonl "${params[@]}" --workers "$jobs"
+        # The frozen N row numbers must resolve against the extended N database.
+        (
+            cd ndb
+            sha256sum --check --quiet runs/nf.sha256
+            python -m pxrd.lattice.second "../$root/transfer.npy" "../$root/linked.npz" \
+                "../$root/sitebank/test.json" "../$ids" --model ../precision/lattice.txt \
+                --proxies "../$root/proxy" --frozen f-n.jsonl f-n-pred.jsonl \
+                --profiles ../afdb/af1.jsonl ../afdb/af1-pred.jsonl --folders ../nomad/p[01][0-9]00 \
+                --expected "$first" --workers "$jobs"
+        )
         sha256sum "$ids"
         ;;
     fetch)
