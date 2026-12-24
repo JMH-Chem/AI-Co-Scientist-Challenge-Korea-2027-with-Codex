@@ -10,8 +10,7 @@ import numpy as np
 from scipy.fft import rfft, rfftfreq
 from scipy.ndimage import gaussian_filter1d
 
-from pxrd.common import GRID, WAVELENGTH
-from pxrd.expand.sparse import STICK, SparseBank
+from pxrd.common import GRID, STICK, WAVELENGTH
 from pxrd.search.stages import beams, submit
 
 STEP = 0.02
@@ -144,6 +143,8 @@ def worker(i):
 
 
 def main():
+    from pxrd.expand.sparse import SparseBank
+
     global bank, ids, auto, all_beams, observed
     bank = SparseBank()
     all_beams = beams()

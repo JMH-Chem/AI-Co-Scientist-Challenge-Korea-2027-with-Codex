@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 
 from pxrd.search.beam import State
-from pxrd.select import write_submission
 
 
 def beams():
@@ -24,6 +23,8 @@ def beams():
 
 
 def submit(name, states):
+    from pxrd.select import write_submission
+
     chosen = {s: [j + 1 for j in state.rows] for s, state in states.items()}
     write_submission(name, chosen)
 

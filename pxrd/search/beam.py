@@ -9,13 +9,10 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-import pxrd_cpu
 from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import nnls
 
-from pxrd.common import read_inputs
-from pxrd.expand.sparse import load
-from pxrd.select import normalized
+from pxrd.common import normalized, read_inputs
 
 WIDTH = 16
 FINALISTS = 32
@@ -53,11 +50,23 @@ def leaders(x, n):
     return np.argpartition(x, -n)[-n:]
 
 
-def expand(parents, residuals, candidates, sets, symbols, elements, data, spans):
-    # A single pass over ALL eligible structures per depth. Top residual scores,
+def project_blocks(data, spans, probes, project=None):
+    """Use the existing 16-lane native ABI even when retaining 32 parents."""
+    if project is None:
+        from pxrd_cpu import project
+
+    batches = [
+        project(data, spans, np.ascontiguousarray(probes[:, i : i + 16], dtype="f"))
+        for i in range(0, probes.shape[1], 16)
+    ]
+    return batches[0] if len(batches) == 1 else np.concatenate(batches, axis=1)
+
+
+def expand(parents, residuals, candidates, sets, symbols, elements, data, spans, project=None):
+    # Project ALL eligible structures in each block. Top residual scores,
     # top coverage-aware scores, and closures of the element set are combined.
     blurred = gaussian_filter1d(residuals, 5, axis=1, mode="constant")
-    projection = pxrd_cpu.project(data, spans, np.ascontiguousarray(blurred.T, dtype="f")).T.copy()
+    projection = project_blocks(data, spans, blurred.T, project).T.copy()
     proposals = set()
     for parent, raw in zip(parents, projection):
         missing = elements.difference(*(symbols[i] for i in parent))
@@ -123,7 +132,7 @@ def predict(state, refs):
     return np.asarray(state.coef, dtype="f") @ np.stack([refs[i] for i in state.rows])
 
 
-def diversify(states, refs):
+def diversify(states, refs, width=WIDTH):
     # Very similar database structures can exhaust a beam. Use the fitted
     # signal to avoid spending all outgoing branches on the same residual.
     chosen = []
@@ -137,12 +146,28 @@ def diversify(states, refs):
         else:
             unit.append(v)
             chosen.append((state, signal))
-        if len(chosen) >= WIDTH:
+        if len(chosen) >= width:
             break
-    return (chosen + rest)[:WIDTH]
+    return (chosen + rest)[:width]
 
 
-def search(y, elements, candidates, sets, bank, direct):
+def search(
+    y,
+    elements,
+    candidates,
+    sets,
+    bank,
+    direct,
+    *,
+    width=WIDTH,
+    policy=None,
+    observe=None,
+    project=None,
+    reserve=None,
+):
+    """An observer sees only row IDs, never supplies scores or labels to the search."""
+    if width not in (16, 32) or (policy is not None and width != 32):
+        raise ValueError("a learned policy requires 32 paths; supported widths are 16 and 32")
     query = normalized(y)
     spans = bank.spans[candidates]
     parents = [()]
@@ -152,29 +177,53 @@ def search(y, elements, candidates, sets, bank, direct):
     outputs = []
     for depth in range(1, MAX_COUNT + 1):
         proposals = expand(
-            parents, residuals, candidates, sets, symbols, elements, bank.data, spans
+            parents, residuals, candidates, sets, symbols, elements, bank.data, spans, project
         )
         required = tuple(sorted(direct[:depth])) if depth <= len(direct) else None
         if required:
             proposals.add(required)
+        if observe is not None:
+            observe(depth, "generate", tuple(sorted(proposals)))
         fresh = sorted({r for row in proposals for r in row}.difference(refs))
         if fresh:
             for j, v, label in zip(fresh, bank.dense(fresh), np.searchsorted(candidates, fresh)):
                 refs[j] = v
                 symbols[j] = sets[label]
         states = fit(proposals, required, query, refs, symbols, elements)
+        if observe is not None:
+            observe(depth, "fit", tuple(s.rows for s in states))
         if not states:
             break
         ranked = sorted(states, key=order)
+        if reserve is not None:
+            reserve(depth, tuple(ranked[:80]))
         finalists = ranked[:FINALISTS]
         # Preserve a few compositions with less overlap as alternatives for physical rescoring.
         for item in sorted(states, key=selection)[:8]:
             if item not in finalists:
                 finalists.append(item)
         outputs.append(finalists)
+        if observe is not None:
+            observe(depth, "final", tuple(s.rows for s in finalists))
         if depth < MAX_COUNT:
             states.sort(key=lambda s: (s.loss + 0.026 * s.missing, s.rows))
-            beam = diversify(states, refs)
+            if observe is not None:
+                observe(depth, "top64", tuple(s.rows for s in states[:64]))
+            beam = diversify(states, refs, width if policy is None else 24)
+            if policy is not None:
+                selected = {s.rows for s, _ in beam}
+                pool = [s for s in states[:64] if s.rows not in selected]
+                if pool:
+                    extra = policy(query, depth, pool, refs)
+                    if len(extra) != min(8, len(pool)) or len({s.rows for s in extra}) != len(
+                        extra
+                    ):
+                        raise ValueError("expected distinct extra paths")
+                    if any(s not in pool for s in extra):
+                        raise ValueError("invalid extra path")
+                    beam.extend((s, predict(s, refs)) for s in extra)
+            if observe is not None:
+                observe(depth, "beam", tuple(s.rows for s, _ in beam))
             parents = [s.rows for s, _ in beam]
             residuals = np.array([query - z for _, z in beam], dtype="f")
     return outputs
@@ -192,6 +241,8 @@ def worker(i):
 
 
 def main(workers, limit):
+    from pxrd.expand.sparse import load
+
     global ids, element_sets, profiles, pool, bank, directs
     ids, element_sets, profiles = read_inputs()
     _, _, pool, bank = load(element_sets)

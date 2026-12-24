@@ -6,12 +6,16 @@ from pathlib import Path
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, minimum_filter1d
 
+STICK = np.dtype([("bin", "<u2"), ("value", "<f4")])
 WAVELENGTH = 1.54184
 GRID = np.linspace(5, 90, 4251)
 
 
-def read_inputs():
-    root = Path("pxrd-challenge/inputs")
+def normalized(x):
+    return x / max(np.linalg.norm(x), 1.0e-8)
+
+
+def read_inputs(root=Path("pxrd-challenge/inputs")):
     rows = json.loads((root / "samples.json").read_text())
     ids = [r["sample_id"] for r in rows]
     with np.load(root / "profiles.npz") as z:

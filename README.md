@@ -1,5 +1,7 @@
 # AI Co-Scientist Challenge Korea 2027 · 소재 분과
 
+[12월 25일 재탐색 실험 노트](docs/retry-pilot.md) · 합성 시료로 중간 경로 선택과 최종 후보 수의 영향을 비교했다. 아래 개발용 공식 채점 기록은 이전 실험의 결과다.
+
 **같은 확장 DB에서 직접 검색 정답률 55.00%를 69.85%로 높였다.** 검증 시료 2,000개 중 1,397개에서 상 개수와 모든 결정구조를 맞혔다. 4상은 정답이 53개에서 121개로 늘어 개선 폭이 가장 컸다.
 
 [대회](https://aifactory.space/ko/competitions/9332) · [단계별 방법과 재현 명령](docs/search.md) · [확장 DB와 이전 방법 비교](docs/expanded-results.md) · [DB 출처](docs/expanded-db.md) · [MP500 실험](docs/mp500-results.md)

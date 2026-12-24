@@ -7,7 +7,7 @@ import numpy as np
 from pymatgen.io.cif import CifWriter
 from scipy.optimize import nnls
 
-from pxrd.common import GRID, read_inputs
+from pxrd.common import GRID, normalized, read_inputs
 from pxrd.library import connect, eligible, expanded, get_structure, masks
 
 
@@ -28,10 +28,6 @@ def load_candidates(elements):
             by_input[bit.bit_length() - 1].append(j)
             mask -= bit
     return keys, syms, by_input, np.load("library.npy", mmap_mode="r")
-
-
-def normalized(x):
-    return x / max(np.linalg.norm(x), 1.0e-8)
 
 
 def coverage_counts(sets, missing):

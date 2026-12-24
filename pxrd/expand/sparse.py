@@ -7,10 +7,10 @@ import numpy as np
 import pxrd_cpu
 from scipy.ndimage import gaussian_filter1d
 
+from pxrd.common import STICK as STICK
 from pxrd.library import SYMBOL, eligible, masks
 
 INDEX = np.dtype([("offset", "<i8"), ("size", "<i4"), ("group", "<i4")])
-STICK = np.dtype([("bin", "<u2"), ("value", "<f4")])
 
 
 class Rows:

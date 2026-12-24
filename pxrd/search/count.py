@@ -11,11 +11,9 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, minimum_filter1d
 from sklearn.ensemble import ExtraTreesClassifier
 
-from pxrd.common import GRID, WAVELENGTH, read_inputs
-from pxrd.expand.sparse import STICK, load
+from pxrd.common import GRID, STICK, WAVELENGTH, normalized, read_inputs
 from pxrd.search.beam import predict, search
 from pxrd.search.stages import beams, submit
-from pxrd.select import normalized
 
 SEED = 2027
 TRAIN = 3072
@@ -113,6 +111,8 @@ def task(i):
 
 
 def simulate(workers):
+    from pxrd.expand.sparse import load
+
     global draws, elements, bank, pool
     _, _, catalogue, bank = load([])
     rng = np.random.default_rng(SEED)
@@ -141,6 +141,8 @@ def simulate(workers):
 
 
 def infer():
+    from pxrd.expand.sparse import load
+
     with np.load("synthetic_counts.npz") as z:
         x, y = z["x"], z["y"]
     assert len(y) == TRAIN + HOLDOUT and np.isfinite(x).all()

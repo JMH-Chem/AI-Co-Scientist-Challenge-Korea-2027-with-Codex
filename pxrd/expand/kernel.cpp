@@ -214,7 +214,7 @@ static py::array_t<float> project(py::array_t<uint8_t, py::array::c_style> buffe
     const int width = probes.shape(1);
     py::array_t<float> dst({spans.shape(0), probes.shape(1)});
     const float *src = probes.data();
-    for (ssize_t i = 0; i < spans.shape(0); ++i) {
+    for (py::ssize_t i = 0; i < spans.shape(0); ++i) {
         auto p = spans.data() + 2 * i;
         if (p[0] < 0 || p[1] < 0 || p[0] > buffer.size() || p[1] > (buffer.size() - p[0]) / 6)
             throw invalid_argument("invalid sparse offset");

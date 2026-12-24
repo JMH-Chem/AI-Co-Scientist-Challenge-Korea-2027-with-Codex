@@ -1,0 +1,1323 @@
+{
+  "description": "Development input summaries and synthetic template diagnostics. Not official recovery scores.",
+  "data": {
+    "samples": 2000,
+    "checksums": {
+      "inputs/profiles.npz": "087821c0038a6fcde1d460bf52a68546b491a44d60423cbfdaf1825bac27bb09",
+      "inputs/samples.json": "b47407f23fa5d0f13e8f3119dd2ab962cad049d12dae739331de168a4d066af7",
+      "reference/target.json": "152cab50730316475e6f7465ac6e643ac8db231824d9ff365450fc1ac3116dff"
+    },
+    "peaks": {
+      "3": {
+        "n": 2000,
+        "n_zero": 80,
+        "q10_median_q90": [
+          74,
+          154,
+          176
+        ],
+        "total": 278178,
+        "phases": {
+          "1": {
+            "n": 1000,
+            "n_zero": 46,
+            "q10_median_q90": [
+              85.9,
+              158,
+              177
+            ],
+            "total": 143074
+          },
+          "2": {
+            "n": 334,
+            "n_zero": 10,
+            "q10_median_q90": [
+              67.60000000000001,
+              152,
+              172
+            ],
+            "total": 46011
+          },
+          "3": {
+            "n": 333,
+            "n_zero": 9,
+            "q10_median_q90": [
+              87.2,
+              150,
+              175
+            ],
+            "total": 45585
+          },
+          "4": {
+            "n": 333,
+            "n_zero": 15,
+            "q10_median_q90": [
+              66.00000000000001,
+              145,
+              174.8
+            ],
+            "total": 43508
+          }
+        },
+        "auc_34_vs_12": 0.41502672087379733
+      },
+      "5": {
+        "n": 2000,
+        "n_zero": 133,
+        "q10_median_q90": [
+          33,
+          107,
+          131
+        ],
+        "total": 194027,
+        "phases": {
+          "1": {
+            "n": 1000,
+            "n_zero": 69,
+            "q10_median_q90": [
+              34,
+              108,
+              128
+            ],
+            "total": 97872
+          },
+          "2": {
+            "n": 334,
+            "n_zero": 21,
+            "q10_median_q90": [
+              26.200000000000017,
+              105,
+              128
+            ],
+            "total": 31571
+          },
+          "3": {
+            "n": 333,
+            "n_zero": 21,
+            "q10_median_q90": [
+              38.60000000000001,
+              107,
+              134.8
+            ],
+            "total": 32644
+          },
+          "4": {
+            "n": 333,
+            "n_zero": 22,
+            "q10_median_q90": [
+              29.200000000000003,
+              105,
+              139.8
+            ],
+            "total": 31940
+          }
+        },
+        "auc_34_vs_12": 0.5057555681618651
+      },
+      "7": {
+        "n": 2000,
+        "n_zero": 196,
+        "q10_median_q90": [
+          1,
+          59,
+          101
+        ],
+        "total": 118770,
+        "phases": {
+          "1": {
+            "n": 1000,
+            "n_zero": 96,
+            "q10_median_q90": [
+              2.9000000000000057,
+              56,
+              89
+            ],
+            "total": 54969
+          },
+          "2": {
+            "n": 334,
+            "n_zero": 35,
+            "q10_median_q90": [
+              0,
+              57,
+              94.69999999999999
+            ],
+            "total": 18792
+          },
+          "3": {
+            "n": 333,
+            "n_zero": 31,
+            "q10_median_q90": [
+              4.800000000000026,
+              68,
+              111.80000000000001
+            ],
+            "total": 22225
+          },
+          "4": {
+            "n": 333,
+            "n_zero": 34,
+            "q10_median_q90": [
+              0.20000000000000284,
+              68,
+              121.80000000000001
+            ],
+            "total": 22784
+          }
+        },
+        "auc_34_vs_12": 0.6007818162990576
+      }
+    }
+  },
+  "experiments": [
+    {
+      "seed": 2027,
+      "train": 480,
+      "groups": 1440,
+      "mixed": 545,
+      "positives": 668,
+      "candidates": 50693,
+      "test_blocks": 240,
+      "workers": 6,
+      "n": 720,
+      "per_arm": {
+        "A": {
+          "stages": {
+            "retained": 577,
+            "beam": 48,
+            "final": 81,
+            "fit": 3,
+            "generate": 10,
+            "outside64": 1
+          },
+          "exact": 512,
+          "mean_ms": 96.24,
+          "by_height": {
+            "0.15": {
+              "retained": 175,
+              "exact": 149
+            },
+            "0.3": {
+              "retained": 194,
+              "exact": 175
+            },
+            "0.6": {
+              "retained": 208,
+              "exact": 188
+            }
+          }
+        },
+        "B": {
+          "stages": {
+            "retained": 584,
+            "final": 99,
+            "fit": 3,
+            "beam": 25,
+            "generate": 8,
+            "outside64": 1
+          },
+          "exact": 515,
+          "mean_ms": 158.98,
+          "by_height": {
+            "0.15": {
+              "retained": 177,
+              "exact": 149
+            },
+            "0.3": {
+              "retained": 196,
+              "exact": 176
+            },
+            "0.6": {
+              "retained": 211,
+              "exact": 190
+            }
+          }
+        },
+        "C": {
+          "stages": {
+            "retained": 587,
+            "final": 101,
+            "fit": 3,
+            "beam": 17,
+            "generate": 11,
+            "outside64": 1
+          },
+          "exact": 516,
+          "mean_ms": 208.86,
+          "by_height": {
+            "0.15": {
+              "retained": 179,
+              "exact": 150
+            },
+            "0.3": {
+              "retained": 197,
+              "exact": 177
+            },
+            "0.6": {
+              "retained": 211,
+              "exact": 189
+            }
+          }
+        },
+        "D": {
+          "stages": {
+            "retained": 590,
+            "final": 102,
+            "fit": 3,
+            "beam": 14,
+            "generate": 10,
+            "outside64": 1
+          },
+          "exact": 519,
+          "mean_ms": 182.98,
+          "by_height": {
+            "0.15": {
+              "retained": 179,
+              "exact": 151
+            },
+            "0.3": {
+              "retained": 198,
+              "exact": 177
+            },
+            "0.6": {
+              "retained": 213,
+              "exact": 191
+            }
+          }
+        },
+        "E": {
+          "stages": {
+            "retained": 588,
+            "final": 103,
+            "fit": 3,
+            "beam": 15,
+            "generate": 10,
+            "outside64": 1
+          },
+          "exact": 518,
+          "mean_ms": 205.63,
+          "by_height": {
+            "0.15": {
+              "retained": 178,
+              "exact": 150
+            },
+            "0.3": {
+              "retained": 198,
+              "exact": 178
+            },
+            "0.6": {
+              "retained": 212,
+              "exact": 190
+            }
+          }
+        }
+      },
+      "paired": {
+        "B-A": {
+          "retained": {
+            "gain": 7,
+            "loss": 0,
+            "diff_pp": 0.97,
+            "ci_pp": [
+              0.28,
+              1.81
+            ]
+          },
+          "exact": {
+            "gain": 5,
+            "loss": 2,
+            "diff_pp": 0.42,
+            "ci_pp": [
+              -0.28,
+              1.25
+            ]
+          }
+        },
+        "C-B": {
+          "retained": {
+            "gain": 4,
+            "loss": 1,
+            "diff_pp": 0.42,
+            "ci_pp": [
+              -0.14,
+              1.11
+            ]
+          },
+          "exact": {
+            "gain": 3,
+            "loss": 2,
+            "diff_pp": 0.14,
+            "ci_pp": [
+              -0.42,
+              0.69
+            ]
+          }
+        },
+        "C-E": {
+          "retained": {
+            "gain": 2,
+            "loss": 3,
+            "diff_pp": -0.14,
+            "ci_pp": [
+              -0.69,
+              0.42
+            ]
+          },
+          "exact": {
+            "gain": 1,
+            "loss": 3,
+            "diff_pp": -0.28,
+            "ci_pp": [
+              -0.83,
+              0.28
+            ]
+          }
+        },
+        "D-B": {
+          "retained": {
+            "gain": 6,
+            "loss": 0,
+            "diff_pp": 0.83,
+            "ci_pp": [
+              0.14,
+              1.81
+            ]
+          },
+          "exact": {
+            "gain": 5,
+            "loss": 1,
+            "diff_pp": 0.56,
+            "ci_pp": [
+              -0.14,
+              1.53
+            ]
+          }
+        }
+      },
+      "median_weak": 42,
+      "test_seed": 2027
+    },
+    {
+      "seed": 2027,
+      "test_seed": 2028,
+      "train": 480,
+      "groups": 1440,
+      "mixed": 545,
+      "positives": 668,
+      "candidates": 50693,
+      "test_blocks": 240,
+      "workers": 6,
+      "n": 720,
+      "per_arm": {
+        "A": {
+          "stages": {
+            "retained": 569,
+            "final": 72,
+            "outside64": 4,
+            "beam": 39,
+            "generate": 28,
+            "fit": 8
+          },
+          "exact": 495,
+          "mean_ms": 88.34,
+          "by_height": {
+            "0.15": {
+              "retained": 168,
+              "exact": 137
+            },
+            "0.3": {
+              "retained": 195,
+              "exact": 173
+            },
+            "0.6": {
+              "retained": 206,
+              "exact": 185
+            }
+          }
+        },
+        "B": {
+          "stages": {
+            "retained": 576,
+            "final": 85,
+            "outside64": 9,
+            "generate": 20,
+            "beam": 18,
+            "fit": 12
+          },
+          "exact": 500,
+          "mean_ms": 143,
+          "by_height": {
+            "0.15": {
+              "retained": 170,
+              "exact": 138
+            },
+            "0.3": {
+              "retained": 196,
+              "exact": 173
+            },
+            "0.6": {
+              "retained": 210,
+              "exact": 189
+            }
+          }
+        },
+        "C": {
+          "stages": {
+            "retained": 577,
+            "final": 85,
+            "outside64": 8,
+            "generate": 22,
+            "beam": 17,
+            "fit": 11
+          },
+          "exact": 500,
+          "mean_ms": 187.24,
+          "by_height": {
+            "0.15": {
+              "retained": 170,
+              "exact": 137
+            },
+            "0.3": {
+              "retained": 197,
+              "exact": 174
+            },
+            "0.6": {
+              "retained": 210,
+              "exact": 189
+            }
+          }
+        },
+        "B80": {
+          "stages": {
+            "retained": 627,
+            "outside64": 8,
+            "generate": 22,
+            "final": 35,
+            "beam": 17,
+            "fit": 11
+          },
+          "exact": 526,
+          "mean_ms": 225.38,
+          "by_height": {
+            "0.15": {
+              "retained": 195,
+              "exact": 146
+            },
+            "0.3": {
+              "retained": 213,
+              "exact": 184
+            },
+            "0.6": {
+              "retained": 219,
+              "exact": 196
+            }
+          }
+        },
+        "D": {
+          "stages": {
+            "retained": 578,
+            "final": 88,
+            "outside64": 10,
+            "generate": 22,
+            "beam": 11,
+            "fit": 11
+          },
+          "exact": 502,
+          "mean_ms": 165.59,
+          "by_height": {
+            "0.15": {
+              "retained": 170,
+              "exact": 138
+            },
+            "0.3": {
+              "retained": 197,
+              "exact": 174
+            },
+            "0.6": {
+              "retained": 211,
+              "exact": 190
+            }
+          }
+        },
+        "D80": {
+          "stages": {
+            "retained": 629,
+            "outside64": 10,
+            "generate": 22,
+            "final": 37,
+            "beam": 11,
+            "fit": 11
+          },
+          "exact": 528,
+          "mean_ms": 202.67,
+          "by_height": {
+            "0.15": {
+              "retained": 195,
+              "exact": 147
+            },
+            "0.3": {
+              "retained": 213,
+              "exact": 183
+            },
+            "0.6": {
+              "retained": 221,
+              "exact": 198
+            }
+          }
+        },
+        "D0": {
+          "stages": {
+            "retained": 579,
+            "final": 83,
+            "outside64": 8,
+            "generate": 22,
+            "beam": 17,
+            "fit": 11
+          },
+          "exact": 501,
+          "mean_ms": 165.31,
+          "by_height": {
+            "0.15": {
+              "retained": 171,
+              "exact": 138
+            },
+            "0.3": {
+              "retained": 197,
+              "exact": 173
+            },
+            "0.6": {
+              "retained": 211,
+              "exact": 190
+            }
+          }
+        },
+        "E": {
+          "stages": {
+            "retained": 577,
+            "final": 86,
+            "outside64": 7,
+            "generate": 20,
+            "beam": 19,
+            "fit": 11
+          },
+          "exact": 500,
+          "mean_ms": 188.64,
+          "by_height": {
+            "0.15": {
+              "retained": 171,
+              "exact": 138
+            },
+            "0.3": {
+              "retained": 197,
+              "exact": 174
+            },
+            "0.6": {
+              "retained": 209,
+              "exact": 188
+            }
+          }
+        }
+      },
+      "paired": {
+        "B-A": {
+          "retained": {
+            "gain": 7,
+            "loss": 0,
+            "diff_pp": 0.97,
+            "ci_pp": [
+              0.28,
+              1.81
+            ]
+          },
+          "exact": {
+            "gain": 6,
+            "loss": 1,
+            "diff_pp": 0.69,
+            "ci_pp": [
+              0,
+              1.39
+            ]
+          }
+        },
+        "C-B": {
+          "retained": {
+            "gain": 3,
+            "loss": 2,
+            "diff_pp": 0.14,
+            "ci_pp": [
+              -0.42,
+              0.69
+            ]
+          },
+          "exact": {
+            "gain": 3,
+            "loss": 3,
+            "diff_pp": 0,
+            "ci_pp": [
+              -0.69,
+              0.69
+            ]
+          }
+        },
+        "C-E": {
+          "retained": {
+            "gain": 3,
+            "loss": 3,
+            "diff_pp": 0,
+            "ci_pp": [
+              -0.83,
+              0.83
+            ]
+          },
+          "exact": {
+            "gain": 2,
+            "loss": 2,
+            "diff_pp": 0,
+            "ci_pp": [
+              -0.83,
+              0.83
+            ]
+          }
+        },
+        "D-B": {
+          "retained": {
+            "gain": 4,
+            "loss": 2,
+            "diff_pp": 0.28,
+            "ci_pp": [
+              -0.42,
+              0.97
+            ]
+          },
+          "exact": {
+            "gain": 4,
+            "loss": 2,
+            "diff_pp": 0.28,
+            "ci_pp": [
+              -0.42,
+              0.97
+            ]
+          }
+        },
+        "B80-B": {
+          "retained": {
+            "gain": 53,
+            "loss": 2,
+            "diff_pp": 7.08,
+            "ci_pp": [
+              5.14,
+              9.17
+            ]
+          },
+          "exact": {
+            "gain": 34,
+            "loss": 8,
+            "diff_pp": 3.61,
+            "ci_pp": [
+              1.81,
+              5.56
+            ]
+          }
+        },
+        "D80-D": {
+          "retained": {
+            "gain": 51,
+            "loss": 0,
+            "diff_pp": 7.08,
+            "ci_pp": [
+              5.14,
+              9.17
+            ]
+          },
+          "exact": {
+            "gain": 31,
+            "loss": 5,
+            "diff_pp": 3.61,
+            "ci_pp": [
+              1.94,
+              5.42
+            ]
+          }
+        },
+        "D80-B80": {
+          "retained": {
+            "gain": 4,
+            "loss": 2,
+            "diff_pp": 0.28,
+            "ci_pp": [
+              -0.28,
+              0.97
+            ]
+          },
+          "exact": {
+            "gain": 4,
+            "loss": 2,
+            "diff_pp": 0.28,
+            "ci_pp": [
+              -0.42,
+              0.97
+            ]
+          }
+        },
+        "D-D0": {
+          "retained": {
+            "gain": 1,
+            "loss": 2,
+            "diff_pp": -0.14,
+            "ci_pp": [
+              -0.56,
+              0.28
+            ]
+          },
+          "exact": {
+            "gain": 1,
+            "loss": 0,
+            "diff_pp": 0.14,
+            "ci_pp": [
+              0,
+              0.42
+            ]
+          }
+        }
+      },
+      "median_weak": 41
+    },
+    {
+      "seed": 2027,
+      "test_seed": 2029,
+      "train": 480,
+      "groups": 1440,
+      "mixed": 545,
+      "positives": 668,
+      "candidates": 50693,
+      "test_blocks": 240,
+      "workers": 8,
+      "n": 720,
+      "per_arm": {
+        "A": {
+          "stages": {
+            "retained": 553,
+            "beam": 70,
+            "final": 74,
+            "outside64": 1,
+            "generate": 19,
+            "fit": 3
+          },
+          "exact": 494,
+          "mean_ms": 91.6,
+          "by_height": {
+            "0.15": {
+              "retained": 169,
+              "exact": 141
+            },
+            "0.3": {
+              "retained": 185,
+              "exact": 169
+            },
+            "0.6": {
+              "retained": 199,
+              "exact": 184
+            }
+          }
+        },
+        "B": {
+          "stages": {
+            "retained": 565,
+            "beam": 39,
+            "final": 96,
+            "outside64": 3,
+            "generate": 12,
+            "fit": 5
+          },
+          "exact": 503,
+          "mean_ms": 148.16,
+          "by_height": {
+            "0.15": {
+              "retained": 170,
+              "exact": 142
+            },
+            "0.3": {
+              "retained": 187,
+              "exact": 171
+            },
+            "0.6": {
+              "retained": 208,
+              "exact": 190
+            }
+          }
+        },
+        "C": {
+          "stages": {
+            "retained": 569,
+            "beam": 28,
+            "final": 98,
+            "outside64": 3,
+            "generate": 17,
+            "fit": 5
+          },
+          "exact": 508,
+          "mean_ms": 195.2,
+          "by_height": {
+            "0.15": {
+              "retained": 173,
+              "exact": 145
+            },
+            "0.3": {
+              "retained": 189,
+              "exact": 173
+            },
+            "0.6": {
+              "retained": 207,
+              "exact": 190
+            }
+          }
+        },
+        "B40": {
+          "stages": {
+            "retained": 576,
+            "beam": 39,
+            "final": 85,
+            "outside64": 3,
+            "generate": 12,
+            "fit": 5
+          },
+          "exact": 512,
+          "mean_ms": 156.06,
+          "by_height": {
+            "0.15": {
+              "retained": 174,
+              "exact": 145
+            },
+            "0.3": {
+              "retained": 190,
+              "exact": 173
+            },
+            "0.6": {
+              "retained": 212,
+              "exact": 194
+            }
+          }
+        },
+        "B80": {
+          "stages": {
+            "retained": 616,
+            "beam": 39,
+            "final": 45,
+            "outside64": 3,
+            "generate": 12,
+            "fit": 5
+          },
+          "exact": 543,
+          "mean_ms": 188.35,
+          "by_height": {
+            "0.15": {
+              "retained": 189,
+              "exact": 155
+            },
+            "0.3": {
+              "retained": 204,
+              "exact": 185
+            },
+            "0.6": {
+              "retained": 223,
+              "exact": 203
+            }
+          }
+        },
+        "D": {
+          "stages": {
+            "retained": 570,
+            "beam": 21,
+            "final": 100,
+            "outside64": 3,
+            "generate": 20,
+            "fit": 6
+          },
+          "exact": 508,
+          "mean_ms": 171.87,
+          "by_height": {
+            "0.15": {
+              "retained": 174,
+              "exact": 146
+            },
+            "0.3": {
+              "retained": 189,
+              "exact": 173
+            },
+            "0.6": {
+              "retained": 207,
+              "exact": 189
+            }
+          }
+        },
+        "D40": {
+          "stages": {
+            "retained": 579,
+            "beam": 21,
+            "final": 91,
+            "outside64": 3,
+            "generate": 20,
+            "fit": 6
+          },
+          "exact": 515,
+          "mean_ms": 178.38,
+          "by_height": {
+            "0.15": {
+              "retained": 177,
+              "exact": 148
+            },
+            "0.3": {
+              "retained": 192,
+              "exact": 175
+            },
+            "0.6": {
+              "retained": 210,
+              "exact": 192
+            }
+          }
+        },
+        "D80": {
+          "stages": {
+            "retained": 622,
+            "beam": 21,
+            "final": 48,
+            "outside64": 3,
+            "generate": 20,
+            "fit": 6
+          },
+          "exact": 551,
+          "mean_ms": 210.09,
+          "by_height": {
+            "0.15": {
+              "retained": 193,
+              "exact": 160
+            },
+            "0.3": {
+              "retained": 206,
+              "exact": 187
+            },
+            "0.6": {
+              "retained": 223,
+              "exact": 204
+            }
+          }
+        },
+        "D0": {
+          "stages": {
+            "retained": 568,
+            "beam": 27,
+            "final": 97,
+            "outside64": 3,
+            "generate": 20,
+            "fit": 5
+          },
+          "exact": 505,
+          "mean_ms": 172.38,
+          "by_height": {
+            "0.15": {
+              "retained": 172,
+              "exact": 144
+            },
+            "0.3": {
+              "retained": 189,
+              "exact": 172
+            },
+            "0.6": {
+              "retained": 207,
+              "exact": 189
+            }
+          }
+        },
+        "E": {
+          "stages": {
+            "retained": 569,
+            "beam": 26,
+            "final": 99,
+            "outside64": 3,
+            "generate": 18,
+            "fit": 5
+          },
+          "exact": 506,
+          "mean_ms": 196.72,
+          "by_height": {
+            "0.15": {
+              "retained": 173,
+              "exact": 145
+            },
+            "0.3": {
+              "retained": 189,
+              "exact": 171
+            },
+            "0.6": {
+              "retained": 207,
+              "exact": 190
+            }
+          }
+        }
+      },
+      "paired": {
+        "B-A": {
+          "retained": {
+            "gain": 12,
+            "loss": 0,
+            "diff_pp": 1.67,
+            "ci_pp": [
+              0.69,
+              2.92
+            ]
+          },
+          "exact": {
+            "gain": 9,
+            "loss": 0,
+            "diff_pp": 1.25,
+            "ci_pp": [
+              0.42,
+              2.36
+            ]
+          }
+        },
+        "C-B": {
+          "retained": {
+            "gain": 6,
+            "loss": 2,
+            "diff_pp": 0.56,
+            "ci_pp": [
+              -0.14,
+              1.53
+            ]
+          },
+          "exact": {
+            "gain": 6,
+            "loss": 1,
+            "diff_pp": 0.69,
+            "ci_pp": [
+              0,
+              1.67
+            ]
+          }
+        },
+        "C-E": {
+          "retained": {
+            "gain": 3,
+            "loss": 3,
+            "diff_pp": 0,
+            "ci_pp": [
+              -0.69,
+              0.83
+            ]
+          },
+          "exact": {
+            "gain": 3,
+            "loss": 1,
+            "diff_pp": 0.28,
+            "ci_pp": [
+              -0.28,
+              0.97
+            ]
+          }
+        },
+        "D-B": {
+          "retained": {
+            "gain": 7,
+            "loss": 2,
+            "diff_pp": 0.69,
+            "ci_pp": [
+              -0.14,
+              1.67
+            ]
+          },
+          "exact": {
+            "gain": 7,
+            "loss": 2,
+            "diff_pp": 0.69,
+            "ci_pp": [
+              -0.14,
+              1.67
+            ]
+          }
+        },
+        "B80-B": {
+          "retained": {
+            "gain": 51,
+            "loss": 0,
+            "diff_pp": 7.08,
+            "ci_pp": [
+              5.14,
+              9.17
+            ]
+          },
+          "exact": {
+            "gain": 40,
+            "loss": 0,
+            "diff_pp": 5.56,
+            "ci_pp": [
+              3.61,
+              7.5
+            ]
+          }
+        },
+        "D80-D": {
+          "retained": {
+            "gain": 52,
+            "loss": 0,
+            "diff_pp": 7.22,
+            "ci_pp": [
+              5.28,
+              9.17
+            ]
+          },
+          "exact": {
+            "gain": 43,
+            "loss": 0,
+            "diff_pp": 5.97,
+            "ci_pp": [
+              4.17,
+              7.92
+            ]
+          }
+        },
+        "D80-B80": {
+          "retained": {
+            "gain": 11,
+            "loss": 5,
+            "diff_pp": 0.83,
+            "ci_pp": [
+              -0.42,
+              2.22
+            ]
+          },
+          "exact": {
+            "gain": 12,
+            "loss": 4,
+            "diff_pp": 1.11,
+            "ci_pp": [
+              -0.14,
+              2.5
+            ]
+          }
+        },
+        "D-D0": {
+          "retained": {
+            "gain": 4,
+            "loss": 2,
+            "diff_pp": 0.28,
+            "ci_pp": [
+              -0.42,
+              1.11
+            ]
+          },
+          "exact": {
+            "gain": 4,
+            "loss": 1,
+            "diff_pp": 0.42,
+            "ci_pp": [
+              -0.14,
+              1.25
+            ]
+          }
+        },
+        "B40-B": {
+          "retained": {
+            "gain": 11,
+            "loss": 0,
+            "diff_pp": 1.53,
+            "ci_pp": [
+              0.69,
+              2.5
+            ]
+          },
+          "exact": {
+            "gain": 9,
+            "loss": 0,
+            "diff_pp": 1.25,
+            "ci_pp": [
+              0.56,
+              2.08
+            ]
+          }
+        },
+        "D40-D": {
+          "retained": {
+            "gain": 10,
+            "loss": 1,
+            "diff_pp": 1.25,
+            "ci_pp": [
+              0.42,
+              2.22
+            ]
+          },
+          "exact": {
+            "gain": 8,
+            "loss": 1,
+            "diff_pp": 0.97,
+            "ci_pp": [
+              0.14,
+              1.81
+            ]
+          }
+        },
+        "B80-B40": {
+          "retained": {
+            "gain": 40,
+            "loss": 0,
+            "diff_pp": 5.56,
+            "ci_pp": [
+              3.89,
+              7.5
+            ]
+          },
+          "exact": {
+            "gain": 31,
+            "loss": 0,
+            "diff_pp": 4.31,
+            "ci_pp": [
+              2.64,
+              5.97
+            ]
+          }
+        },
+        "D80-D40": {
+          "retained": {
+            "gain": 43,
+            "loss": 0,
+            "diff_pp": 5.97,
+            "ci_pp": [
+              4.31,
+              7.78
+            ]
+          },
+          "exact": {
+            "gain": 36,
+            "loss": 0,
+            "diff_pp": 5,
+            "ci_pp": [
+              3.47,
+              6.67
+            ]
+          }
+        },
+        "D40-B40": {
+          "retained": {
+            "gain": 8,
+            "loss": 5,
+            "diff_pp": 0.42,
+            "ci_pp": [
+              -0.56,
+              1.67
+            ]
+          },
+          "exact": {
+            "gain": 8,
+            "loss": 5,
+            "diff_pp": 0.42,
+            "ci_pp": [
+              -0.56,
+              1.67
+            ]
+          }
+        }
+      },
+      "median_weak": 42
+    }
+  ]
+}
