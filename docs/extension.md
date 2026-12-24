@@ -143,3 +143,10 @@ python -m pxrd.prototypes.confirm split/tune tune-metric-full.jsonl public-tune-
     trust-tune-full.jsonl --primary cubic-tune-full.jsonl axial-tune-full.jsonl
 python -m pxrd.prototypes.check split/tune.json trust-tune-full.jsonl --shift none
 ```
+
+## FCA 개발용 제출물 동결
+
+기존 CFID-AFLOW-1까지의 4,294,225개 DB를 그대로 사용했다. 두 축 검색 조건은 합성 실험과 같다. RM에서 기준을 충족한 334건에 1,384회 시도했고 두 축 단독의 엄격한 기준을 만족한 경우는 15건이었다. 결합안은 2,000건에 3,982개 상을 예측했으며 생성한 구조가 들어간 경우는 22건이다. F에서 22건, FC에서 13건의 제출 경로가 바뀌었다. 아직 이 조건의 정답은 대조하지 않았다.
+
+- `runs/affca.sha256`은 검색·선택 기록 네 개, 예측 JSON 한 개와 CIF 3,978개를 기록한다. SHA-256은 `f9bd782b4f9a1da067c1ba6c5d4cfccfda3c842145aae4653ed43ebe64c5fb7b`다. 목록의 3,983개 파일을 전부 대조했다.
+- [동결 후 비교](../scripts/extension_score.sh)는 `bash "$repo/scripts/extension_score.sh" "$dev" "$interpreter" af fca`로 실행한다. 이 실험은 공개 표본 163종의 추가 원형을 사용하지 않는다.
