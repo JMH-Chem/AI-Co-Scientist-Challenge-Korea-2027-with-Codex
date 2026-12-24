@@ -70,8 +70,12 @@ class TestJoint(unittest.TestCase):
             contrast=dict(depth=3, shape=instrument._asdict()),
         )
         choices = dict(original=old, contrast_wls=old)
+        import copy
+
+        _, registered = update(scan, cat, copy.deepcopy(record), choices, wls_only=True)
         info, out = update(scan, cat, record, choices)
         self.assertEqual(set(out), set(ARMS))
+        self.assertEqual(registered, {k: out[k] for k in ("f", "joint_wls")})
         self.assertEqual(out["f"], tuple(old))
         self.assertEqual(out["joint_wls"], (0, 1, 2))
         self.assertEqual(out["joint_predictive"], (0, 1, 2))

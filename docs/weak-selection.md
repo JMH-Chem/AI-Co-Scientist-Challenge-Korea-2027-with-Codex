@@ -169,3 +169,15 @@ bash "$repo/scripts/balance_predict.sh" "$tag" "$training/frequency.json" 2
 |---|---|
 | FB | `8c9dda03dc7d05cabb3dece904f1a1374e57a8ecc3bb11184032cb8f47356f34` |
 | FBCA | `cfa40dd807e592065345a81c09713ab0e31b34cb464bc71e7745e3c4832ca181` |
+
+## 두 상 교체의 별도 점검
+
+독립 이중선과 기존 합성에서 각각 1,170/1,200과 1,194/1,200으로 F와 같았다. 새 약한 상에서는 5,865개 조합을 더 찾았고, 실제 상 수로 진단한 정답 조합 보존은 1,536건에서 1,539건으로 늘었다. 사전에 정한 가중 최소제곱의 자동 상 수 완전 복원은 1,355건에서 1,357건으로 늘었다. 2상에서 1건, 4상에서 1건을 더 맞혔고 손실은 없었다. 별도 점검 4,000건에서 총 3,721건으로 2건 순증했다.
+
+[개발용 실험 FJ](../scripts/pair_predict.sh)는 이 가중 최소제곱 하나만 내보낸다. F와 비교하며 같은 상 수에서 CIF 구성이 두 건 이상 달라져야 독립적으로 채점한다. FB의 빈도 보정과는 독립적으로 시행한다. 합성 점검의 세 목록 해시는 독립 이중선 `3f4aac71471d00948fe1837fedfcedce7fa48cec2f814d165c8f8e484aa57136`, 기존 합성 `5547694d74122a94968a3e7fbcc8f71b1761222e28355b284fd8f52b90fdaaed`, 약한 상 `3acf84a3cce316ab87be59f7ac523e62c3e1a3b40be6b7074d31b0a42f83079d`다.
+
+```bash
+bash "$repo/scripts/pair_predict.sh" "$tag" 1
+cat "pairs-$tag-changes.json"
+sha256sum "runs/${tag}fj.sha256"
+```

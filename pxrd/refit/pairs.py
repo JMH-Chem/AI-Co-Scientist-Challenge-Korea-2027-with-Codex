@@ -247,13 +247,16 @@ def bounded_shape(shape):
     return Response(shape.split, shape.width, alpha=shape.alpha)
 
 
-def select(scan, groups, shape, previous, limit=14):
+def select(scan, groups, shape, previous, limit=14, wls_only=False):
     ranking = fixed_ranking(scan, groups, shape)
     ordered = list(dict.fromkeys([previous, *ranking[:limit]]))
     fitted = [scan.fit(row, shape) for row in ordered]
     good = [q for q in fitted if q.active]
     if not good:
         return dict.fromkeys(ARMS, previous)
+
+    if wls_only:
+        return dict(f=previous, joint_wls=ranking[0])
 
     def merit(q):
         return q.dev + prior(q.shape), q.rows
@@ -275,7 +278,7 @@ def select(scan, groups, shape, previous, limit=14):
     )
 
 
-def update(scan, cat, record, picks):
+def update(scan, cat, record, picks, wls_only=False):
     previous = tuple(picks["contrast_wls"])
     layer = len(previous) - 1
     if not 0 <= layer < 4 or len(previous) != len(set(previous)):
@@ -306,7 +309,7 @@ def update(scan, cat, record, picks):
         for item in additions
     ):
         raise ValueError("invalid chemical support in paired search")
-    choices = select(scan, valid + additions, fit.shape, previous)
+    choices = select(scan, valid + additions, fit.shape, previous, wls_only=wls_only)
     record["shortlist"][layer].extend(additions)
     record["joint"] = {
         "added": len(additions),
@@ -322,11 +325,15 @@ def worker(i):
     scan.counts = revise(y[i], scan.counts)
     rows = pool[i]
     cat = Catalogue(bank, rows, pool.sets(i, rows, bank), elements[i])
-    return key, *update(scan, cat, logs[key], picks[key])
+    log, selection = update(scan, cat, logs[key], picks[key], wls_only=wls_only)
+    if wls_only:
+        selection = {k: selection[k] for k in ("f", "joint_wls")}
+    return key, log, selection
 
 
 def main(a):
-    global ids, y, elements, logs, picks, pool, bank
+    global ids, y, elements, logs, picks, pool, bank, wls_only
+    wls_only = a.wls_only
     ids, elements, y = run.read(a.inputs)
     logs, picks = map(read, (a.fits, a.predictions))
     if set(ids) != logs.keys() or set(ids) != picks.keys():
@@ -359,4 +366,5 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("choices", type=Path)
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--wls-only", action="store_true")
     main(p.parse_args())
