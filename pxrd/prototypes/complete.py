@@ -90,11 +90,17 @@ def encode(fit, model, a, parent):
     }
 
 
-def propose(y, elements, prev, picks, db, finder=search):
+def propose(y, elements, prev, picks, db, finder=search, accepted=None):
     old = prev["levels"][len(picks) - 1]
     if list(picks) != list(old["rows"]) or not picks or len(picks) > 4:
         raise ValueError("expected the chosen public fit")
     record = dict(original=picks, dev=old["dev"], model=None, trials=0)
+    if accepted is not None:
+        if accepted["original"] != list(picks) or accepted["dev"] != old["dev"]:
+            raise ValueError("cannot carry over a different public fit")
+        if choose(accepted, 0.90):
+            # This file records only the NEW proposals, before confirmation.
+            return record
     if not worthwhile(old):
         return record
     symbols = {}
@@ -120,16 +126,27 @@ def propose(y, elements, prev, picks, db, finder=search):
 
 def worker(i):
     sid = ids[i]
-    return sid, propose(y[i], elements[i], logs[sid], candidates[sid][method], run.db, finder)
+    return sid, propose(
+        y[i],
+        elements[i],
+        logs[sid],
+        candidates[sid][method],
+        run.db,
+        finder,
+        prior_choices.get(sid),
+    )
 
 
 def main(args):
-    global ids, elements, y, logs, candidates, method, finder
+    global ids, elements, y, logs, candidates, method, finder, prior_choices
     ids, elements, y = run.read(args.inputs)
     logs = read(args.fits)
     candidates = read(args.predictions)
     if set(ids) != logs.keys() or set(ids) != candidates.keys():
         raise ValueError("unmatched observations")
+    prior_choices = read(args.preserve) if args.preserve else {}
+    if args.preserve and prior_choices.keys() != set(ids):
+        raise ValueError("unmatched previous proposals")
     method = args.method
     if (args.family == "public") != (args.donors is not None):
         raise ValueError("only the public family requires --donors")
@@ -172,4 +189,5 @@ if __name__ == "__main__":
     p.add_argument("--method", default="gated")
     p.add_argument("--family", choices=("cubic", "axial", "public"), default="cubic")
     p.add_argument("--donors", type=Path)
+    p.add_argument("--preserve", type=Path, help="skip already accepted cases")
     main(p.parse_args())

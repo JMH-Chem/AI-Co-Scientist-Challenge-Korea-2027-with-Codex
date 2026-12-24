@@ -1,4 +1,4 @@
-"""Build a compact anonymous prototype collection from public CFID-AFLOW-2.
+"""Build a compact anonymous prototype collection from independent public sources.
 
 Omit the union of all synthetic structures before drawing donors. No validation
 labels, detector signals, observed chemical supports or substitution rankings
@@ -19,6 +19,7 @@ import spglib
 from pxrd.library import connect, decode
 
 SEED = 20410619
+OTHER_SEED = 20489117
 
 
 def init():
@@ -94,15 +95,21 @@ def blocked(manifests):
 def build(args):
     start = time.monotonic()
     excluded = blocked(args.exclude)
+    focus = args.source == "aflow"
+    seed = SEED if focus else OTHER_SEED
     with connect() as source:
+        if not focus and source.execute("select count(*) from systems").fetchone() != (3_983_209,):
+            raise ValueError("sample donors from the original public bank")
         ids = [
             key
-            for (key,) in source.execute("select id from systems where source='aflow' order by id")
+            for (key,) in source.execute(
+                "select id from systems where (source='aflow')=? order by id", (int(focus),)
+            )
             if key not in excluded
         ]
     if len(ids) < args.size or args.size < args.minimum or args.minimum < 2:
         raise ValueError("insufficient public donors")
-    chosen = np.random.default_rng(SEED).choice(ids, size=args.size, replace=False).tolist()
+    chosen = np.random.default_rng(seed).choice(ids, size=args.size, replace=False).tolist()
     if excluded.intersection(chosen):
         raise ValueError("split exclusion failed")
     groups = defaultdict(list)
@@ -140,8 +147,8 @@ def build(args):
             )
         )
     summary = dict(
-        source="aflow",
-        seed=SEED,
+        source=args.source,
+        seed=seed,
         size=args.size,
         minimum=args.minimum,
         available=len(ids),
@@ -162,6 +169,7 @@ if __name__ == "__main__":
     p.add_argument("output", type=Path)
     p.add_argument("--exclude", type=Path, nargs="+", required=True)
     p.add_argument("--size", type=int, default=75000)
+    p.add_argument("--source", choices=("aflow", "other"), default="aflow")
     p.add_argument("--minimum", type=int, default=45)
     p.add_argument("--workers", type=int, default=2)
     build(p.parse_args())

@@ -176,3 +176,18 @@ class TestConfirmation(unittest.TestCase):
         self.assertEqual(len(err), len(y))
         self.assertTrue(np.all(err >= 0))
         self.assertGreater(err.max(), 1e-3)
+
+
+class PreserveAccepted(unittest.TestCase):
+    def test_reuse_only_identical_baseline(self):
+        from pxrd.prototypes.complete import propose
+
+        prior = {"original": [1], "dev": 20000.0, "model": {"dev": 8540}}
+        existing = {"levels": [{"rows": [1], "dev": 20000.0}]}
+        fresh = propose(None, set(), existing, [1], None, accepted=prior)
+        self.assertIsNone(fresh["model"])
+        self.assertEqual(fresh["trials"], 0)
+        with self.assertRaises(ValueError):
+            propose(None, set(), existing, [1], None, accepted=dict(prior, dev=21000.0))
+        with self.assertRaises(ValueError):
+            propose(None, set(), existing, [1], None, accepted=dict(prior, original=[0]))

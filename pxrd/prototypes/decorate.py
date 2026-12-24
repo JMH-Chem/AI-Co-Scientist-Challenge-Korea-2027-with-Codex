@@ -70,8 +70,8 @@ def from_json(item):
 def initialize(path):
     global library
     doc = json.loads(path.read_text())
-    if doc["summary"]["source"] != "aflow" or not doc["models"]:
-        raise ValueError("expected a public AFLOW-2 library")
+    if doc["summary"]["source"] not in ("aflow", "other") or not doc["models"]:
+        raise ValueError("expected a public prototype library")
     library = [from_json(v) for v in doc["models"]]
     if len(set(m.identifier for m in library)) != len(library):
         raise ValueError("ambiguous public motif")

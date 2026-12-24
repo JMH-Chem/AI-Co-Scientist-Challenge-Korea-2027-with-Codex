@@ -243,3 +243,17 @@ N은 원래 정한 대로 NOMAD의 2차 이완 자료만 사용한다. [다른 �
 ```bash
 python -m pxrd.lattice.stages nomad/meta nomad/alternatives.json
 ```
+
+## 다른 출처에서 추출한 익명 구조
+
+[공개 원형 추출](../pxrd/prototypes/donors.py)에 다른 출처를 선택하는 옵션을 더했다. 기존 CFID-AFLOW-2 추출은 같은 시드와 조건을 사용한다. 이번에는 기존 3,983,209개 DB의 대표 출처가 AFLOW인 행을 빼고 시드 20489117로 150,000개를 비복원 추출한다. 기존의 합성 학습과 조정·점검, 출처 전체 제외 실험, 새 약한 상 자료에서 사용한 공개 구조 행을 모두 제외한다. 같은 물질의 다른 계산까지 완전히 배제하지는 못한다. 25번 이상 반복된 종류만 사용하며 원자 번호와 원래의 단위셀 부피를 버린다.
+
+[합성 비교](../scripts/diverse_study.sh)에서는 앞선 순차 조건을 통과한 마지막 단계의 출력을 유지한다. 재확인과 내부 좌표 보정을 모두 통과했다면 `sites`, 재확인까지만 통과했다면 `trust`, 둘 다 통과하지 못했다면 `both`를 사용한다. 이미 채택한 생성 후보를 고정한 뒤 나머지만 새로 탐색한다. 이탈도 감소량과 공통 오차에 의한 재확인은 앞서 사용한 FCAT 기준을 유지한다. 새 원형에서 직접 채택하지 못한 후보에는 동일한 내부 좌표 보정을 한 번 시도한다. 원본 포함에서 후퇴가 없고 누락에서 증가해야 다음 점검으로 넘기며 별도 점검도 같은 조건을 사용한다.
+
+```bash
+python -W ignore -m pxrd.prototypes.donors diverse150.json --source other --size 150000 \
+    --minimum 25 --exclude split/{train,tune,test}.json ../afdb/cross/{tune,test}.json \
+    faint/{tune,test}.json --workers 1
+# 예시. 이전 단계의 점검 결과에 따라 마지막 인자 앞의 기준 파일을 정한다.
+bash "$repo/scripts/diverse_study.sh" tune miss sites 1
+```
