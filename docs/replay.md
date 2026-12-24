@@ -144,3 +144,32 @@ python -W ignore -m pxrd.refit.partial ../pxrd-challenge/reference nsubstitution
 ```
 
 [부분 일치 진단](../pxrd/refit/partial.py)은 동결한 파일과 공식 결과가 있을 때만 실행한다. 전체 구조의 순서와 무관하게 일대일로 대응하며 상 수가 다를 때도 가능한 최대 대응 개수를 집계한다. 각 시료의 완전 일치 판정은 공식 결과와 일치해야 한다. 최대 대응이 여러 가지면 특정 상의 복원 여부가 유일하게 결정되는지 따로 표시한다. 부분 일치는 공식 성적에 가산되지 않는다.
+
+## N WINDOW 재현
+
+기본 DB, 추가분 `extended`의 `research` 보존본 및 합성 원본 제외 마스크를 사용한다. 위의 환경과 자료 복원 절차로 `root`, `repo`, `dev`, `base`, `additions`가 준비된 상태에서, 예측을 생성한 적이 없는 새 작업 폴더를 이용한다. N WINDOW에 추가 J 보존본, 저차원 자료, GNoME, MC3D가 필요하지 않다.
+
+[합성 원본 제외 마스크](substitution.md#후보와-회절-계산)는 해당 목록들을 가지고 있으면 같은 명령으로 다시 만들 수 있다. 따로 보존한 `pxrd-donor-mask.bin`은 497,902바이트의 비트 배열이다. 합성 훈련 및 검증 시 사용한 공개 행을 제외해 개발용 치환도 동일한 범위에서 실행한다. 개발용 정답이나 예측은 들어 있지 않다.
+
+```bash
+cd "$root"
+mask=/absolute/path/to/pxrd-donor-mask.bin
+bash "$repo/scripts/replay_bank.sh" base additions n-window n share
+cd n-window
+bash "$repo/scripts/replay_window.sh" "$root/additions" "$dev/inputs" n "$mask" 2
+sha256sum nwindow.zip runs/nwindow.sha256
+# 재현 여부를 비교한 뒤 동결 목록을 사용해 공식 패키지만 실행한다.
+env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
+    "$dev" "$root/score/bin/python" runs/nwindow.sha256 nwindow
+```
+
+[예측을 묶은 명령](../scripts/replay_window.sh)은 입력 경로와 공개·합성 자료를 받아 FCAV, FB, FBV, SUB, WINDOW 순으로 필요한 단계를 실행한다. 채점용 정답 경로를 받지 않는다. [첫 제출 구성](substitution.md#window의-공식-개발용-결과)에서 검증한 값은 다음과 같다.
+
+| 검증 대상 | SHA-256 |
+|---|---|
+| 합성 구조 제외 비트 배열 | `2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718` |
+| 제출 구성 동결 목록 | `9e0df93919fd7fe8cfe38e9bda7104ef7a97581e95683852d6165d693423fefc` |
+| 제출 ZIP | `ab683cecd1904223f909b9a17267a39ad4565229de1e37711e0a146dbcb0399a` |
+| 공식 결과 및 ZIP 독립 재채점 JSON | `249fdb5ae19f956c05720b310e7455c474d9f17723d0622d88d12ddcf66a9e9b` |
+
+다른 CPU, 수치 라이브러리, 소프트웨어 버전에서 동결 목록이나 ZIP이 달라지면 원 제출물과의 차이를 확인하고 새 실험으로 구분한다. 새 입력에서는 DB 원소 조건 및 신호에 따른 좌표 수집부터 다시 수행한다.
