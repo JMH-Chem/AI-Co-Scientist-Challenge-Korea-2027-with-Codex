@@ -170,6 +170,17 @@ static void reflect(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf, double edge,
             }
 }
 
+// Sum the unnormalised sticks for relative intensity comparisons between
+// phases. The common prefactor and reciprocal-vector multiplicity cancel.
+// This is kept separate so existing, peak-normalised exports are unchanged.
+static double integrated(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf) {
+    double total = 0.;
+    reflect(zbuf, fbuf, lbuf, 0., [&](double, double i, int, int, int, const Vec *) {
+        total += i;
+    });
+    return total;
+}
+
 static py::array_t<double> bragg(py::bytes zbuf, py::bytes fbuf, py::bytes lbuf, double edge) {
     if (!(edge >= 0 && edge <= 1))
         throw invalid_argument("invalid angular margin");
@@ -311,6 +322,7 @@ PYBIND11_MODULE(pxrd_cpu, m) {
     m.def("canonical", canonical);
     m.def("pattern", pattern);
     m.def("bragg", bragg);
+    m.def("integrated", integrated);
     m.def("reciprocal", reciprocal);
     m.def("dots", dots);
     m.def("project", project);
