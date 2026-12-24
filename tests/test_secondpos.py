@@ -17,6 +17,10 @@ class MissingTest(unittest.TestCase):
         a, b, c = (s * 28 for s in "abc")
         self.assertEqual(missing([row(c), row(a), row(b, ok=True)], [a, b]), [a])
         self.assertEqual(missing([row(c), row(b, ok=True)], [b]), [])
+        for filename in ["relax2.bz2", "relax2.xz"]:
+            self.assertEqual(missing([row(b, filename, ok=True)], [b]), [])
+            with self.assertRaises(ValueError):
+                missing([row(b, filename)], [b])
 
     def test_reject_incomplete_or_inconsistent(self):
         a = "A" * 28
@@ -24,6 +28,7 @@ class MissingTest(unittest.TestCase):
             ([row(a)], [a, a]),
             ([row(a), row(a)], [a]),
             ([row(a, "relax1")], [a]),
+            ([row(a, "relax1.xz", ok=True)], [a]),
             ([], [a]),
             ([row(a)], []),
             ([row(a)], ["../bad"]),

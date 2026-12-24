@@ -206,3 +206,12 @@ bash "$repo/scripts/substitute_predict.sh" n substitution 2
 # ndb에서 공식 채점 결과를 확인한 후에만 수행한다.
 python -m pxrd.refit.partial ../pxrd-challenge/reference nsubstitution --workers 1
 ```
+
+### AFLOW-1의 FBV·SUB 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `aa0e3e26628695db78638094d1beb89777bf9ba6bc01130e194fc7c3b2bf7af7`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| FBV | AFLOW-1 FBCA | 15 | 채점 | `cb46f4cd5a49413c8e06c618f1f9b5513dd93ddc648ecef511ccedfa170db53b` |
+| SUB | AFLOW-1 FBV | 3 | 채점 | `465b0f848e1f701df2bd353cd1a208eb7447442b4b3d99895e8fc836d0bea5b0` |

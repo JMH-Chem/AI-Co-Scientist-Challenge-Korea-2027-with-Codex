@@ -350,3 +350,5 @@ python -m pxrd.lattice.secondpos nomad --fetch
 python -m pxrd.lattice.secondpos nomad
 python -m pxrd.expand.precompute --workers 1 nomad_extra
 ```
+
+첫 확인에서 이미 좌표가 있는 원자료 중 확장자가 붙은 파일까지 미복구 파일의 이름과 비교해 수집 전에 중단했다. 원자료의 기본 이름과 계산 단계는 동일했다. 좌표가 있는 21,260개 중 확장자가 없는 경우 13,172개, XZ 7,533개, BZip2 555개다. [계산 단계 검사](../tests/test_secondpos.py)를 수정해 두 압축 확장자는 이미 좌표가 있는 경우에만 허용한다. 실제 복구 목록은 124개로 같고 각 원본에 비압축 이름을 계속 요구한다.

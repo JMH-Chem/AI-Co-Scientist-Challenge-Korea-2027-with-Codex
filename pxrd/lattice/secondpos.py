@@ -31,9 +31,12 @@ def missing(rows, wanted):
             raise ValueError("repeated public ID")
         todo.remove(k)
         meta = row["archive"]["metadata"]
-        if meta["mainfile"].split("/")[-1] != BASENAME:
+        basename = meta["mainfile"].split("/")[-1]
+        if basename not in (BASENAME, BASENAME + ".xz", BASENAME + ".bz2"):
             raise ValueError("wrong relaxation step")
         if "optimade" not in meta:
+            if basename != BASENAME:
+                raise ValueError("expected uncompressed raw XML for recovery")
             out.append(k)
     if todo:
         raise ValueError("incomplete coordinate archive")
