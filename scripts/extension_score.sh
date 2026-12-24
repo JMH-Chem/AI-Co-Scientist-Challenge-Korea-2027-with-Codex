@@ -12,10 +12,14 @@ esac
 shift 3
 test "$#" -ge 1
 declare -a arms=(--arm F . "${db}f_contrast_wls" --arm FC . "${db}fc")
+if [[ "$1" == fcat && -s "${db}fca-results.json" ]]; then
+    sha256sum --quiet --check "runs/${db}fca.sha256"
+    arms+=(--arm FCA . "${db}fca")
+fi
 for suffix in "$@"; do
     case "$suffix" in
-        fca|fcag) ;;
-        *) echo 'Specify fca or fcag' >&2; exit 2;;
+        fca|fcag|fcat) ;;
+        *) echo 'Specify fca, fcag or fcat' >&2; exit 2;;
     esac
     sha256sum --quiet --check "runs/$db$suffix.sha256"
 done

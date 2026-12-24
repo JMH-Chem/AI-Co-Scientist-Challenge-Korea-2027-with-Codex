@@ -10,20 +10,31 @@ case "$db" in
 esac
 prior=("cubic-$db.jsonl")
 extra=()
+search="$family"
 case "$family" in
     axial) suffix=fca ;;
-    public)
+    public|confirmed)
         suffix=fcag
+        search=public
+        if [[ "$family" == confirmed ]]; then suffix=fcat; fi
         prior+=("axial-$db.jsonl")
         extra=(--donors "${4:?public template file}")
+        expected=7f847944ac725fa23bb7914880100caf7220de24794f853bcd9ab2420d60057e
+        printf '%s  %s\n' "$expected" "$4" | sha256sum --quiet --check -
         sha256sum --quiet --check "runs/${db}fca.sha256" ;;
-    *) echo 'Specify axial or public' >&2; exit 2;;
+    *) echo 'Specify axial, public or confirmed' >&2; exit 2;;
 esac
 for arm in rm f fc; do sha256sum --quiet --check "runs/$db$arm.sha256"; done
 tag="$db$suffix"
 python -m pxrd.prototypes.complete pxrd-challenge/inputs "rm-$db.jsonl" "rm-$db-final.jsonl" \
-    "$family-$db.jsonl" --family "$family" --workers "$workers" "${extra[@]}"
-python -m pxrd.prototypes.freeze "${prior[@]}" "$family-$db.jsonl" --tag "$tag" \
+    "$search-$db.jsonl" --family "$search" --workers "$workers" "${extra[@]}"
+proposals=("${prior[@]}" "$search-$db.jsonl")
+if [[ "$family" == confirmed ]]; then
+    python -m pxrd.prototypes.confirm pxrd-challenge/inputs "rm-$db.jsonl" \
+        "$search-$db.jsonl" "trust-$db.jsonl" --primary "${prior[@]}"
+    proposals=("trust-$db.jsonl")
+fi
+python -m pxrd.prototypes.freeze "${proposals[@]}" --tag "$tag" \
     --fallback "f-$db.jsonl" "f-$db-pred.jsonl"
 sha256sum --quiet --check "runs/$tag.sha256"
 sha256sum "runs/$tag.sha256"
