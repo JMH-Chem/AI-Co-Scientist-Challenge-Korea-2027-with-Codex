@@ -310,3 +310,73 @@ class AlternativeTest(unittest.TestCase):
         rows = [[0], [3, 10], [4, 2, 11], [5, 8, 9, 1]]
         self.assertEqual(omit(rows), omit(rows))
         self.assertTrue(all(row in full for row, full in zip(omit(rows), rows)))
+
+    def test_scale_requires_evidence(self):
+        from pxrd.refit.guard import apply
+
+        base = {"rows": [1], "dev": 18501, "missing": 0}
+        original = {
+            "elements": 2,
+            "counts": 1000,
+            "candidates": 4,
+            "initial": [True, 0.08, 0.17],
+            "levels": [base],
+        }
+        trial = {"rows": [5], "shifted": 5, "missing": 0, "previous_dev": 18501, "dev": 13501}
+        refined = {**original, "levels": [trial], "shortlist": [[[1], [5]]]}
+        result = apply(original, refined, 0.6)
+        self.assertEqual(result["levels"][0]["rows"], [1])
+        self.assertEqual(apply(original, refined, 0.5)["levels"][0]["rows"], [5])
+        self.assertEqual(original["levels"], [base])
+        trial["previous_dev"] = 20000
+        with self.assertRaises(ValueError):
+            apply(original, refined, 0.5)
+
+    def test_paired_check_rejects_a_hidden_candidate(self):
+        from pxrd.refit.paired import inputs
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tune.json").write_text("[[53]]")
+            (root / "fits").write_text(json.dumps(["tune-00000", {"shortlist": [[[53], [82]]]}]))
+            (root / "pred").write_text(json.dumps(["tune-00000", {"mixed": [53]}]))
+            methods = [("A", root / "pred", "mixed")]
+            args = (root / "tune.json", root / "fits", methods)
+            self.assertEqual(list(inputs(*args, False)), [([53], {"A": [53]})])
+            with self.assertRaises(ValueError):
+                list(inputs(*args, True))
+            (root / "pred").write_text(json.dumps(["tune-00000", {"mixed": [98]}]))
+            with self.assertRaises(ValueError):
+                list(inputs(*args, False))
+
+    def test_ratio_is_common_to_the_two_crystals(self):
+        from pxrd.refit.profile import Shape
+        from pxrd.refit.spectral import Instrument, Spectrum, doublet, mixture
+        from pxrd.refit.strain import Conditional, strained
+
+        for alpha in (0.59, 0.65, 0.71):
+            h = Instrument(True, 0.084, alpha=alpha)
+            a = np.array([[22.33, 1.0], [67.5, 0.85]])
+            b = np.array([[23.43, 0.4], [51.2, 1.0], [80.23, 0.36]])
+            y = 0.02 + np.array([0.9, 0.6]) @ np.stack(
+                [mixture(doublet(p, h), alpha) for p in (a, b)]
+            )
+            s = Spectrum(y, None)
+            s.peaks = {0: a, 1: b}
+            s.counts = 15000
+            g = s.refine((0, 1), Shape(True, 0.09))
+            self.assertAlmostEqual(g.width, h.width, places=4)
+            self.assertAlmostEqual(g.alpha, h.alpha, places=3)
+            self.assertLess(s.fit((0, 1), g).dev, 0.01)
+            s.peaks[1] = strained(b, 0.005)
+            probe = Conditional(s, (0,), g)
+            self.assertGreater(probe.gain(s.peaks[1], -0.005), probe.gain(s.peaks[1], 0.0))
+
+    def test_independent_profiles(self):
+        from pxrd.refit.independent import peak
+
+        for voigt in (True, False):
+            v = peak(np.array([-0.05, 0.0, 0.05]), 0.10, 0.26, voigt)
+            self.assertAlmostEqual(v[1], 1.0)
+            self.assertAlmostEqual(v[0], v[2])
+            self.assertLess(abs(v[0] - 0.5), 0.02)

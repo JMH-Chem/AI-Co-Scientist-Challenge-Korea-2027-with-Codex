@@ -47,7 +47,24 @@ def jarvis_rows(stream, name):
     yield json.loads(buf.rstrip()[:-1])
 
 
+def alternatives(name):
+    """Preserve PBEsol and SCAN geometries even if the PBE identifier is known."""
+    from pxrd.expand.download import download
+
+    kind = {"alex_ps": "ps", "alex_scan": "scan"}[name]
+    additional = json.loads(Path(__file__).with_name("additions.json").read_text())
+    for part in range(5):
+        key = f"alexandria_{kind}_{part:03d}.json.bz2"
+        download((key, additional[key]))
+        with bz2.open(RAW / key, "rb") as stream:
+            for entry in ijson.items(stream, "entries.item", use_float=True):
+                yield pymatgen_record(entry["data"]["mat_id"], entry["structure"])
+
+
 def stream(name, counts):
+    if name in ("alex_ps", "alex_scan"):
+        yield from alternatives(name)
+        return
     if name.startswith("pbe"):
         from pxrd.expand.supplement import official
 

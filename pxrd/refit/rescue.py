@@ -54,6 +54,10 @@ def one_depth(cat, scan, record, k, cap):
     old = levels[k - 1]
     winner = None
     shapes = [Shape(old["split"], old["width"])]
+    if "alpha" in old:
+        from pxrd.refit.spectral import record_shape
+
+        shapes = [record_shape(old)]
     if k == 1:
         primary, _, alternative = record["initial"]
         shapes.append(Shape(not primary, alternative))
@@ -113,7 +117,12 @@ def task(i):
     if excluded is not None:
         idx = idx[idx != excluded[i]]
     cat = Catalogue(bank, idx, pool.sets(i, idx, bank), elements[i])
-    return sid, rescue(Scan(y[i], run.db), cat, record, capacity)
+    scan_type = Scan
+    if any("alpha" in v for v in record["levels"]):
+        from pxrd.refit.spectral import Spectrum
+
+        scan_type = Spectrum
+    return sid, rescue(scan_type(y[i], run.db), cat, record, capacity)
 
 
 def main(args):

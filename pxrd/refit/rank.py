@@ -50,6 +50,7 @@ def details(scan, cat, best, next_dev):
         "active": best.active,
         "width": best.shape.width,
         "split": best.shape.split,
+        **({"alpha": best.shape.alpha} if hasattr(best.shape, "alpha") else {}),
         "dev": best.dev,
         "energy": best.energy,
         "gap": float(next_dev - best.dev) if next_dev is not None else None,

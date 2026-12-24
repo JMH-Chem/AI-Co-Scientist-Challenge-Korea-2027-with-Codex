@@ -2,5 +2,45 @@
   "aflow1.zip": {
     "sha256": "f350f744987f3f5a3cf633bf441a6fc5aa73511f129b58064c5db6e646c0b7ee",
     "url": "https://ndownloader.figshare.com/files/25453256"
+  },
+  "alexandria_ps_000.json.bz2": {
+    "sha256": "21f9070c55281ffda11a7aa0be4483ac301a4eeb38a0aa4accadf4574ae4d8cb",
+    "url": "https://alexandria.icams.rub.de/data/pbesol/alexandria_ps_000.json.bz2"
+  },
+  "alexandria_ps_001.json.bz2": {
+    "sha256": "4fc710f0fadfd9b45b8e710e6d08b0e84d4ddd60be9dbd4810791f7dd49b3915",
+    "url": "https://alexandria.icams.rub.de/data/pbesol/alexandria_ps_001.json.bz2"
+  },
+  "alexandria_ps_002.json.bz2": {
+    "sha256": "85f384ddfa95b098652f761cbdd16cf31338d7147fad40030c7d518930796a5c",
+    "url": "https://alexandria.icams.rub.de/data/pbesol/alexandria_ps_002.json.bz2"
+  },
+  "alexandria_ps_003.json.bz2": {
+    "sha256": "bec960aee02fc2cf7825334ab58a1806ff56fdf50d05c009b056dd394cc02000",
+    "url": "https://alexandria.icams.rub.de/data/pbesol/alexandria_ps_003.json.bz2"
+  },
+  "alexandria_ps_004.json.bz2": {
+    "sha256": "8921fb3b78daf712c799ff1a2e555f9acfef119c8f9201e668e9087413465fe0",
+    "url": "https://alexandria.icams.rub.de/data/pbesol/alexandria_ps_004.json.bz2"
+  },
+  "alexandria_scan_000.json.bz2": {
+    "sha256": "348454402ec558f5608ccab950e405fad76552fec0c47a1ea74d20e320e5eb90",
+    "url": "https://alexandria.icams.rub.de/data/scan/alexandria_scan_000.json.bz2"
+  },
+  "alexandria_scan_001.json.bz2": {
+    "sha256": "c7c95dbdc2c3a1c6cb1c87d820816195e81d8f4123f5862630a9758de97c39bc",
+    "url": "https://alexandria.icams.rub.de/data/scan/alexandria_scan_001.json.bz2"
+  },
+  "alexandria_scan_002.json.bz2": {
+    "sha256": "29242c58ba3be6bf451a8500af98aef08803d9c0534b93cdca161659634a062d",
+    "url": "https://alexandria.icams.rub.de/data/scan/alexandria_scan_002.json.bz2"
+  },
+  "alexandria_scan_003.json.bz2": {
+    "sha256": "597bb579efd39296aa56dd02f47b17147a90100291564ac768cdd76c20b81160",
+    "url": "https://alexandria.icams.rub.de/data/scan/alexandria_scan_003.json.bz2"
+  },
+  "alexandria_scan_004.json.bz2": {
+    "sha256": "42eab7ee14eed94824dda792a7f1d5a279248c4a0515a2985c26606030bf4fcb",
+    "url": "https://alexandria.icams.rub.de/data/scan/alexandria_scan_004.json.bz2"
   }
 }

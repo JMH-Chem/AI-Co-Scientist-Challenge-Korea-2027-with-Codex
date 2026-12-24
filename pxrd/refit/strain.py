@@ -78,7 +78,14 @@ class Conditional:
                 self.resid = self.resid - self.q @ (self.q.T @ self.resid)
 
     def gain(self, peaks, strain):
-        v = self.scan.full.project(render(strained(peaks, strain), self.shape))
+        moved = strained(peaks, strain)
+        if self.shape.split and hasattr(self.shape, "alpha"):
+            from pxrd.refit.spectral import doublet, mixture
+
+            curve = mixture(doublet(moved, self.shape), self.shape.alpha)
+        else:
+            curve = render(moved, self.shape)
+        v = self.scan.full.project(curve)
         if self.q is not None:
             v -= self.q @ (self.q.T @ v)
         return max(0.0, float(normalized(v) @ self.resid)) ** 2
