@@ -235,3 +235,19 @@ python -m pxrd.refit.bundle runs/affbca runs/affbca.sha256 /path/to/pxrd-FBCA-de
 python -W ignore -m pxrd.refit.error_groups "$dev/reference" f-af.jsonl affb_balanced affbca \
     fbca-breakdown.json >fbca-errors.json
 ```
+
+## 상별 미세 변형과 선폭의 불확실성
+
+[상별 보정](../pxrd/refit/dispersion.py)은 FB에서 고른 상 수와 근접 조합을 유지한다. 공존하는 상들의 크기와 잔류 변형이 다르면 모든 상이 하나의 피크 폭과 격자 계수를 공유할 때 약한 상의 순위가 흔들릴 수 있다. 추정한 각 상의 위치와 피크 폭이 얼마나 변할 수 있는지 고려해 보완한다. 구조 파일이나 검색 색인은 변형하지 않는다.
+
+- [기존 합성 학습기](../pxrd/refit/simulate.py)의 변형 표준편차 0.0001, 상대 폭 표준편차 0.06/√3을 사용한다. 관측 격자에서 상별 각도 미분에 2 tan θ를 각도로 환산해 곱한다. 상대 폭 미분은 ±0.5% 변화로 근사한다. 각 상마다 두 방향에 독립 표준정규 변수를 둔다. 원래 합성기의 균등 폭 분포는 같은 분산의 정규분포로 근사한다.
+- 포아송 계수의 적합 분산으로 가중하고 배경을 제거한다. 남은 신호에서 상별 진폭과 전체 공통 이동·선폭 방향을 제거한 후의 변형·폭 변화 행렬을 Z로 둔다. 행은 변화 방향이고 열은 측정점이다. 선형 가우스 근사에서 잔차 r에 대한 로그 증거 차이는 `[rᵀZᵀ(I+ZZᵀ)⁻¹Zr − ln det(I+ZZᵀ)]/2`다. 뒤 항은 자유도가 많은 후보에 무조건 유리해지는 것을 막는다. 공통 방향에 직교하는 기저에서 직접 계산한 공분산과 대조하는 [시험](../tests/test_dispersion.py)을 포함했다.
+- 변화를 허용할 사전 확률은 합성 학습기의 0.2다. 두 가설을 주변화한 로그 증거의 차이를 구한다. 기초 점수가 가장 높은 후보를 기준으로 차이 d를 `3 tanh(d/3)`로 제한해 기존 FB 점수에 더한다. 구조별 지지와 동치 판정은 그대로 사용한다. 의사결정 전에 모든 후보가 서로 동치인 관측은 건너뛴다.
+- [조정 및 별도 점검](../scripts/dispersion_study.sh)은 이전 세 합성 자료(일반·별도 회절·미약 상)의 4,000건에서 먼저 비교한다. 세 자료의 합이 FB 이상이며, [높이 제한](intensity.md) 및 [집단 구성 변화](catalogue-prior.md)에서도 각각 FB 이상이고, 다섯 자료를 합쳐 순증해야 한다. 기존 세 자료에서 감소하면 나머지로 넘어가지 않는다. 조정과 별도 점검 모두 같은 조건을 통과한 경우에만 개발용에 적용한다.
+
+```bash
+for bank in split separate faint; do
+    bash "$repo/scripts/dispersion_study.sh" "$bank" tune 1
+done
+# simplex와 cohort는 기존 density 실험으로 입력 특징을 먼저 동결해야 한다.
+```
