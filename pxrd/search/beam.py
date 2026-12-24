@@ -62,10 +62,16 @@ def project_blocks(data, spans, probes, project=None):
     return batches[0] if len(batches) == 1 else np.concatenate(batches, axis=1)
 
 
-def expand(parents, residuals, candidates, sets, symbols, elements, data, spans, project=None):
+def expand(
+    parents, residuals, candidates, sets, symbols, elements, data, spans, project=None, probe=None
+):
     # Project ALL eligible structures in each block. Top residual scores,
     # top coverage-aware scores, and closures of the element set are combined.
-    blurred = gaussian_filter1d(residuals, 5, axis=1, mode="constant")
+    blurred = (
+        gaussian_filter1d(residuals, 5, axis=1, mode="constant")
+        if probe is None
+        else probe(residuals)
+    )
     projection = project_blocks(data, spans, blurred.T, project).T.copy()
     proposals = set()
     for parent, raw in zip(parents, projection):
@@ -164,6 +170,7 @@ def search(
     observe=None,
     project=None,
     reserve=None,
+    probe=None,
 ):
     """An observer sees only row IDs, never supplies scores or labels to the search."""
     if width not in (16, 32) or (policy is not None and width != 32):
@@ -177,7 +184,16 @@ def search(
     outputs = []
     for depth in range(1, MAX_COUNT + 1):
         proposals = expand(
-            parents, residuals, candidates, sets, symbols, elements, bank.data, spans, project
+            parents,
+            residuals,
+            candidates,
+            sets,
+            symbols,
+            elements,
+            bank.data,
+            spans,
+            project,
+            probe,
         )
         required = tuple(sorted(direct[:depth])) if depth <= len(direct) else None
         if required:

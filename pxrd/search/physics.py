@@ -45,7 +45,7 @@ def observation(y):
     return ft / max(1e-12, np.sqrt(np.dot(MULT, abs(ft) ** 2)))
 
 
-def diffraction(sticks, mode, strain):
+def shifts_for(mode, strain):
     """Compute sub-bin Bragg positions for each emission line and lattice scale."""
     sin_theta = np.sin(np.radians(GRID / 2))
     shifts = []
@@ -54,6 +54,11 @@ def diffraction(sticks, mode, strain):
         bins = (pos - GRID[0]) / STEP
         floor = np.floor(bins).astype(int)
         shifts.append((floor, bins - floor, amplitude))
+    return shifts
+
+
+def diffraction(sticks, mode, strain):
+    shifts = shifts_for(mode, strain)
     lines = np.zeros((len(sticks), len(GRID)))
     for j, row in enumerate(sticks):
         for base, frac, amp in shifts:

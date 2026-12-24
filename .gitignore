@@ -55,3 +55,6 @@ stage_partial.json
 stage_fits.json
 stage_errors.csv
 beam_coverage.json
+# Local paired experiment and training manifest
+rank_train.json
+paired_summary.json

@@ -19,8 +19,8 @@ def formula(key):
     return audit.db.execute("select formula from systems where id=?", (key,)).fetchone()[0]
 
 
-def evaluate(item):
-    paths, rows, correct_count, auto_hit, physics_hit = item
+def row_matcher(paths):
+    """One memoized, one-to-one structure test per validation pattern."""
     refs = [Structure.from_file(audit.ROOT / path) for path in paths]
     ratios = [reduced(tuple(r.atomic_numbers)) for r in refs]
 
@@ -38,6 +38,12 @@ def evaluate(item):
             return False
         return distinct_match([[key for key in row if hit(i, key)] for i in range(len(refs))])
 
+    return works
+
+
+def evaluate(item):
+    paths, rows, correct_count, auto_hit, physics_hit = item
+    works = row_matcher(paths)
     first = works(rows[0])
     available = first or any(works(row) for row in rows[1:])
     assert auto_hit == (correct_count and first)

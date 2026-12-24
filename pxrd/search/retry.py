@@ -3,6 +3,7 @@
 import argparse
 import json
 from functools import lru_cache
+from multiprocessing import Pool
 from pathlib import Path
 from time import perf_counter
 
@@ -34,13 +35,57 @@ def keys(paths):
     return tuple(result)
 
 
-def train(training, arm):
-    """Use only pre-split public catalogue rows to synthesize model training scans."""
+def training_worker(samples, elements, pool, bank):
+    """Open the SQLite connection inside each worker and reuse its local caches."""
     from pymatgen.analysis.structure_matcher import StructureMatcher
 
     from pxrd.coverage import distinct_match
-    from pxrd.expand.sparse import load
     from pxrd.library import connect, get_structure
+
+    db = connect()
+    matcher = StructureMatcher(ltol=0.2, stol=0.3, angle_tol=5)
+
+    @lru_cache(maxsize=8192)
+    def formula(i):
+        return db.execute("select formula from systems where id=?", (i + 1,)).fetchone()[0]
+
+    @lru_cache(maxsize=512)
+    def structure(i):
+        return get_structure(db, i + 1)
+
+    @lru_cache(maxsize=32768)
+    def same(i, j):
+        return i == j or (formula(i) == formula(j) and matcher.fit(structure(i), structure(j)))
+
+    def example(i):
+        row = samples[i]
+        y = mixture(row, bank, np.random.default_rng(2027 + i))
+        cand = pool[i]
+        log = Collect()
+        search(y, elements[i], cand, pool.sets(i, cand, bank), bank, (), width=32, policy=log)
+
+        def correct(part):
+            if len(part) > len(row):
+                return False
+            return distinct_match([[k for k in row if same(k, j)] for j in part])
+
+        return list(log.labelled(correct))
+
+    return example, db
+
+
+def _init_training(*args):
+    global _example
+    _example, _ = training_worker(*args)
+
+
+def _training_case(index):
+    return _example(index)
+
+
+def train(training, arm, workers=1):
+    """Use only pre-split public catalogue rows to synthesize model training scans."""
+    from pxrd.expand.sparse import load
 
     draws = json.loads(training.read_text())
     _, _, catalog, bank = load([])
@@ -58,37 +103,22 @@ def train(training, arm):
     elements = [frozenset.union(*(catalog.labels[bank.groups[k]] for k in row)) for row in samples]
     del catalog, bank
     _, _, pool, bank = load(elements)
-    db = connect()
-    matcher = StructureMatcher(ltol=0.2, stol=0.3, angle_tol=5)
-
-    @lru_cache(maxsize=8192)
-    def formula(i):
-        return db.execute("select formula from systems where id=?", (i + 1,)).fetchone()[0]
-
-    @lru_cache(maxsize=512)
-    def structure(i):
-        return get_structure(db, i + 1)
-
-    @lru_cache(maxsize=32768)
-    def same(i, j):
-        return i == j or (formula(i) == formula(j) and matcher.fit(structure(i), structure(j)))
-
+    args = samples, elements, pool, bank
     groups = []
-    try:
-        for i, row in enumerate(samples):
-            y = mixture(row, bank, np.random.default_rng(2027 + i))
-            cand = pool[i]
-            log = Collect()
-            search(y, elements[i], cand, pool.sets(i, cand, bank), bank, (), width=32, policy=log)
-
-            def correct(part, target=row):
-                if len(part) > len(target):
-                    return False
-                return distinct_match([[k for k in target if same(k, j)] for j in part])
-
-            groups.extend(log.labelled(correct))
-    finally:
-        db.close()
+    if workers == 1:
+        example, db = training_worker(*args)
+        try:
+            for i in range(len(samples)):
+                groups.extend(example(i))
+        finally:
+            db.close()
+    else:
+        # Keep case order and RNG streams invariant to worker scheduling.
+        with Pool(workers, initializer=_init_training, initargs=args) as procs:
+            for i, case in enumerate(procs.imap(_training_case, range(len(samples))), 1):
+                groups.extend(case)
+                if i % 100 == 0:
+                    print("training cases", i, flush=True)
     method = "rank" if arm in ("D", "D0") else "extra"
     model = Policy(groups, method=method, weak=arm in ("C", "D"))
     print("synthetic groups / mixed groups:", len(groups), model.mixed, flush=True)
