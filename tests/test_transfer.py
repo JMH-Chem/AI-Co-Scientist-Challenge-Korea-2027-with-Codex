@@ -97,3 +97,53 @@ class PublicLinks(unittest.TestCase):
         self.assertAlmostEqual(dist[2], np.log(1.00001))
         with self.assertRaises(ValueError):
             query(labels, labels[:1], target, other[:1], 1.0)
+
+
+@unittest.skipUnless(importlib.util.find_spec("pxrd_cpu"), "build native modules")
+class Averaging(unittest.TestCase):
+    def test_counts_symmetry_and_missing(self):
+        from pxrd.lattice.ensemble import assign
+
+        data = fixtures()
+        data["counts"][3, 0] = 2
+        for mode in ("relative", "radii"):
+            nearest = assign(data, [0, 1], [2, 3, 4], mode, 3)
+            np.testing.assert_array_equal(nearest[0], [0, -1, -1])
+            np.testing.assert_array_equal(nearest[1:], -1)
+            fallback = assign(data, [1], [2], mode, 3)
+            np.testing.assert_array_equal(fallback, [[1, -1, -1]])
+
+    def test_disjoint_public_holdout(self):
+        from pxrd.lattice.ensemble import divide, fresh
+
+        data = fixtures()
+        data["id"] = [b"x", b"y", b"z", b"w", b"k"]
+        data["z"][2, 0] = 35
+        data["z"][3, 0] = 35
+        pilot = {0: b"a"}
+        all_ids = set(data["id"])
+        self.assertEqual(fresh(data, pilot, all_ids), {b"z", b"w"})
+        donors = {0: b"b", 1: b"c", 3: b"d"}
+        parts = divide(data, donors, pilot, "test", {2: b"a"})
+        self.assertEqual(parts[0].tolist(), [0, 1])
+        self.assertEqual(parts[2][0], b"a")
+        with self.assertRaises(ValueError):
+            divide(data, donors, pilot, "test", {4: b"a"})
+
+    def test_coordinate_order_and_loading(self):
+        import tempfile
+        from pathlib import Path
+
+        from pxrd.lattice.analogs import load, reorder, save
+
+        d = fixtures()
+        xyz = np.array([[2, 0, 2], [0, 0, 0]])
+        f = reorder(d[0], np.array([11, 17]), xyz, 4 * np.eye(3))
+        self.assertEqual(np.frombuffer(f, "<f8").tolist(), [0, 0, 0, 0.5, 0, 0.5])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "sites.npz"
+            save(path, {2: f, 0: f})
+            self.assertEqual(load(path, d), {0: f, 2: f})
+            d["counts"][2, 1] += 2
+            with self.assertRaises(ValueError):
+                load(path, d)

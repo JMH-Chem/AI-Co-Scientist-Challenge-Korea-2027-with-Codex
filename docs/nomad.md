@@ -89,3 +89,29 @@ python -m pxrd.lattice.analogs ../nomad/transfer.npy ../nomad/linked.npz ../noma
     af1.jsonl af1-pred.jsonl ../nomad/sitebank ../nomad/p[01][0-9]00 \
     --expected 3e3d6ed66c31ead0552d479e76dfb75abd08f01bbd66a158401260fede5c70f0
 ```
+
+### 공개 구조 평균의 조정 결과
+
+기존 CFID의 연결 좌표와 실제 NOMAD 좌표가 함께 있는 27,832쌍 모두에서 두 자료의 계산 회절 곡선 유사도가 0.9999 이상이었다. 격자와 조성을 엄격히 제한한 이 표본에서의 대조다. 원자 좌표나 결정구조의 완전한 동치를 증명하는 검사는 아니다.
+
+[공개 자료 평균](../pxrd/lattice/ensemble.py)은 조정·점검 원소 조합을 뺀 224,058개 기록의 분율 좌표를 사용했다. 같은 원형과 조성 비율에서 공간군이 같은 좌표를 우선한다. 원소 공유 반지름을 사용한 경우에는 상대 격자 거리의 성분에 평균 로그 길이의 0.2배, 원소별 로그 반지름의 0.1배도 포함했다. 목표 8,851건 중 8,621건에서 전이 가능한 좌표가 있었다.
+
+| 거리 | 최대 개수 | 유사도 ≥0.90 | 유사도 ≥0.99 |
+|---|---:|---:|---:|
+| 상대 격자 | 1 | 6,983 | 5,065 |
+| 상대 격자 | 3 | 7,303 | 4,899 |
+| 상대 격자 | 7 | 7,435 | 4,744 |
+| 반지름 포함 | 1 | 7,497 | 5,694 |
+| **반지름 포함** | **3** | **7,639** | **5,494** |
+| 반지름 포함 | 7 | 7,628 | 5,225 |
+
+[사전 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/1cf6e96)에 따라 7,639/8,851인 `radii-3`을 선택한다. 같은 방법이 유사도 0.99로 평가해도 가장 우수한 것은 아니다. 조정 요약 SHA-256은 `5b2df308d10543d108490134ea60b776e16a9254be24c1acd4efb15ae78ab532`다.
+
+```bash
+python -m pxrd.lattice.ensemble nomad/transfer.npy nomad/sitebank tune nomad/sitebank/tune.json
+# N 원좌표 수집이 끝난 후 실행한다.
+python -m pxrd.lattice.ensemble nomad/transfer.npy nomad/sitebank test nomad/sitebank/test.json \
+    --selection nomad/sitebank/tune.json --cache nomad/coords \
+    --profiles afdb/af1.jsonl afdb/af1-pred.jsonl --folders nomad/p[01][0-9]00 \
+    --expected 68f9ce452a2decbf039b6348593c97dd1dbb1526749f788416ce1a366ee23b7a
+```
