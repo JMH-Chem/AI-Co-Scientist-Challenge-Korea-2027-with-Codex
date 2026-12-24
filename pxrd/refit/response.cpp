@@ -6,6 +6,7 @@
 #include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <stdexcept>
+#include <vector>
 
 namespace py = pybind11;
 template <typename T> using CArray = py::array_t<T, py::array::c_style>;
@@ -85,7 +86,76 @@ static py::array_t<float> reliability(CArray<uint8_t> data, CArray<int64_t> span
     return dst;
 }
 
+// The i-th sparse stick produces a whitened finite profile centred at
+// sample 2*i. Exploit this banded matrix to compute the actual overlapping
+// line power per structure, then remove an orthonormal nuisance projection.
+// The first row of probes is an already projected query.
+static py::array_t<double> information(CArray<uint8_t> data, CArray<int64_t> spans,
+                                       CArray<double> columns, CArray<double> probes) {
+    if (spans.ndim() != 2 || spans.shape(1) != 2 || columns.ndim() != 2 ||
+        probes.ndim() != 2 || columns.shape(0) < 1 || columns.shape(0) > 4251 ||
+        columns.shape(1) < 1 || columns.shape(1) > 401 || columns.shape(1) % 2 == 0 ||
+        probes.shape(0) < 1 || probes.shape(0) > 64 ||
+        probes.shape(1) != 2 * columns.shape(0) - 1)
+        throw std::invalid_argument("incompatible sparse information arrays");
+    const int n = columns.shape(0), w = columns.shape(1), h = w / 2;
+    const int m = probes.shape(0), size = probes.shape(1);
+    std::vector<double> band(n * (h + 1)), features(n * m);
+    // K^T K, lower triangle stored by the distance between stick indices.
+    for (int i = 0; i < n; ++i) {
+        const double *col = columns.data() + i * w;
+        int first = std::max(0, h - 2 * i), last = std::min(w, size + h - 2 * i);
+        for (int j = 0; j <= std::min(h, i); ++j) {
+            const double *prev = columns.data() + (i - j) * w + 2 * j;
+            double power = 0.;
+            for (int t = first; t < std::min(last, w - 2 * j); ++t)
+                power += col[t] * prev[t];
+            band[i * (h + 1) + j] = power;
+        }
+        for (int k = 0; k < m; ++k) {
+            double value = 0.;
+            const double *query = probes.data() + k * size + (2 * i - h + first);
+            for (int t = first; t < last; ++t)
+                value += col[t] * query[t - first];
+            features[i * m + k] = value;
+        }
+    }
+    py::array_t<double> dst({spans.shape(0), py::ssize_t(3)});
+    for (py::ssize_t i = 0; i < spans.shape(0); ++i) {
+        const auto p = spans.data() + 2 * i;
+        if (p[0] < 0 || p[1] < 0 || p[0] > data.size() || p[1] > (data.size()-p[0])/6)
+            throw std::invalid_argument("invalid sparse bounds");
+        const auto row = reinterpret_cast<const Stick *>(data.data() + p[0]);
+        alignas(64) double f[64] = {};
+        double power = 0.;
+        for (int64_t t = 0; t < p[1]; ++t) {
+            int bin = row[t].bin;
+            if (bin >= n || (t && bin <= row[t-1].bin) ||
+                !(std::isfinite(row[t].value) && row[t].value >= 0))
+                throw std::invalid_argument("invalid or non-increasing sparse sticks");
+            const double v = row[t].value;
+            const double *k = band.data() + bin * (h + 1);
+            double cross = 0.;
+            for (int64_t j = t - 1; j >= 0 && bin - row[j].bin <= h; --j)
+                cross += row[j].value * k[bin - row[j].bin];
+            power += v * (v * k[0] + 2. * cross);
+            const double *feat = features.data() + bin * m;
+            for (int j = 0; j < m; ++j)
+                f[j] += v * feat[j];
+        }
+        double removed = 0.;
+        for (int k = 1; k < m; ++k)
+            removed += f[k] * f[k];
+        auto out = dst.mutable_data() + 3*i;
+        out[0] = f[0];
+        out[1] = power;
+        out[2] = removed;
+    }
+    return dst;
+}
+
 PYBIND11_MODULE(pxrd_response, m) {
     m.def("render", render);
     m.def("reliability", reliability);
+    m.def("information", information);
 }

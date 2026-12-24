@@ -19,9 +19,14 @@ from importlib import import_module
 from pathlib import Path
 import sys
 
-for name, kernel in (("cpu","reciprocal"), ("response","render"), ("lattice","signals"), ("rings","search")):
+for name, kernels in (
+    ("cpu", ("reciprocal", "integrated")),
+    ("response", ("render", "information")),
+    ("lattice", ("signals",)),
+    ("rings", ("search",)),
+):
     mod = import_module("pxrd_" + name)
-    if Path(mod.__file__).parent != Path(sys.argv[1]) or not hasattr(mod, kernel):
+    if Path(mod.__file__).parent != Path(sys.argv[1]) or not all(hasattr(mod, k) for k in kernels):
         raise RuntimeError("incompatible extension " + name)
     print(mod.__name__, "OK")
 PY
