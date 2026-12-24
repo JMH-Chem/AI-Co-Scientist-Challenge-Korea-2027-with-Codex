@@ -39,6 +39,7 @@ RUNS.update(
     EXCHANGE=("exchange", ""),
     ANCHOR=("anchor", ""),
     PARTNERS=("partners", ""),
+    CO=("co_phases", ""),
 )
 
 

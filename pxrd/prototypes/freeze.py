@@ -9,6 +9,7 @@ from pymatgen.core import Structure
 from pymatgen.io.cif import CifWriter
 
 from pxrd.library import connect, get_structure
+from pxrd.prototypes.co_phases import validate as verify_parents
 from pxrd.prototypes.complete import choose
 from pxrd.refit.freeze import digest
 from pxrd.refit.select import read
@@ -32,7 +33,7 @@ def combine(paths):
     return {sid: merge([row[sid] for row in groups]) for sid in groups[0]}
 
 
-def selection(record, fraction):
+def selection(record, fraction, evidence=None):
     before = record["original"]
     if not 1 <= len(before) <= 4 or len(set(before)) != len(before) or min(before) < 0:
         raise ValueError("invalid original phase IDs")
@@ -40,8 +41,7 @@ def selection(record, fraction):
         return before, None
     item = record["model"]
     fixed = item["parents"]
-    if len(set(fixed)) != len(fixed) or not set(fixed) < set(before):
-        raise ValueError("invalid public co-phases")
+    verify_parents(item, before, evidence)
     cif = Structure.from_str(item["cif"], fmt="cif")
     if not cif.is_ordered or set(cif.symbol_set) != set(item["elements"]):
         raise ValueError("invalid generated CIF")
@@ -68,9 +68,14 @@ def alternatives(records, fits, predictions, method):
     return result
 
 
-def freeze(root, tag, files, records, fraction, fallback=None):
+def freeze(root, tag, files, records, fraction, fallback=None, evidence=None):
     if not re.fullmatch("[a-zA-Z0-9_-]+", tag):
         raise ValueError("invalid label")
+    logs = read(evidence) if evidence else {}
+    if evidence is not None:
+        if logs.keys() != records.keys():
+            raise ValueError("co-phase evidence and proposals disagree")
+        files = [*files, evidence]
     folder = Path("runs") / tag
     hashes = Path("runs") / (tag + ".sha256")
     samples = json.loads((root / "samples.json").read_bytes())
@@ -85,7 +90,7 @@ def freeze(root, tag, files, records, fraction, fallback=None):
     try:
         for j, data in enumerate(samples):
             sid = data["sample_id"]
-            rows, model = selection(records[sid], fraction)
+            rows, model = selection(records[sid], fraction, logs.get(sid))
             if model is None and fallback is not None:
                 rows = fallback[sid]
             required = set(data["elements"])
@@ -128,6 +133,7 @@ if __name__ == "__main__":
     p.add_argument("--inputs", type=Path, default=Path("pxrd-challenge/inputs"))
     p.add_argument("--fraction", type=float, default=0.90)
     p.add_argument("--fallback", nargs=2, type=Path, metavar=("FITS", "PREDICTIONS"))
+    p.add_argument("--evidence", type=Path)
     p.add_argument("--method", default="contrast_wls")
     group = p.add_mutually_exclusive_group(required=True)
     group.add_argument("--tag")
@@ -137,7 +143,15 @@ if __name__ == "__main__":
     if args.tag:
         extra = args.fallback or []
         other = alternatives(records, *extra, args.method) if extra else None
-        freeze(args.inputs, args.tag, args.proposals + extra, records, args.fraction, other)
+        freeze(
+            args.inputs,
+            args.tag,
+            args.proposals + extra,
+            records,
+            args.fraction,
+            other,
+            args.evidence,
+        )
     else:
         if args.fallback:
             p.error("--fallback requires freezing one submission with --tag")

@@ -10,6 +10,7 @@ from pymatgen.core import Structure
 
 from pxrd.coverage import distinct_match
 from pxrd.expand import audit
+from pxrd.prototypes.co_phases import validate as verify_parents
 from pxrd.prototypes.complete import choose
 from pxrd.refit.catalogue_gap import BASE, validate
 from pxrd.refit.evaluate import equivalent, records
@@ -33,7 +34,7 @@ def consistent(target, model):
 
 
 def check(row):
-    target, fit, hidden, limited = row
+    target, fit, hidden, limited, *source = row
     picks = fit["original"]
     if hidden in picks or (limited and any(i < 0 or i >= BASE for i in picks)):
         raise ValueError("omitted row present in prediction")
@@ -44,8 +45,10 @@ def check(row):
     accept = False
     if model:
         parents = model["parents"]
-        if len(parents) != len(set(parents)) or not set(parents) < set(picks):
-            raise ValueError("a parent was not in the original prediction")
+        verify_parents(model, picks, source[0] if source else None)
+        witness = model.get("witness", parents)
+        if hidden in witness or (limited and any(i < 0 or i >= BASE for i in witness)):
+            raise ValueError("omitted row in alternative public co-phases")
         accept = bool(consistent(target, model))
         n["proposed"] += 1
     for name, fraction in (("loose", 0.60), ("strict", 0.90), ("tight", 0.97)):
@@ -73,8 +76,9 @@ def main(args):
         hidden = omit(truth)
     else:
         hidden = [None] * len(truth)
+    evidence = records(args.evidence, ids) if args.evidence else {}
     cases = (
-        (t, proposals[sid], missing, args.shift == "source")
+        (t, proposals[sid], missing, args.shift == "source", evidence.get(sid))
         for t, sid, missing in zip(truth, ids, hidden)
     )
     stats = {str(k): Counter() for k in [1, 2, 3, 4, "all"]}
@@ -90,5 +94,6 @@ if __name__ == "__main__":
     p.add_argument("manifest", type=Path)
     p.add_argument("proposals", type=Path)
     p.add_argument("--shift", choices=("single", "source", "none"), required=True)
+    p.add_argument("--evidence", type=Path)
     p.add_argument("--workers", type=int, default=2)
     main(p.parse_args())

@@ -8,7 +8,7 @@ jobs=${3:-1}
 family=${4:-substitution}
 case "$family" in
     substitution) stem=substitute; prior="sites-$part-$bank.jsonl";;
-    exchange|anchor|partners) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
+    exchange|anchor|partners|co_phases) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
     *) exit 2;;
 esac
 case "$part" in
@@ -50,10 +50,12 @@ sha256sum --quiet --check "$folder/frozen.sha256"
 # Only evaluation of the omitted source needs a database containing it.
 proposals="$PWD/$folder/final.jsonl"
 manifest=$(realpath "$scan.json")
+proof=()
+if [[ "$family" == co_phases ]]; then proof=(--evidence "$(realpath "$fit")"); fi
 (
     if [[ "$bank" == cross ]]; then
         cd ../afdb
     fi
     python -W ignore -m pxrd.prototypes.check "$manifest" "$proposals" \
-        --shift "$shift_kind" --workers "$jobs"
+        --shift "$shift_kind" --workers "$jobs" "${proof[@]}"
 ) > "$folder/summary.json"

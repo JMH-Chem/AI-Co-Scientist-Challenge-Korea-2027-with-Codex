@@ -90,7 +90,7 @@ def encode(fit, model, a, parent):
     }
 
 
-def propose(y, elements, prev, picks, db, finder=search, accepted=None):
+def propose(y, elements, prev, picks, db, finder=search, accepted=None, revisit=False):
     old = prev["levels"][len(picks) - 1]
     if list(picks) != list(old["rows"]) or not picks or len(picks) > 4:
         raise ValueError("expected the chosen public fit")
@@ -113,7 +113,16 @@ def propose(y, elements, prev, picks, db, finder=search, accepted=None):
             raise ValueError("inconsistent elements")
     scan = (Spectrum if "alpha" in old else Scan)(y, db)
     best = old["dev"] - 120.0
-    for parent, support in jobs(old, symbols, elements):
+    initial_jobs = jobs(old, symbols, elements)
+    if revisit:
+        from pxrd.prototypes.co_phases import plan
+
+        shape = next(profile_trials(old, prev["initial"], ()))
+        done = {(tuple(sorted(r)), frozenset(e)) for r, e in initial_jobs}
+        requests = plan(scan, shape, prev, elements, symbols, done)
+    else:
+        requests = ((r, support, None) for r, support in initial_jobs)
+    for parent, support, witness in requests:
         for shape in profile_trials(old, prev["initial"], parent):
             record["trials"] += 1
             trial = finder(scan, parent, shape, support)
@@ -121,6 +130,8 @@ def propose(y, elements, prev, picks, db, finder=search, accepted=None):
                 continue
             best = trial[0].dev
             record["model"] = encode(*trial, parent)
+            if witness is not None:
+                record["model"]["witness"] = witness
     return record
 
 
@@ -134,11 +145,12 @@ def worker(i):
         run.db,
         finder,
         prior_choices.get(sid),
+        revisit,
     )
 
 
 def main(args):
-    global ids, elements, y, logs, candidates, method, finder, prior_choices
+    global ids, elements, y, logs, candidates, method, finder, prior_choices, revisit
     ids, elements, y = run.read(args.inputs)
     logs = read(args.fits)
     candidates = read(args.predictions)
@@ -150,11 +162,12 @@ def main(args):
     if (args.family == "shards") != bool(args.shards):
         raise ValueError("pass public shard paths only for the shards family")
     method = args.method
-    if (args.family in ("public", "substitution", "exchange", "anchor", "partners")) != (
-        args.donors is not None
-    ):
+    revisit = args.family == "co_phases"
+    if (
+        args.family in ("public", "substitution", "exchange", "anchor", "partners", "co_phases")
+    ) != (args.donors is not None):
         raise ValueError("donor argument does not match proposal family")
-    if args.family in ("substitution", "exchange", "anchor", "partners"):
+    if args.family in ("substitution", "exchange", "anchor", "partners", "co_phases"):
         from pxrd.prototypes import substitute
 
         substitute.initialize(args.donors)
@@ -224,6 +237,7 @@ if __name__ == "__main__":
             "exchange",
             "anchor",
             "partners",
+            "co_phases",
             "shards",
         ),
         default="cubic",
