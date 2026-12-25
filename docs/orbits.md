@@ -30,3 +30,23 @@
 ```bash
 python -W ignore -m pxrd.prototypes.orbits orbits.json
 ```
+
+## 채점 전 원형 목록 고정
+
+[최초 열거 코드](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/9195549)와 spglib 2.8.0을 사용했다. 원소나 회절 강도를 배정하기 전 궤도 조합 45,146개에서 중복 궤도 집합을 제거하면 16,981개가 남았다. 정규형으로 3,901가지 점 배치 중 509가지는 거리 조건에서 제외됐다. 점 배치에 익명 원소를 배정한 경우는 96,915개, 중복 제거 후 23,775개였다.
+
+| 기저면 | 익명 원소 수 | 정규형 | 고정한 원형 |
+|---|---:|---:|---:|
+| 정사각 | 2 | 7,020 | 6,000 |
+| 정사각 | 3 | 4,969 | 4,969 |
+| 육방 | 2 | 7,103 | 6,000 |
+| 육방 | 3 | 4,683 | 4,683 |
+| 합계 | | 23,775 | 21,652 |
+
+고정한 `orbits.json`은 10,849,257바이트이며 SHA-256은 `bded1b300c1eeb4e99f77faf949594c5be79a2dd39d1c05992467afed38d725c`다. Python 해시 시드를 457로 바꾸어 다시 만들었을 때 바이트가 동일했다. [후보 도달 진단](../pxrd/prototypes/orbits_reach.py)에서는 해시와 원형의 익명 필드, 출처와 제한을 다시 확인한다.
+
+```bash
+python -W ignore -m pxrd.prototypes.orbits_reach > orbits-reach.json
+```
+
+공간군 순서도 194번부터 75번까지 거꾸로 열거해 같은 SHA-256을 확인했다. 전체 447개 단위시험과 정적 검사를 통과한 후 위 목록을 동결했다.

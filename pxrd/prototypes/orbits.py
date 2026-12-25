@@ -18,6 +18,7 @@ import spglib
 
 from pxrd.prototypes import ordering
 
+DIGEST = "bded1b300c1eeb4e99f77faf949594c5be79a2dd39d1c05992467afed38d725c"
 GRID = 24
 SIZE = 24
 MINIMUM = 0.50
@@ -207,6 +208,40 @@ def build(numbers):
         ),
         models=models,
     )
+
+
+def read(path):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != DIGEST:
+        raise ValueError("changed symmetry-only axial catalogue")
+    doc = json.loads(data)
+    meta, models = doc["summary"], doc["models"]
+    if (
+        meta["source"] != "axial-orbits"
+        or meta["spglib"] != "2.8.0"
+        or meta["statistics"]["groups"] != 120
+        or meta["minimum"] != MINIMUM
+        or meta["grid"] != GRID
+        or meta["capacity"] != CAP
+        or len(models) != meta["selected"]
+        or len(models) != sum(min(n, CAP) for n in meta["groups"].values())
+        or any(
+            set(m) != {"identifier", "cell", "family", "sites", "frac"}
+            or m["identifier"] != f"orbits-{i:06}"
+            or m["family"] != "axial"
+            or len(set(m["sites"])) not in (2, 3)
+            or not 2 <= len(m["sites"]) <= SIZE
+            for i, m in enumerate(models)
+        )
+    ):
+        raise ValueError("unexpected orbit constraints")
+    return models
+
+
+def libraries(path):
+    from pxrd.prototypes import variants
+
+    return (variants.blocks(read(path))[0],)
 
 
 def export(output):

@@ -1,6 +1,9 @@
 """Pure-symmetry templates on integer fractional coordinates."""
 
+import hashlib
+import json
 import unittest
+from unittest.mock import Mock, patch
 
 import numpy as np
 from pymatgen.core import Lattice
@@ -66,6 +69,21 @@ class GridTest(unittest.TestCase):
             d = lattice.get_all_distances(frac, frac)
             np.fill_diagonal(d, min(lattice.abc))
             self.assertGreaterEqual(d.min() * len(frac) ** (1 / 3), orbits.MINIMUM)
+
+    def test_library_requires_frozen_geometry_only(self):
+        file = Mock()
+        doc = orbits.build((146,))
+        doc["summary"]["statistics"]["groups"] = 120
+        file.read_bytes.return_value = json.dumps(doc).encode()
+        with self.assertRaisesRegex(ValueError, "changed"):
+            orbits.read(file)
+        with patch.object(orbits, "DIGEST", hashlib.sha256(file.read_bytes()).hexdigest()):
+            self.assertEqual(len(orbits.read(file)), len(doc["models"]))
+        doc["models"][0]["source_id"] = 123
+        file.read_bytes.return_value = json.dumps(doc).encode()
+        with patch.object(orbits, "DIGEST", hashlib.sha256(file.read_bytes()).hexdigest()):
+            with self.assertRaisesRegex(ValueError, "unexpected"):
+                orbits.read(file)
 
     def test_anonymous_color_partitions(self):
         doc = orbits.build((146,))
