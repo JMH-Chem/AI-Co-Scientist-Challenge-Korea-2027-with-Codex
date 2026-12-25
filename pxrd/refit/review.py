@@ -25,6 +25,7 @@ VARIANTS = (
     "ortho",
     "diverse",
     "reindex",
+    "variants",
     "edit",
 )
 

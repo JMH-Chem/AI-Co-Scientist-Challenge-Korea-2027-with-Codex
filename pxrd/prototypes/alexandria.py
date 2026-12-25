@@ -137,7 +137,7 @@ def select(groups, limits=LIMITS):
     return models
 
 
-def extract(path, output, *, axial=False):
+def collect(path, *, axial=False):
     with path.open("rb") as src:
         if path.stat().st_size != SIZE or hashlib.file_digest(src, "sha256").hexdigest() != EDITION:
             raise ValueError("expected the pinned archive of anonymous Alexandria prototypes")
@@ -181,6 +181,11 @@ def extract(path, output, *, axial=False):
                 types[key].append((member.name, point, model))
     if total != TOTAL or total != sum(omitted.values()) + sum(map(len, types.values())):
         raise ValueError("incomplete archive")
+    return types, total, omitted
+
+
+def extract(path, output, *, axial=False):
+    types, total, omitted = collect(path, axial=axial)
     limits = ALL_AXIAL if axial else LIMITS
     models = select(types, limits)
     if not models or len({v["identifier"] for v in models}) != len(models):

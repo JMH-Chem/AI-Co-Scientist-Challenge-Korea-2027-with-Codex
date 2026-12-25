@@ -46,6 +46,7 @@ RUNS.update(
     JOINT=("joint", ""),
     ORTHO=("ortho", ""),
     REINDEX=("reindex", ""),
+    VARIANTS=("variants", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

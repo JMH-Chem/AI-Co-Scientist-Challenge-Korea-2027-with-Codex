@@ -191,7 +191,12 @@ def main(args):
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.reindex:
+    if args.variants:
+        from pxrd.prototypes import variants
+
+        family = variants.libraries(args.library)
+        solver = reindex
+    elif args.reindex:
         from pxrd.prototypes import ortho
 
         cells.initialize(args.library)
@@ -225,4 +230,5 @@ if __name__ == "__main__":
     metrics = p.add_mutually_exclusive_group()
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
+    metrics.add_argument("--variants", action="store_true", help="search additional geometries")
     main(p.parse_args())
