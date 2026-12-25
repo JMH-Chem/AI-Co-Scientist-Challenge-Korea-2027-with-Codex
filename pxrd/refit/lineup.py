@@ -46,6 +46,7 @@ RUNS.update(
     MCELL=("mcell", ""),
     WINDOW=("window", ""),
     ORBIT=("orbit", ""),
+    VACANCY=("vacancy", ""),
     MPRELAX=("mp_relax", ""),
     NXML=("nomad_extra", ""),
     ANRL=("anrl", ""),

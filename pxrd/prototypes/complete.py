@@ -163,7 +163,7 @@ def main(args):
         raise ValueError("pass public shard paths only for the shards family")
     method = args.method
     revisit = args.family == "co_phases"
-    analogues = ("substitution", "exchange", "anchor", "partners", "co_phases", "orbit")
+    analogues = ("substitution", "exchange", "anchor", "partners", "co_phases", "orbit", "vacancy")
     if (args.family in ("public", "anrl", *analogues)) != (args.donors is not None):
         raise ValueError("donor argument does not match proposal family")
     if args.family in analogues:
@@ -179,6 +179,10 @@ def main(args):
             from pxrd.prototypes import orbit
 
             finder = orbit.search
+        elif args.family == "vacancy":
+            from pxrd.prototypes import vacancy
+
+            finder = vacancy.search
         elif args.family == "anchor":
             from pxrd.prototypes import anchor
 
@@ -251,6 +255,7 @@ if __name__ == "__main__":
             "anchor",
             "partners",
             "orbit",
+            "vacancy",
             "co_phases",
             "shards",
             "shard_metric",
