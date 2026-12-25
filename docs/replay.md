@@ -236,3 +236,28 @@ PXRD_MAP_PARTS=1 python -m pxrd.refit.run pxrd-challenge/inputs mapped-48.jsonl 
   --retain --limit 48 --workers 1
 head -n48 n.jsonl | cmp - mapped-48.jsonl
 ```
+
+## J WINDOW 재현
+
+[환경과 기본 자료](#환경)를 준비하고 `extended` 범위의 추가분과 [별도 J 보충분](#별도-공개-보충분-j)을 같은 추가분 폴더에 푼다. [N에서 사용한 마스크](#n-window-재현)도 그대로 사용한다. J WINDOW는 N 이후의 H 자료와 J의 세 추가분을 포함한다. K의 VAF 자료, 새 합성 점검의 공개 원본이나 시뮬레이션 파일은 사용하지 않는다.
+
+```bash
+cd "$root"
+mask=/absolute/path/to/pxrd-donor-mask.bin
+bash "$repo/scripts/replay_bank.sh" base additions j-window j share
+cd j-window
+bash "$repo/scripts/replay_window.sh" "$root/additions" "$dev/inputs" j "$mask" 2
+sha256sum jwindow.zip runs/jwindow.sha256
+# 예측을 마친 뒤 별도 환경의 공식 패키지로 채점한다.
+env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
+    "$dev" "$root/score/bin/python" runs/jwindow.sha256 jwindow
+```
+
+[동결 기록](substitution.md#j의-fbfbvsubwindow-예측-동결) 및 [공식 결과](nomad.md#j의-공식-개발용-결과)를 확인한다. 최초 실험은 N, H, J 순서의 단계별 DB를 썼다. DB 병합 단계 수가 달라지면 내부 파일의 해시는 바뀔 수 있다. 예측 ZIP과 공식 결과를 우선 대조한다.
+
+| 검증 대상 | SHA-256 |
+|---|---|
+| J의 실험용 DB 목록 | `4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb` |
+| J WINDOW의 제출 구성 동결 목록 | `2549012e95a37c4bd48d25882494bec80083986c2d9bcfd0a03914e0a2bec6eb` |
+| 제출 ZIP | `15da23af1cafb945444fb4ae7511c38cad2e1515004f3cbe08d882b817b56801` |
+| 공식 결과 JSON | `590bfc469fcaadc4ace6434e62c669fec954438cb6d4ee3c7e57d0c1991f6f7c` |

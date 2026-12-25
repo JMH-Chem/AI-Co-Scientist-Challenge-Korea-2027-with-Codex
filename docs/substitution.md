@@ -442,3 +442,9 @@ bash "$repo/scripts/substitute_predict.sh" n vacancy 1
 | FBV | J FBCA | 14 | 채점 | `222e55ee7475c91ef77d85a58da876a052b342eee0cdde6deee4c1ac87cf6fb8` |
 | SUB | J FBV | 3 | 채점 | `b552f71dd89db2735561c3e4c42e25b982781aded41a9e45ed2f8f5891f6d830` |
 | WINDOW | H WINDOW | 46 | 채점 | `2549012e95a37c4bd48d25882494bec80083986c2d9bcfd0a03914e0a2bec6eb` |
+
+### SPREAD의 AFLOW-1 출처 제외 별도 점검
+
+제외된 출처의 상을 포함한 합성 600건에서 SUB 376건, WINDOW 383건, SPREAD 385건으로 집계했다. SPREAD는 WINDOW의 기존 채택을 유지하면서 58건을 더 골라 5건을 얻고 3건을 잃었다. 1·2·3·4상별 정답은 216→214, 61→63, 54→55, 52→53건이다. 사전에 정한 전체 조건에서는 통과했지만 단일상에서 줄었다. 원본 포함과 원본 한 개 제외 조건도 통과해 개발용 N에서 비교한다. 이 합성 결과를 실제 개발용 상승 폭으로 보지 않는다.
+
+동결 목록 SHA-256은 WINDOW `ab1b764a2e976a18401d3e95df8b61d689b222f59adceea5accdf06e66ab92a0`, SPREAD `eb3069d1531779cb5833c0babb5f187fce1c9be39fe0b38f154b3e7a2bc1fcd2`이다.
