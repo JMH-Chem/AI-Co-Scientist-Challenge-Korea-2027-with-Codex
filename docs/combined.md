@@ -60,3 +60,25 @@ for bank in full miss cross; do
     bash "$repo/scripts/combined_study.sh" test "$bank" 1 combined || exit 1
 done
 ```
+
+## 별도 합성 점검
+
+| 조건 | VARIANTS | ABLATION | WYCKOFF | 결합 | 변경 | 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|
+| 원본 포함 | 1,190 | 1,190 | 1,190 | 1,190 | 0 | 0 / 0 |
+| 한 원본 제외 | 609 | 610 | 610 | 611 | 6 | 2 / 0 |
+| 출처 제외 | 416 | 416 | 421 | 421 | 8 | 5 / 0 |
+
+한 원본 제외의 정답은 366·91·76·78건이었다. ABLATION은 2상, WYCKOFF는 3상에서 한 건씩을 더 맞혔다. 출처 제외는 242·67·59·53건으로 WYCKOFF와 같다. ABLATION이 한 건 더 제안했으나 정오에는 변화가 없었다. 두 방법이 같은 관측에서 경쟁한 경우는 없었다. 합계 2,222건으로 사전 기준을 충족해 J와 N에서 진행한다. 앞서 정한 [공동 비교 순서](review.md#대칭-원형결합두-구간-검사의-예정-순서)로 채점 여부를 정한다.
+
+| 별도 점검 동결 목록 | SHA-256 |
+|---|---|
+| 원본 포함 | `045ab7fbcc84cfcb2d88ac56cc18f01fb24e4646d0995e2d908037e7160d1d90` |
+| 한 원본 제외 | `4c0f909ee75e8a462ab7aee9325c1a76956bd7d179afb8c94f2fa394fa858b27` |
+| 출처 제외 | `05003c511dcc6e30cb780772eae48b8aa5447bce3722186a9602c2d29faeb15c` |
+
+```bash
+# 동결된 두 입력 목록의 해시를 등록한 뒤 각 DB의 추론 폴더에서 실행한다.
+bash "$repo/scripts/combined_study.sh" predict j 1 combined
+# ndb에서는 j 대신 n을 사용한다.
+```
