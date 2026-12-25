@@ -496,3 +496,37 @@ cmp comparison.md "$repo/docs/development.md"
 ```
 
 [코드](../pxrd/refit/ledger.py)는 같은 시료에 대한 방법별 손익과 [기존 통계 검증](review.md#같은-시료에서의-손익과-차이의-불확실성)을 사용한다. 모든 정오가 같은 방법은 한쪽이 맞히고 다른 쪽이 틀린 시료가 양방향 모두 0건이다. 총점만 같아도 정오가 다른 경우는 별개로 표시한다. 각 방법의 해시가 달라졌거나 시료가 누락된 경우 공개용 표를 만들지 않는다.
+
+## J REINDEX 재현
+
+[자료 복원](#자료-복원)에서 기본 DB, 연구용 보충분과 J 보충분을 준비한다. [J WINDOW의 분리 재현](#j-window의-분리-재현-완료)에서 N, H, J 순으로 DB를 병합해 `$proof/bank`를 만든 직후 아래 명령을 실행한다. [N REINDEX와 같은 원형 보관본](#n-reindex-재현)의 SHA-256은 `f4dd695c6104b1c640cdc57b3bd5a6d458e8825eeb23fc087a8acbff916eb5e1`이다. 코드와 네이티브 모듈, 개발용 입력 및 별도 채점 환경은 앞 절을 따른다.
+
+```bash
+set -euo pipefail
+templates=/absolute/path/to/pxrd-reindex-templates.tar.zst
+tar --zstd -xf "$templates" -C "$proof"
+(cd "$proof" && sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256")
+cd "$proof/bank"
+bash "$repo/scripts/replay_window.sh" "$root/additions" "$dev/inputs" j "$proof/precision/donor-mask.bin" 2
+bash "$repo/scripts/replay_reconsider.sh" j 2549012e95a37c4bd48d25882494bec80083986c2d9bcfd0a03914e0a2bec6eb 2
+bash "$repo/scripts/replay_reindex.sh" j 2b0f06a98b0bca1d4ef8ecad96bde7b9ae69cf4f1e25d69f82e810fb23442a80 2
+sha256sum --quiet --check reconsider-j/replay.sha256 reindex-j/replay.sha256
+sha256sum runs/jreindex.sha256 jreindex.zip
+# 예측 동결 후 채점 환경에서만 정답을 읽는다.
+env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
+    "$dev" "$root/score/bin/python" runs/jreindex.sha256 jreindex
+mkdir submitted
+"$root/score/bin/python" -m zipfile -e jreindex.zip submitted
+env -u PYTHONPATH -u PYTHONSAFEPATH "$root/score/bin/python" "$dev/score_submission.py" \
+    "$PWD/submitted" > jreindex-unpacked.json
+cmp jreindex-results.json jreindex-unpacked.json
+```
+
+| 검증 대상 | SHA-256 |
+|---|---|
+| J의 DB 목록 | `4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb` |
+| J REINDEX의 제출 동결 목록 | `a3c374c48baf4214f71d746aaf42191d1574871af94f1e234e6edc1d4903a1ef` |
+| 제출 ZIP | `3387e388546b33eb9d51a4c12096a38c1f6bc298589e10068e1609155b0858c3` |
+| 공식 결과 JSON과 ZIP 독립 재채점 JSON | `9b167ca76d7ac67de16397a2a4408eca3a2018f76b49e373e802c9aad9619821` |
+
+최초 예측으로 만든 ZIP에는 상 4,004개에 대응하는 고유 CIF 4,000개가 있다. 이를 새 폴더에 풀어 채점한 결과 1,762/2,000건과 전체 결과 JSON이 원래 제출 폴더에서 채점한 것과 일치했다. 처음부터 모든 후보를 다시 계산하는 검증은 이 ZIP 재채점과 구분한다.

@@ -276,3 +276,52 @@ python -m pxrd.refit.review n "$manifest" --variant reconsider --frozen "$frozen
 | 나머지 | 1,463 | 23 | 2 |
 
 X WINDOW는 상 수를 1,962건에서 맞혔고 실제 상 수보다 적게 예측한 29건, 많게 예측한 9건이 있었다. [N REINDEX](#n-reindex의-사전-분류와-오답)보다 상 수는 10건 더 맞혔지만 완전 정답은 7건 적었다. 집계 SHA-256은 `edd4eb56b1f76ece157c585dbfcd55f320f9c6ae9ecad775aa91e9265193ddef`이다.
+
+## 101개 제출물의 내용과 정오 중복 검사
+
+[J REINDEX를 채점하기 전](axial-index.md#j-reindex의-전체-이전-예측-대조)에 등록된 101개 제출물의 5,050쌍을 따로 검사했다. 해당 시점에는 시료별 정오가 78종이었다. 상 수가 같아도 시료에 제출한 CIF 바이트가 다르면 변경으로 센다. 반대로 여러 상의 순서만 다른 경우는 변경으로 세지 않는다. 이 검사는 동치 결정구조라도 바이트가 다를 수 있으므로 서로 다른 물질의 수를 나타내지 않는다.
+
+- 완전히 같거나 한 건만 다른 예측 쌍은 0개였다. 가장 가까운 X FBV와 X SUB는 2건만 달랐다.
+- [개별 등록](../pxrd/refit/lineup.py)의 이전 방법 목록에서는 일부 초기 실험이 빠져 있었다. 전체 파일을 독립 대조해도 두 건 차이 기준 미달 사례는 없었다. 이 사후 확인이 모든 초기 방법을 점수 확인 전에 미리 등록했다는 의미는 아니다.
+
+```bash
+head -n101 "$repo/docs/official-scores.tsv" > earlier.tsv
+python - <<'PY'
+from collections import Counter
+from pathlib import Path
+from pxrd.refit.prior import locations, signatures, compare
+
+sha = "908275ec4c62c128f6c53235690cbfc833e7607782993d501a6a6221b07accef"
+previous, histogram = [], Counter()
+for folder in locations(Path.cwd(), Path("earlier.tsv"), sha):
+    data = signatures(folder)
+    assert len(data) == 2000
+    histogram.update(compare(record, data)["changed"] for record in previous)
+    previous.append(data)
+print(len(previous), histogram.total(), histogram[0], histogram[1], histogram[2])
+PY
+```
+
+## J REINDEX의 사전 분류와 오답
+
+[예측과 분류 기준 동결](axial-index.md#j-reindex의-채점-전-예측과-검토-분류) 뒤에 [공식 개발용 결과](axial-index.md#j의-reindex-공식-개발용-채점)를 연결했다. 분류는 기존 방법에 적용한 것과 같고 각 시료는 한 번만 센다.
+
+| 검토 집단 | 시료 | 완전 복원 실패 | 실제 상 수와 다른 예측 |
+|---|---:|---:|---:|
+| 생성 구조 사용 | 121 | 95 | 17 |
+| 공개 후보 적합 불량·보정 | 139 | 82 | 20 |
+| 약한 상 | 127 | 37 | 5 |
+| 공개 후보 F와 FB 불일치 | 139 | 2 | 0 |
+| 나머지 | 1,474 | 22 | 2 |
+| 합계 | 2,000 | 238 | 44 |
+
+처음 세 집단 387건(19.35%)에 오답 214건(89.92%)과 상 수 오류 42건이 있었다. 나머지 1,613건에서도 오답이 24건 있어 검토 대상만으로는 모든 실패를 찾기 어렵다. 이전 채점 결과가 분류 기준 설계에 영향을 줄 수 있으므로 새 데이터에서는 검토 범위를 다시 확인해야 한다.
+
+| 실제 상 수 ∖ 예측 상 수 | 1 | 2 | 3 | 4 |
+|---|---:|---:|---:|---:|
+| 1 | 995 | 2 | 1 | 2 |
+| 2 | 2 | 322 | 8 | 2 |
+| 3 | 0 | 9 | 318 | 6 |
+| 4 | 0 | 0 | 12 | 321 |
+
+동결한 분류 SHA-256은 `4d00bd5f6dae8457e2a15946aab0709b0661894d47804e329aef48bc0dc358e6`, 채점 후 분류별 집계는 `f3b57426afc2c824eeb7d667bfee11a1d7ebde9aa0a4a861506aa89484d05376`이다.
