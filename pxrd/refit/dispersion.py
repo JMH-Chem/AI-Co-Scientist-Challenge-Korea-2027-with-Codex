@@ -99,6 +99,13 @@ def predict(y, log, record, db, *, smooth=False, instrument=None):
     scan = Flexible(y, db)
     scan.counts = revise(y, scan.counts)
     shape = Response(**log["contrast"]["shape"])
+    if instrument == "trend":
+        from pxrd.refit.trend import evidence as background
+
+        changes = background(scan, shape, groups, previous)
+        result[method] = adjusted(record, changes)
+        result["evidence"] = changes
+        return result
     if instrument:
         from pxrd.refit.instrument import evidence as physical
 
@@ -166,7 +173,7 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", default=1, type=int)
     correction = parser.add_mutually_exclusive_group()
-    correction.add_argument("--instrument", choices=("profile", "caglioti"))
+    correction.add_argument("--instrument", choices=("profile", "caglioti", "trend"))
     correction.add_argument(
         "--smooth", action="store_true", help="replace the Poisson background model"
     )
