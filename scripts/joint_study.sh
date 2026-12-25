@@ -4,6 +4,13 @@ set -euo pipefail
 part=${1:?tune, test, predict}
 bank=${2:?full, miss, cross or n, j}
 jobs=${3:-1}
+task=${4:-joint}
+flags=()
+case "$task" in
+    joint) ;;
+    ortho) flags=(--ortho) ;;
+    *) exit 2 ;;
+esac
 case "$part" in
     tune|test)
         key="$part-$bank"
@@ -38,18 +45,22 @@ for file in "$fit" "$primary"; do
 done
 donors="$lib/axis-templates.json"
 expected=0c6f75ca0b6adbb6e6541dc98bf4361ceb78e5dbd7793ce954d1b2b7c87bc130
+if [[ "$task" == ortho ]]; then
+    donors="$lib/alex.json"
+    expected=2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081
+fi
 printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
-out="joint-$key"
+out="$task-$key"
 mkdir "$out"
 sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} "$donors" \
     "$lib"/{anrl,ordered}.json >"$out/frozen.sha256"
 python -W ignore -m pxrd.prototypes.joint "$inputs" "$fit" "$primary" "$donors" \
-    "$out/final.jsonl" --workers "$jobs"
+    "$out/final.jsonl" --workers "$jobs" "${flags[@]}"
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
 if [[ "$part" == predict ]]; then
-    tag="${bank}joint"
+    tag="${bank}${task}"
     python -W ignore -m pxrd.prototypes.freeze "$out/final.jsonl" --tag "$tag" --evidence "$fit" \
         --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced --fraction 0.60
     sha256sum --check --quiet "runs/$tag.sha256"

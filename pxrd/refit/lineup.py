@@ -44,6 +44,7 @@ RUNS.update(
     ALEXWINDOW=("alexwindow", ""),
     AXIS=("axis", ""),
     JOINT=("joint", ""),
+    ORTHO=("ortho", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     REANCHOR=("reanchor", ""),

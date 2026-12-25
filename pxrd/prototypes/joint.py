@@ -1,4 +1,4 @@
-"""Delay collapsing axial hypotheses until after symmetry-constrained refinement.
+"""Delay collapsing cell hypotheses until after symmetry-constrained refinement.
 
 Only the input scan, the frozen public retrieval and WINDOW are read. The
 absolute residual bound is applied after independent checks on up to six
@@ -47,10 +47,10 @@ def requests(scan, level, log, elements):
     yield from co_phases.plan(scan, shape, log, elements, symbols, done)
 
 
-def profiles(scan, parent, shape, support):
-    """Same metric search and five profile refits per request as AXIS."""
+def profiles(scan, parent, shape, support, generator=cells):
+    """Index one family, then perform up to five profile refits per request."""
     co = Conditional(scan, parent, shape)
-    options = cells.proposals(co, support, cells.library)
+    options = generator.proposals(co, support, generator.library)
     aligned = [v for model, cell in options if (v := decorate.align(co, model, cell)) is not None]
     rows = (-1, *parent)
     for _, model, cell, peaks in sorted(aligned, key=lambda a: -a[0])[:5]:
@@ -81,7 +81,7 @@ def challengers(trials, base):
         yield dict(base, model=indexed)
 
 
-def propose(y, db, log, elements, base):
+def propose(y, db, log, elements, base, *, generator=cells):
     validate_decisions(log, base)
     level = log["levels"][len(base["original"]) - 1]
     if base["model"] is not None or not complete.worthwhile(level):
@@ -93,7 +93,7 @@ def propose(y, db, log, elements, base):
         for parents, support, witness in requests(scan, level, log, elements):
             for shape in complete.profile_trials(level, log["initial"], parents):
                 counts["trials"] += 1
-                for result in profiles(scan, parents, shape, support):
+                for result in profiles(scan, parents, shape, support, generator):
                     yield *result, parents, witness
 
     finalists = list(challengers(trials(), base))
@@ -111,17 +111,23 @@ def propose(y, db, log, elements, base):
 
 def worker(i):
     sid = ids[i]
-    return sid, *propose(data[i], run.db, logs[sid], elements[i], frozen[sid])
+    return sid, *propose(data[i], run.db, logs[sid], elements[i], frozen[sid], generator=family)
 
 
 def main(args):
-    global ids, elements, data, logs, frozen
+    global ids, elements, data, logs, frozen, family
     ids, elements, data = run.read(args.inputs)
     logs = read(args.fits)
     frozen = read(args.window)
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
-    cells.initialize(args.library)
+    if args.ortho:
+        from pxrd.prototypes import ortho
+
+        family = ortho
+    else:
+        family = cells
+    family.initialize(args.library)
     total = Counter()
     start = time.monotonic()
     with args.output.open("x") as out, Pool(args.workers, initializer=run.startup) as pool:
@@ -138,4 +144,5 @@ if __name__ == "__main__":
     for name in ("inputs", "fits", "window", "library", "output"):
         p.add_argument(name, type=Path)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     main(p.parse_args())

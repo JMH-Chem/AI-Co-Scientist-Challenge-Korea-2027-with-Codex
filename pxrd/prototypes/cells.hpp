@@ -154,7 +154,7 @@ static Array index(Array obs, bool hex, int limit) {
 } // namespace powder_cells
 
 namespace powder_cells {
-constexpr int keys=(max_h+1)*(max_l+1);
+constexpr int side=20; // orthorhombic indices 0..19
 struct Reflected {
     double products[10], signal[2], noise;
     bool valid=false;
@@ -162,14 +162,17 @@ struct Reflected {
 
 // Evaluate every decoration of a given anonymous basis at the SAME lattice.
 // Cache the form factors and angle response once per lattice and (H,l).
+template<bool ortho=false>
 static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array basis,
                   IntArray orders, Array form, Array signal, Array noise) {
-    if (lengths.ndim()!=2 || lengths.shape(0)>128 || lengths.shape(1)!=2 ||
-        meta.ndim()!=2 || meta.shape(1)!=2 || meta.shape(0)>100000 ||
+    constexpr int keys=ortho ? side*side*side : (max_h+1)*(max_l+1);
+    constexpr int dim=ortho ? 3 : 2;
+    if ((ortho && hex) || lengths.ndim()!=2 || lengths.shape(0)>128 || lengths.shape(1)!=dim ||
+        meta.ndim()!=2 || meta.shape(1)!=dim || meta.shape(0)>100000 ||
         form.ndim()!=2 || form.shape(1)!=8193 || form.shape(0)<1 || form.shape(0)>4 ||
         signal.ndim()!=2 || signal.shape(0)!=2 || signal.shape(1)!=bins ||
         noise.ndim()!=1 || noise.size()!=bins)
-        throw std::invalid_argument("invalid axial data");
+        throw std::invalid_argument("invalid powder cell data");
     const int n=meta.shape(0), arity=form.shape(0), d=arity*(arity+1)/2;
     if (basis.ndim()!=2 || basis.shape(1)!=1+d || basis.shape(0)>10000000 ||
         offsets.ndim()!=1 || offsets.size()!=n+1 ||
@@ -205,9 +208,10 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
         cache[code].valid=true;
     }
     for (int i=0; i<n; ++i) {
-        const double *m=meta.data()+2*i;
+        const double *m=meta.data()+dim*i;
         if (offsets.data()[i]>offsets.data()[i+1] ||
-            !(m[0]>0 && std::isfinite(m[0]) && m[1]>=1 && m[1]<=48))
+            !(m[0]>0 && std::isfinite(m[0]) && m[dim-1]>=1 && m[dim-1]<=48) ||
+            (ortho && !(m[1]>0 && std::isfinite(m[1]))))
             throw std::invalid_argument("invalid cell or ring offsets");
     }
     const auto &angle=grid();
@@ -215,14 +219,23 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
     Array out({n,p,2,2}); // best score and index of best length pair in each channel
     std::fill_n(out.mutable_data(),out.size(),0.);
     for (int u=0; u<lengths.shape(0); ++u) {
-        double a=lengths.data()[u*2], c=lengths.data()[u*2+1];
-        if (!(a>=2 && a<=16 && c>=2 && c<=30))
+        const double *edges=lengths.data()+dim*u;
+        double a=edges[0], b=ortho ? edges[1] : a, c=edges[dim-1];
+        if (!(ortho ? (a>=2 && a<=20 && b>=2 && b<=20 && c>=2 && c<=20)
+                    : (a>=2 && a<=16 && c>=2 && c<=30)))
             throw std::invalid_argument("cell lengths out of range");
         const double A=unit*(hex ? 4./3 : 1.)/(a*a), C=unit/(c*c);
+        const double B=unit/(b*b);
         for (int code:active) {
             Reflected &line=cache[code];
-            int h=code/(max_l+1), l=code%(max_l+1);
-            double q=A*h+C*l*l;
+            double q;
+            if constexpr (ortho) {
+                int h=code/(side*side), k=(code/side)%side, l=code%side;
+                q=A*h*h+B*k*k+C*l*l;
+            } else {
+                int h=code/(max_l+1), l=code%(max_l+1);
+                q=A*h+C*l*l;
+            }
             line.valid=false;
             if (q<0.00189 || q>0.5) continue;
             int ix=angle[int(q*resolution+0.5)];
@@ -242,10 +255,15 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
             line.signal[1]=signal.data()[ix+bins];
             line.noise=noise.data()[ix];
         }
-        const double volume=a*a*c*(hex ? std::sqrt(0.75) : 1.);
+        const double volume=a*b*c*(hex ? std::sqrt(0.75) : 1.);
         for (int i=0; i<n; ++i) {
-            double ratio=c/(a*meta.data()[i*2]), v=volume/meta.data()[i*2+1];
+            const double *m=meta.data()+dim*i;
+            double ratio=c/(a*m[0]), v=volume/m[dim-1];
             if (!(v>=3.8 && v<=70 && ratio>=1./1.65 && ratio<=1.65)) continue;
+            if constexpr (ortho) {
+                double axis=b/(a*m[1]);
+                if (axis<1./1.65 || axis>1.65 || ratio/axis<1./1.65 || ratio/axis>1.65) continue;
+            }
             const int begin=offsets.data()[i], end=offsets.data()[i+1];
             double gain[24][2]{}, norm[24][2]{};
             for (int j=begin; j<end; ++j) {
