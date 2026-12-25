@@ -219,3 +219,7 @@ done
 | ANCHORWINDOW | N WINDOW | 4 | 채점 | `24d82344d1245cc6a1da6a4462e446a4ffce8c130500dd56ebc46cb2d6e3bb59` |
 
 N WINDOW가 생성했던 84건을 유지했다. 남은 관측에서 34개 제안 중 7개를 다시 맞춘 뒤 4건을 추가했다. 상 수가 달라진 시료는 없었으며 생성 구조가 포함된 시료 수는 88건, 제출 상은 3,985개였다. 같은 채점기로 비교한다.
+
+### N ANCHORWINDOW의 공식 개발용 결과
+
+[예측 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/e761b6b) 뒤 대회 공식 개발용 패키지로 1,747/2,000건(87.35%)을 확인했다. 1~4상 정답은 939·299·261·248건이다. N WINDOW와 개별 정오가 모두 같았고 두 채점 결과 파일의 SHA-256은 `249fdb5ae19f956c05720b310e7455c474d9f17723d0622d88d12ddcf66a9e9b`로 같다. 합성에서 나타난 이득이 이 개발용 비교에서는 관찰되지 않았다. J WINDOW에서 이 제출물로 바꾸면 1건을 얻고 4건을 잃는다.
