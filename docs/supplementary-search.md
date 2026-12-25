@@ -918,3 +918,13 @@ sha256sum --quiet --check x-additions.sha256
 # mc3d_pbe_v1 mc3d_pbesol_v1 mc3d_pbesol_v2 mp_relax mp25c nomad_extra
 # nomad_oqmd lemat_oqmd nomad_mp vnomad vcollections
 ```
+
+### N의 NMP 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `02eb4b69de5e67c67dae26c222c34f32bcf2e6efe4f278e2c6c3d30d34b9a1dd`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| NMP | N FBV | 0 | 동일 | `adcaac891b476923c910767b72577297bd4f5d1a073662458385822f82de6378` |
+
+N에서 채택한 제안을 먼저 유지하고 273건에서 1,150개의 조합 및 선폭 조건을 검사했다. NMP의 후보를 새로 채택한 시료는 없었다. N FBV와 2,000건 전부 제출한 CIF 집합이 같으므로 추가 공식 채점은 생략했다. 이 결과는 [X의 고정된 출처 목록](#nmp의-별도-점검과-x-추가-목록-확정)에 영향을 주지 않는다.
