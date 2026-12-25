@@ -48,3 +48,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 2 shared || exit 1
 done
 ```
+
+## 원본 포함 조정
+
+1,200건 중 두 건이 재검토 대상이었다. 원소 집합 22개에서 후보 382개를 계산하고 12개를 선별해 확인했다. 상대 조건을 만족한 두 건은 절대 기준을 넘었다. 최종 예측에 교체가 없었고 정답은 1,181건(594·197·195·195건)이었다. 동결 목록 SHA-256은 `465f74b70612fe75b19bc52aafb22a84cb31e4da804229a11ac61ee629efcf9a`다.
