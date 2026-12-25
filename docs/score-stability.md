@@ -20,3 +20,12 @@
 | 개발용 상 수 확인용 색인 | `152cab50730316475e6f7465ac6e643ac8db231824d9ff365450fc1ac3116dff` |
 
 반복 선택·방법 개발에 같은 자료를 사용한 영향은 재표집으로 제거되지 않는다. 같은 구조군에 속하는 시료들의 상관과 자료 수집 방식의 변화도 반영하지 않는다. 이 빈도는 관찰된 정오 판정에 조건부인 기술 통계이며 본선에서 가장 높을 확률을 추정하지 않는다.
+
+## 실행
+
+기존 채점 파일이 있는 작업 경로에서 해당 시점의 표를 꺼내 사용한다. [집계 코드](../pxrd/refit/score_stability.py)는 후속 채점이 추가된 다른 표를 거부한다. [작은 모형](../tests/test_score_stability.py)으로 표본 추출의 대응 유지, 판정 중복, 동점, 목록 불일치, 네 가지 배타적인 오답 집단을 확인했다.
+
+```bash
+git -C "$repo" show 00c7491:docs/official-scores.tsv > scores-107.tsv
+python -m pxrd.refit.score_stability scores-107.tsv "$dev/reference/target.json" > stability-107.json
+```
