@@ -6,6 +6,7 @@ part=${1:?tune or test}
 bank=${2:?full, miss or cross}
 jobs=${3:-1}
 family=${4:-substitution}
+proposal=${5:-search}
 case "$family" in
     substitution) stem=substitute; prior="sites-$part-$bank.jsonl";;
     exchange|anchor|partners|co_phases|orbit|vacancy|anrl|ordered) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
@@ -46,9 +47,28 @@ printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
 if [[ "$family" != substitution ]]; then
     sha256sum --quiet --check "substitute-$name/frozen.sha256"
 fi
+case "$proposal" in
+    search) ;;
+    pool)
+        # Only the independently generated, input-only SUB branches are
+        # interchangeable. Never reuse a sequential or pooled decision.
+        case "$bank/$family" in
+            cross/exchange|cross/anchor|cross/partners|cross/co_phases) ;;
+            *) exit 2 ;;
+        esac
+        cache="pool-raw-$name/$family"
+        sha256sum --check --quiet "$cache.sha256"
+        sha256sum "$fit" "$pick" "$base" "$donors" "$cache.jsonl" | cmp - "$cache.sha256" ;;
+    *) exit 2 ;;
+esac
 mkdir "$folder"
-python -W ignore -m pxrd.prototypes.complete "$scan" "$fit" "$pick" "$folder/raw.jsonl" \
-    --donors "$donors" --family "$family" --preserve "$base" --workers "$jobs"
+if [[ "$proposal" == pool ]]; then
+    cp "$cache.jsonl" "$folder/raw.jsonl"
+    cmp "$cache.jsonl" "$folder/raw.jsonl"
+else
+    python -W ignore -m pxrd.prototypes.complete "$scan" "$fit" "$pick" "$folder/raw.jsonl" \
+        --donors "$donors" --family "$family" --preserve "$base" --workers "$jobs"
+fi
 python -W ignore -m pxrd.prototypes.confirm "$scan" "$fit" "$folder/raw.jsonl" \
     "$folder/confirmed.jsonl" --primary "$base"
 python -W ignore -m pxrd.prototypes.relax "$scan" "$fit" "$folder/confirmed.jsonl" \
