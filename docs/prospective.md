@@ -37,3 +37,12 @@ sha256sum prospective/{draw.sha256,frozen.json}
 (cd kdb && python -W ignore -m pxrd.refit.transfer ../prospective \
     --score "$draw_sha" "$freeze_sha" --workers 1 > ../prospective/check.json)
 ```
+
+## 합성 입력 동결
+
+[사전 계획과 코드](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/9e758af)를 보존한 뒤 600건을 만들었다. 공통 원본 1,200개는 익명 유형 347개, VAF 원본 300개는 익명 유형 44개에서 뽑혔다. 각 모집단에서 같은 유형으로 뽑힌 최대 수는 24개다. 혼합 전 상대 높이가 0.1보다 작은 성분을 포함한 시료가 248건이다. 이 표지는 합성 점검에만 사용한다.
+
+| 고정 대상 | SHA-256 |
+|---|---|
+| 원본 목록·표지·시료 정보·회절 패턴 파일의 해시 목록 | `8957312856db118b988f525da8ce9912278b146ca70b4c30be3638f8c1d57fa8` |
+| 600×8,501 회절 패턴 배열의 실제 바이트 | `cd394b411876d211af8d02a01e5a74144c2a845dea619c97580d075e0e029628` |
