@@ -1,0 +1,39 @@
+# 추가 공개 구조로 만든 사전 고정 합성 점검
+
+[초기 평가와 오답](substitution.md) · [공개 구조 K](supplementary-search.md) · [N과 J](nomad.md) · [합성 생성 및 평가](../pxrd/refit/transfer.py)
+
+## 점검 목적
+
+공식 개발용과 기존의 합성 조정 및 점검 자료를 여러 차례 비교했다. 개발용에 실제로 쓰인 결정을 바꾸지 않고, 별도로 생성하는 신호에 기존 추론 전 과정을 그대로 적용해 상 수와 후보 선택을 확인한다. 결과를 보고 이번 비교의 점수식이나 문턱을 재조정하지 않는다.
+
+1. N, J, K에서 P, FB, FBCA, SUB, WINDOW 다섯 방법을 고정한다. N과 J는 신규 자료 VAF를 읽지 않는다. K는 공동 원본 및 VAF까지 모두 가진 양성 대조다. 다른 목표나 응용의 사용 조건은 [자료 출처](supplementary-search.md)를 확인해야 한다.
+2. K의 공개 DB에서만 추출한다. 공통 후보는 N에서 합친 Alexandria PBEsol·SCAN 및 MP 2026 BY-C의 신규 행 275,963개 중에 고른다. 세 DB 모두 이 자료를 가지고 있다. 별도 후보는 N에 없는 VAF의 신규 서명 601,765개에서 고른다. 익명 구조 유형의 기존 [분할](../pxrd/search/manifest.py) 번호 6만 쓰며 유형별로 두 모집단에서 각각 24개까지만 뽑는다. 셀당 최대 80원자·4종 원소, 희소 회절선 존재 및 원소별 산란 계수 제공을 요구한다. 원래 합성 훈련과 익명 원형 표본의 행 범위와 겹치지 않는다.
+3. 추출 시드는 20540325다. 시료 600건 중 300건은 공통 자료로만 구성한다. 다른 300건에는 VAF 신규 서명 한 개를 포함한다. 각 조건은 1·2·3·4상 75건씩이다. 원본 행 1,500개를 반복 사용하지 않는다. 혼합 순서와 시료 순서를 섞는다. 원소의 합집합을 관측 자료로 제공한다. 시료 ID에는 출처·상 수·노출 조건이 없다.
+4. 시드 20540326과 섞은 뒤의 순서로 [pymatgen 독립 회절 계산](../pxrd/refit/independent.py)을 사용한다. Cu 이중선을 파장마다 직접 계산하고 기기 폭, 피크 모양과 일부 영점 차이, 배경, 약한 상과 계수 잡음을 모의한다. 실제 개발 관측은 생성 및 평가 코드에서 열지 않는다. 합성 원본 및 약한 상 표지는 추론 입력 경로 외부에 둔다.
+5. [추론용 파일](../scripts/transfer_bank.sh)은 고정한 구조 DB와 색인의 파일만 링크한다. 대회 정답이나 예전 추론 출력을 복사하지 않는다. 세 DB가 같은 모의 입력과 같은 학습 자료로 추론한다. 15개 비교의 제출 파일 해시까지 고정한 뒤 시뮬레이션 목록을 이용해 평가한다. CIF를 직접 읽고 구조에 일대일 대응이 있을 때만 완전 정답으로 센다. DB별 행 번호를 서로 비교하지 않는다.
+6. 공통 자료 300건과 추가 자료 300건, 각 상 수 및 약한 상 포함 조건을 분리한다. WINDOW와 같은 DB의 P·FB·SUB 및 N WINDOW 기준으로 추가 정답과 손실도 집계한다. 시료별 정답은 내보내지 않는다. 이 결과는 대회 공식 채점에 포함하지 않는다.
+
+다른 출처에서 같은 물질·구조 유형이나 결정학적으로 동치인 셀을 찾을 수 있다. 처음부터 들어 있던 모든 유사 구조를 강제로 제외하지 않는다. 공개 구조의 원소 선별에는 기존 개발용 입력 원소 정보가 사용됐다. 이 점검은 새 원본 행과 잡음을 사용하지만 기존 합성 점검과 같은 익명 구조 분할 규칙 및 회절 모형 일부를 공유한다. 일반화 성능을 확정하는 독립적인 외부 자료는 아니다.
+
+## 실행
+
+[재현 환경](replay.md)을 먼저 준비한다. 원래 작업 폴더를 `root`로 둔다. `root` 아래에 N·J·K 세 자료 폴더와 추가분 검증 목록이 있어야 한다. `prospective`는 비어 있는 새 이름으로 정한다.
+
+```bash
+cd "$root"
+(cd kdb && python -W ignore -m pxrd.refit.transfer ../prospective --generate --workers 1)
+(cd prospective && sha256sum --quiet --check draw.sha256)
+for tag in j n k; do
+    bash "$repo/scripts/transfer_bank.sh" "${tag}db" prospective "$tag"
+    (
+        cd "prospective/$tag"
+        PXRD_MAP_PARTS=1 bash "$repo/scripts/replay_window.sh" "$root" \
+            ../inputs "$tag" "$root/precision/donor-mask.bin" 1
+    )
+done
+python -m pxrd.refit.transfer prospective --freeze > prospective/frozen.json
+sha256sum prospective/{draw.sha256,frozen.json}
+# 채점 전 등록한 두 해시를 지정한 뒤 같은 K의 공개 구조와 대조한다.
+(cd kdb && python -W ignore -m pxrd.refit.transfer ../prospective \
+    --score "$draw_sha" "$freeze_sha" --workers 1 > ../prospective/check.json)
+```
