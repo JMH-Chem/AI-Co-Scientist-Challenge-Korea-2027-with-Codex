@@ -35,7 +35,7 @@ def keys(paths):
     return tuple(result)
 
 
-def training_worker(samples, elements, pool, bank):
+def training_worker(samples, elements, pool, bank, local=False):
     """Open the SQLite connection inside each worker and reuse its local caches."""
     from pymatgen.analysis.structure_matcher import StructureMatcher
 
@@ -61,7 +61,7 @@ def training_worker(samples, elements, pool, bank):
         row = samples[i]
         y = mixture(row, bank, np.random.default_rng(2027 + i))
         cand = pool[i]
-        log = Collect()
+        log = Collect(local=local)
         search(y, elements[i], cand, pool.sets(i, cand, bank), bank, (), width=32, policy=log)
 
         def correct(part):
@@ -83,7 +83,7 @@ def _training_case(index):
     return _example(index)
 
 
-def train(training, arm, workers=1):
+def training_groups(training, workers=1, *, local=False):
     """Use only pre-split public catalogue rows to synthesize model training scans."""
     from pxrd.expand.sparse import load
 
@@ -103,7 +103,7 @@ def train(training, arm, workers=1):
     elements = [frozenset.union(*(catalog.labels[bank.groups[k]] for k in row)) for row in samples]
     del catalog, bank
     _, _, pool, bank = load(elements)
-    args = samples, elements, pool, bank
+    args = samples, elements, pool, bank, local
     groups = []
     if workers == 1:
         example, db = training_worker(*args)
@@ -119,6 +119,11 @@ def train(training, arm, workers=1):
                 groups.extend(case)
                 if i % 100 == 0:
                     print("training cases", i, flush=True)
+    return groups
+
+
+def train(training, arm, workers=1):
+    groups = training_groups(training, workers=workers)
     method = "rank" if arm in ("D", "D0") else "extra"
     model = Policy(groups, method=method, weak=arm in ("C", "D"))
     print("synthetic groups / mixed groups:", len(groups), model.mixed, flush=True)

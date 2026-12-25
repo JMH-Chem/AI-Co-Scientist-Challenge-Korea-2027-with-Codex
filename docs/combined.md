@@ -82,3 +82,14 @@ done
 bash "$repo/scripts/combined_study.sh" predict j 1 combined
 # ndb에서는 j 대신 n을 사용한다.
 ```
+
+## J의 결합 예측
+
+각자 [동결한 두 원본](combined-inputs.sha256)을 확인하고 ABLATION의 1건, WYCKOFF의 3건을 그대로 반영했다. 나머지 1,996건은 VARIANTS를 유지했다. 생성 상 포함 122건, 총 4,004개 상이다. CPython 검사 활성화 2회, 접근 거부와 설정 오류는 없었다. 채점 전 검토 집단은 생성 122건, 공개 적합 불량·보정 138건, 약한 상 127건, 불일치 139건, 나머지 1,474건이다.
+
+| J 동결 파일 | SHA-256 |
+|---|---|
+| 결정 목록 | `1aae9d05fce4131c3b75d45c5e7851baba119854cf4bea98d9b1cf820dd1d568` |
+| 입력과 출력 목록 | `63f29f9651ea356a1dcb4601a1f04b6a0abfbd90e1af18a736b1e119847ce356` |
+| 제출 목록 | `77562d2556b058a1c5453dcf630fe283e97f0a48d76a0d1366e0198eb0ee34b2` |
+| 검토 집단 배정 | `77e9b833da86db4b614627fabd5cb4bd0393060ce56760a6885681a8d702f6b1` |

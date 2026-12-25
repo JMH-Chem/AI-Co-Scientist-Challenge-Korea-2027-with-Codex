@@ -24,6 +24,9 @@ BASE = (
 WEAK = ("weak_count", "weak_covered", "weak_unique", "weak_fraction", "weak_error")
 
 
+LOCAL = ("local_mean", "local_fraction", "local_unique", "local_min_single", "local_intensity")
+
+
 def weak_peaks(y, sigma_factor=3.0):
     """0.02 degree, background-corrected grid. Estimate noise from the quiet half.
 
@@ -45,11 +48,43 @@ def weak_peaks(y, sigma_factor=3.0):
     return peaks, float(sigma)
 
 
-def attributes(query, states, refs):
+def nearby_maxima(ref, weak):
+    """Sample positive local maxima only, keeping offsets from -3 through +3 bins."""
+    signal = np.zeros_like(ref)
+    maxima, _ = find_peaks(ref)
+    signal[maxima] = np.maximum(ref[maxima], 0)
+    return np.pad(signal, 3)[weak[:, None] + np.arange(7)]
+
+
+def local_evidence(observed, windows, weights):
+    """Score height agreement and proximity without counting broad peak tails."""
+    if not len(observed):
+        return [0.0] * len(LOCAL)
+    if np.any(observed <= 0) or not len(weights) or np.any(np.asarray(weights) < 0):
+        raise ValueError("expected positive weak peaks and nonnegative coefficients")
+    ratio = np.asarray(windows) * np.asarray(weights)[:, None, None] / observed[None, :, None]
+    if ratio.shape != (len(weights), len(observed), 7) or np.any(ratio < 0):
+        raise ValueError("invalid local reference peaks")
+    similarity = np.minimum(ratio, 1.0 / np.maximum(1.0, ratio))
+    score = (similarity * np.exp(-(np.arange(-3, 4) ** 2) / 8)).max(axis=2)
+    best = score.max(axis=0)
+    covered = score >= 0.5
+    unique = covered.sum(axis=0) == 1
+    return [
+        best.mean(),
+        (best >= 0.5).mean(),
+        unique.mean(),
+        (covered & unique).sum(axis=1).min(),
+        (best @ observed) / observed.sum(),
+    ]
+
+
+def attributes(query, states, refs, *, local=False):
     """No sample ID, DB key, ground-truth count or reference supplied to a model."""
     weak, _ = weak_peaks(query)
     ids = sorted({i for s in states for i in s.rows})
     peaks = {i: maximum_filter1d(refs[i], 7)[weak] for i in ids}
+    windows = {i: nearby_maxima(refs[i], weak) for i in ids} if local else {}
     features = []
     for s in states:
         residual = query - predict(s, refs)
@@ -88,6 +123,8 @@ def attributes(query, states, refs):
                 np.linalg.norm(residual[weak]),
             ]
         )
+        if local:
+            features[-1].extend(local_evidence(query[weak], [windows[i] for i in s.rows], weights))
     x = np.asarray(features, dtype="f")
     if not np.isfinite(x).all():
         raise ValueError("non-finite candidate features")
@@ -97,11 +134,14 @@ def attributes(query, states, refs):
 class Collect:
     """Log training pools, using only deterministic non-learned choices for roll-in."""
 
-    def __init__(self):
+    def __init__(self, *, local=False):
+        self.local = local
         self.groups = []
 
     def __call__(self, query, depth, pool, refs):
-        self.groups.append((attributes(query, pool, refs), [s.rows for s in pool]))
+        self.groups.append(
+            (attributes(query, pool, refs, local=self.local), [s.rows for s in pool])
+        )
         return pool[:8]
 
     def labelled(self, correct):
@@ -111,10 +151,15 @@ class Collect:
 
 
 class Policy:
-    def __init__(self, groups, method="extra", weak=True, seed=2027):
+    def __init__(self, groups, method="extra", weak=True, seed=2027, *, local=False):
         if method not in ("extra", "rank"):
             raise ValueError(method)
-        self.cols = len(BASE) + (len(WEAK) if weak else 0)
+        if local and not weak:
+            raise ValueError("local features extend the complete weak-peak model")
+        self.local = local
+        self.cols = len(BASE) + (len(WEAK) if weak else 0) + (len(LOCAL) if local else 0)
+        if any(matrix.shape[1] < self.cols for matrix, _ in groups):
+            raise ValueError("incomplete training attributes")
         self.method = method
         mixed = [(x, y) for x, y in groups if y.min() != y.max()]
         self.mixed = len(mixed)
@@ -148,7 +193,7 @@ class Policy:
     def __call__(self, query, depth, pool, refs):
         if len(pool) <= 8:
             return pool
-        x = attributes(query, pool, refs)[:, : self.cols]
+        x = attributes(query, pool, refs, local=self.local)[:, : self.cols]
         if self.method == "extra":
             score = self.model.predict_proba(x)[:, 1]
         else:
