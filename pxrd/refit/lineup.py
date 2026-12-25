@@ -40,6 +40,7 @@ RUNS.update(
     SUB=("substitution", ""),
     EXCHANGE=("exchange", ""),
     ANCHOR=("anchor", ""),
+    ANCHORWINDOW=("anchorwindow", ""),
     PARTNERS=("partners", ""),
     CO=("co_phases", ""),
     REJOIN=("rejoin", ""),

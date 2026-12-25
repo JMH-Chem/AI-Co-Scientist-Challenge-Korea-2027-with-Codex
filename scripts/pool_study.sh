@@ -41,6 +41,7 @@ primary="$sub/final.jsonl"
 control="window-$key"
 sha256sum --check --quiet "$sub/frozen.sha256"
 families=(exchange anchor partners co_phases orbit vacancy anrl)
+if [[ "$task" == anchorwindow ]]; then families=(anchor); fi
 extra=()
 raw="pool-raw-$key"
 mkdir -p "$raw"
@@ -69,7 +70,7 @@ for family in "${families[@]}"; do
                 --donors "$donors" --family "$family" --preserve "$primary" --workers "$jobs"
             sha256sum "$fit" "$picks" "$primary" "$donors" "$path" >"$manifest"
         fi
-    elif [[ "$task" != compare && "$task" != spread && "$task" != protect && "$task" != adequate ]]; then
+    elif [[ "$task" != compare && "$task" != spread && "$task" != protect && "$task" != adequate && "$task" != anchorwindow ]]; then
         continue
     fi
     sha256sum --check --quiet "$manifest"
@@ -79,14 +80,15 @@ for family in "${families[@]}"; do
     extra+=("$path")
     if [[ "$family" == "$task" ]]; then exit 0; fi
 done
-[[ ${#extra[@]} == 7 ]] || exit 2
+[[ ${#extra[@]} == "${#families[@]}" ]] || exit 2
 if [[ "$task" == prepare ]]; then exit 0; fi
 stage=pool
 fraction=0.60
 flags=()
-if [[ "$task" == protect || "$task" == adequate ]]; then
+if [[ "$task" == protect || "$task" == adequate || "$task" == anchorwindow ]]; then
     stage=protected
     if [[ "$task" == adequate ]]; then stage=adequate; fi
+    if [[ "$task" == anchorwindow ]]; then stage=anchorwindow; fi
     flags=(--protect-window)
     primary="$control/final.jsonl"
 fi
@@ -105,6 +107,13 @@ sha256sum --check --quiet "$control/frozen.sha256"
 out="$stage-$key"
 mkdir "$out"
 branches=("cubic-$key.jsonl" "axial-$key.jsonl" "public-$key.jsonl" "$sub/raw.jsonl" "${extra[@]}")
+if [[ "$task" == anchorwindow ]]; then
+    # Only the raw proposals generated from SUB, never the sequential arm.
+    branches=("${extra[@]}")
+    for file in "$fit" "$sub/final.jsonl" "$primary"; do
+        grep -Fqx "$(sha256sum "$file")" "$control/frozen.sha256"
+    done
+fi
 sha256sum "$fit" "$picks" "$primary" "$control/final.jsonl" "${branches[@]}" > "$out/frozen.sha256"
 proposal="$out/final.jsonl"
 if [[ "$task" == adequate ]]; then proposal="$out/candidates.jsonl"; fi

@@ -573,3 +573,12 @@ done
 bash "$repo/scripts/substitute_predict.sh" n anchor 1 ../precision/donor-mask.bin exchange
 bash "$repo/scripts/substitute_predict.sh" n partners 1 ../precision/donor-mask.bin anchor
 ```
+
+### ANCHOR에서 출처 전체를 제외한 진단
+
+| AFLOW-1을 숨긴 600건씩 | SUB | ANCHOR | 새 선택 | 새 정답 / 손실 | 1·2·3·4상 정답 |
+|---|---:|---:|---:|---:|---|
+| 조정 | 406 | 414 | 43 | 8 / 0 | 238·59·61·56 |
+| 별도 점검 | 376 | 385 | 48 | 9 / 0 | 218·65·53·49 |
+
+두 원소를 바꾸는 EXCHANGE는 이 조건에서 손실이 컸다. 여러 회절선을 대응시켜 격자 보정을 시작한 ANCHOR에서는 두 분할 모두 정답이 늘었다. 동결 목록 SHA-256은 조정 `3e71013213a250d34d29181a4ce0461dc671a74a3542d15a36d07e840d2a4bca`, 별도 점검 `327f88e6bca09d47c3fa8a715dfe33e8c83fea6ef9b6d3eb011b30bb38ef8339`다. 이 보조 결과를 확인한 뒤 [ANCHOR만 추가하는 후속 비교](pool.md#anchorwindow)를 별도로 정했다. 기존 N의 순서와 비교 조건은 유지한다.

@@ -124,3 +124,24 @@ done
 # 별도 점검까지 통과한 경우만 ndb와 jdb에서 각 태그로 실행한다.
 bash "$repo/scripts/rejoin_study.sh" predict n 1
 ```
+
+## ANCHORWINDOW
+
+[ANCHOR의 출처 제외 진단](substitution.md#anchor에서-출처-전체를-제외한-진단)을 본 뒤 추가한 탐색이다. 알려진 단독 성적 때문에 이 분할에서 새로 관찰한 효과를 독립 검증으로 해석하기 어렵다. 다른 생성 방법을 섞었을 때 어느 한 방법의 부정확한 후보가 더 좋은 후보를 대체할 수 있다. 격자의 여러 회절선을 짝지어 시작한 원시 제안만 추가해 해석하기 쉬운 대조를 둔다.
+
+- 원래 WINDOW에서 고른 구조는 모두 지킨다. 공개 구조로 돌아간 경우에만 **SUB에서 바로 생성한 ANCHOR 원시 제안 한 가지**를 검토한다. 두 종류 치환을 거친 순차 제안이나 다른 추가 후보를 사용하지 않는다. [스크립트](../scripts/pool_study.sh)는 SUB·관측 적합·제안의 출처와 동결 목록을 확인한다.
+- WINDOW의 위치 보정, 초과 비용 60% 및 120 초과 개선, 가장 유리한 2° 이외의 증거 조건을 그대로 적용한다. 별도 절대 비용이나 중복 구간 기준은 추가하지 않는다. 결과는 WINDOW와 직접 대조한다.
+- 원본 포함·원본 한 개 제외·출처 제외에서 조정은 1,181건 이상·552건 초과·410건 이상을 요구한다. 첫 두 조건을 충족할 때만 세 번째를 확인한다. 모두 통과한 경우 별도 점검도 같은 순서로 1,190건 이상·537건 초과·383건 이상을 요구한다. 두 분할을 통과할 때만 N과 J에서 각각 시행한다. 이전 채점과 비교해 제출 구조가 최소 두 시료에서 바뀌어야 공식 채점한다. 동점이면 기존 WINDOW를 유지한다.
+- 사전 지정한 PROTECTED 및 ADEQUATE의 조건은 그대로 둔다. 두 방법의 출처 제외 공동 비교를 채점하기 전에 이 설계를 등록했다. 같은 원시 제안을 사용하므로 비교들 사이에 상관이 있다.
+
+```bash
+# SUB에서 먼저 anchor를 준비한다. 동일 조건의 단독 제안이 있으면 재사용한다.
+for bank in full miss; do
+    bash "$repo/scripts/pool_study.sh" tune "$bank" 1 anchor
+    bash "$repo/scripts/pool_study.sh" tune "$bank" 1 anchorwindow
+done
+# 통과하면 cross로 반복한다. 조정 통과 후 test에서 같은 순서로 시행한다.
+# 별도 점검 통과 시 ndb, jdb에서 각 공개 DB의 태그로 실행한다.
+bash "$repo/scripts/pool_study.sh" predict n 1 anchor
+bash "$repo/scripts/pool_study.sh" predict n 1 anchorwindow
+```
