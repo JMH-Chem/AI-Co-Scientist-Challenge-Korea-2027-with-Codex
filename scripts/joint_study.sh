@@ -8,7 +8,7 @@ task=${4:-joint}
 flags=()
 extra=()
 case "$task" in
-    joint|reindex) ;;
+    joint|reindex|variants) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -48,6 +48,15 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
+elif [[ "$task" == variants ]]; then
+    control="reindex-$key"
+    flags=(--variants)
+    extra=("$control/frozen.sha256")
+    if [[ "$part" == predict ]]; then
+        for stage in protected reconsider reindex; do
+            sha256sum --check --quiet "runs/$bank$stage.sha256"
+        done
+    fi
 fi
 primary="$control/final.jsonl"
 sha256sum --check --quiet "$control/frozen.sha256"
@@ -59,6 +68,9 @@ expected=0c6f75ca0b6adbb6e6541dc98bf4361ceb78e5dbd7793ce954d1b2b7c87bc130
 if [[ "$task" == ortho ]]; then
     donors="$lib/alex.json"
     expected=2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081
+elif [[ "$task" == variants ]]; then
+    donors="$lib/variants.json"
+    expected=55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3
 fi
 printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
 out="$task-$key"

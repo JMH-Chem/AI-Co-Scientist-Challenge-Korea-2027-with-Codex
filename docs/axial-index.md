@@ -367,3 +367,21 @@ N과 J·K를 비교하면 DB 및 생성 방식이 동시에 달라진다. REINDE
 python -W ignore -m pxrd.prototypes.geometry_audit > variants-check.json
 python -W ignore -m pxrd.prototypes.variants ../surveys/alex-templates.tar.bz2 . variants.json
 ```
+
+### VARIANTS의 공개 원형 동결
+
+[사전 조건과 추출 코드](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/62347ea)에 따라 223,791개 CIF를 읽었다. spglib에서 일부 원본의 정확한 대칭 위치를 얻지 못했다는 경고가 있었고, [기존 선별 조건](encyclopedia.md#변환-결과-및-실행)으로 다시 얻은 수는 44,354개, 14,970그룹이었다. 기존 Alexandria 두 축과 세 축 원형의 합집합에 있던 6,709개가 모두 각 그룹의 첫 대표로 같은 구조로 재현됐다. 이를 모두 제외한 뒤 다음 자료를 얻었다. 새 목록과 이전 목록은 Alexandria 식별자 기준으로 겹친 항목이 없었다. 다른 식별자에 동치 구조가 남을 수 있다.
+
+| 구조군 | 1종 | 2종 | 3종 | 4종 | 합계 |
+|---|---:|---:|---:|---:|---:|
+| 정방·삼방·육방 | 73 | 1,336 | 1,238 | 367 | 3,014 |
+| 사방 | 90 | 4,974 | 6,462 | 1,637 | 13,163 |
+
+[검증 명령](../scripts/joint_study.sh)이 `variants.json`의 SHA-256 `55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3`을 확인한다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 variants
+done
+# 통과했을 때만 test로 반복한다. 둘 다 통과하면 ndb·jdb에서 predict n 1 variants 또는 predict j 1 variants를 실행한다.
+```
