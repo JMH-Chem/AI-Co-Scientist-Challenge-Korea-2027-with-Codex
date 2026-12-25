@@ -128,7 +128,7 @@ def assert_same_support(previous, replacement):
         raise ValueError("reindexing changed the co-phases or elements")
 
 
-def reindex(y, db, log, elements, base, *, generator):
+def reindex(y, db, log, elements, base, *, generator, integrate=False):
     """Change only a poorly explained generated phase from RECONSIDER.
 
     Re-index from the input after conditioning on the incumbent co-phases.
@@ -166,6 +166,25 @@ def reindex(y, db, log, elements, base, *, generator):
     proposal, details = window.propose(y, db, level, public, finalists, protect_window=True)
     stats.update(details)
     label, candidate = adequacy.decision(log, public, proposal)
+    if integrate:
+        from pxrd.prototypes import marginal
+
+        # Reopen only the absolute-deviance rejection. The frozen REINDEX
+        # decision, both comparison profiles and the search space stay fixed.
+        if label != "rejected":
+            return base, stats
+        stats["over_limit"] = 1
+        new = proposal["model"]
+        assert_same_support(model, new)
+        report = window.evidence(old, confirm.setup(y, db), fit, new)
+        if report is None:
+            return base, stats
+        stats["relative"] = 1
+        evidence = marginal.compare(old, fit, db, level, new)
+        if evidence is None:
+            return base, stats
+        stats["replaced"] = 1
+        return dict(proposal, replacement=report, marginal=evidence), stats
     if label != "added":
         return base, stats
     stats["adequate"] = 1
@@ -248,13 +267,18 @@ def main(args):
 
         family = variants.libraries(args.library)
         solver = reindex
-    elif args.reindex or args.residual:
+    elif args.reindex or args.residual or args.marginal:
         from pxrd.prototypes import ortho
 
         cells.initialize(args.library)
-        ortho.initialize(args.reindex or args.residual)
+        ortho.initialize(args.reindex or args.residual or args.marginal)
         family = (cells, ortho)
-        solver = reindex if args.reindex else residual
+        if args.marginal:
+            from functools import partial
+
+            solver = partial(reindex, integrate=True)
+        else:
+            solver = reindex if args.reindex else residual
     else:
         if args.ortho:
             from pxrd.prototypes import ortho
@@ -285,5 +309,8 @@ if __name__ == "__main__":
     metrics.add_argument("--variants", action="store_true", help="search additional geometries")
     metrics.add_argument(
         "--residual", type=Path, metavar="ORTHO_LIBRARY", help="check the public fit"
+    )
+    metrics.add_argument(
+        "--marginal", type=Path, metavar="ORTHO_LIBRARY", help="integrate peak uncertainty"
     )
     main(p.parse_args())
