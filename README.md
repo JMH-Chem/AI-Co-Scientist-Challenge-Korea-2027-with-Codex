@@ -6,7 +6,7 @@
 
 ## 공개 구조 4,639,427개와 원자 배치 후보를 결합한 J VARIANTS
 
-[VARIANTS의 공식 결과](docs/axial-index.md#j의-variants-공식-개발용-채점) · [공동 채점 계획](docs/review.md#edit와-variants의-공동-채점-계획) · [제출 ZIP 재채점과 재현 명령](docs/replay.md#j-variants-빠른-확인) · [첫 실패 단계와 상별 대응](docs/axial-index.md#j-variants의-오답과-상별-대응) · [오답 검토](docs/review.md#네-방법의-검토-집단별-결과) · [제출 CIF의 피크 기여와 2° 구간별 분석](docs/profile-evidence.md) · [공개 구조의 유무에 따른 합성 검증](docs/novelty.md)
+[VARIANTS의 공식 결과](docs/axial-index.md#j의-variants-공식-개발용-채점) · [공동 채점 계획](docs/review.md#edit와-variants의-공동-채점-계획) · [제출 ZIP 재채점과 재현 명령](docs/replay.md#j-variants-빠른-확인) · [첫 실패 단계와 상별 대응](docs/axial-index.md#j-variants의-오답과-상별-대응) · [오답 검토](docs/review.md#네-방법의-검토-집단별-결과) · [제출 CIF의 피크 기여와 2° 구간별 분석](docs/profile-evidence.md) · [조성 분리 합성 600건의 절차](docs/novelty.md) · [조성·약한 상별 결과](docs/novelty-results.md)
 
 공개 구조로 잘 설명되지 않은 시료에서 공존 상과 원소 집합을 유지하고 피크 위치로 격자와 원자 배치를 다시 찾았다. J RECONSIDER에서 생성 구조의 적합 편차가 큰 73건을 검토해 19건의 예측을 바꿨다. 10건을 추가로 완전히 복원했고 잃은 정답은 없었다. 이어서 Alexandria에서 기존 대표와 다른 원자 배치 16,177개를 추출해 잔차가 큰 54건에서 비교했다. 5건을 교체해 3건을 더 맞혔다.
 
@@ -18,6 +18,8 @@
 | **VARIANTS** | **947** | **302** | **263** | **253** | **1,765** | **88.25%** |
 
 기준 A 대비 375건을 얻고 7건을 잃어 18.40%p 높아졌다. 직전 최고 J REINDEX에 비해 3건이 늘고 잃은 정답은 없었다. N에서 늘어난 3건과 같은 시료다. 방법을 여럿 시험했고 이 차이도 작아 새로운 자료에서의 개선 폭은 아직 불분명하다. 합성 예비 실험의 76.53%는 [템플릿 식별률](docs/retry-pilot.md)이다.
+
+별도 합성 600건에서 원본이 모두 있는 경우 J VARIANTS는 193/200건을 맞혔다. 원본을 하나씩 가린 400건에서는 J WINDOW 19건, J RECONSIDER 35건, J REINDEX 43건, J VARIANTS 45건이었다. 가린 상 자체가 약한 60건에서 그 상을 맞힌 수는 J VARIANTS 4건이다. [조건별 표](docs/novelty-results.md)는 조성과 원본 보유 여부를 정해 만든 합성 실험에만 해당한다.
 
 ## 공개 구조 4,597,832개에서 생성 격자를 다시 찾은 N REINDEX
 
