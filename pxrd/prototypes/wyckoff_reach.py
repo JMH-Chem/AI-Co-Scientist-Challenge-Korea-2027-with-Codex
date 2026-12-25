@@ -8,8 +8,8 @@ from pymatgen.core import Structure
 from pxrd.prototypes import cells, metric_reach, motif_reach, ortho, variants, wyckoff
 
 
-def record(stats, previous, ordinary, extra):
-    for label, hit in (("baseline", ordinary), ("wyckoff", extra)):
+def record(stats, previous, ordinary, extra, name="wyckoff"):
+    for label, hit in (("baseline", ordinary), (name, extra)):
         stats[label] += int(hit)
         stats[label + "_other"] += int(hit and not previous)
     stats["new"] += int(extra and not ordinary)
@@ -18,7 +18,9 @@ def record(stats, previous, ordinary, extra):
 
 
 class Reach:
-    def __init__(self, pin):
+    def __init__(self, pin, *, name="wyckoff", loader=wyckoff.libraries):
+        self.name = name
+        self.loader = loader
         self.pin = pin
         self.groups = None
 
@@ -27,7 +29,7 @@ class Reach:
             cells.initialize(Path("axis-templates.json"))
             ortho.initialize(Path("alex.json"))
             extra = variants.libraries(Path("variants.json"))
-            public = wyckoff.libraries(Path("wyckoff.json"), self.pin)
+            public = self.loader(Path(f"{self.name}.json"), self.pin)
             self.groups = (
                 (cells.library, extra[0].library, public[0].library),
                 (ortho.library, extra[1].library, public[1].library),
@@ -42,7 +44,7 @@ class Reach:
             any(motif_reach.match(target, m, c) and m.plausible(c) for m, c in group)
             for group in lists
         ]
-        record(stats, previous, any(hits[:2]), hits[2])
+        record(stats, previous, any(hits[:2]), hits[2], self.name)
 
 
 if __name__ == "__main__":

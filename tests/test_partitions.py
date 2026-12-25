@@ -81,3 +81,60 @@ class PartitionsTest(unittest.TestCase):
                 (root / "1").write_bytes(b"bad input")
                 with self.assertRaisesRegex(ValueError, "unregistered"):
                     p.sources(root)
+
+    def test_random_control_order_and_readback(self):
+        from pxrd.prototypes import partitions_reach as reach
+
+        def unit(k, kind, i):
+            matrix = np.diag([1, 1, 1]) if kind == "axial" else np.diag([0.9, 1.0, 1 / 0.9])
+            sites = list(range(k))
+            return dict(
+                identifier=f"parts-{i:06d}",
+                family=kind,
+                cell=matrix.tolist(),
+                frac=[[i / 1000, 0, 0], [0.5, 0.5, 0.5], [0.5, 0.5, 0]][:k],
+                sites=sites,
+            )
+
+        motifs = [unit(2, "axial", i) for i in range(10)]
+        for k, kind in ((3, "axial"), (2, "ortho"), (3, "ortho")):
+            motifs.append(unit(k, kind, len(motifs)))
+        meta = dict(
+            inputs=p.INPUTS,
+            cap=p.CAP,
+            pool=p.POOL,
+            symprec=p.SYMPREC,
+            reference=p.REFERENCE,
+            maximum=p.MAXIMUM,
+            eligible=len(motifs),
+            counts={"axial2": 10, "axial3": 1, "ortho2": 1, "ortho3": 1},
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "bank.json"
+
+            def save():
+                path.write_text(json.dumps(dict(models=motifs, summary=meta)))
+                return hashlib.sha256(path.read_bytes()).hexdigest()
+
+            original = save()
+            rows = p.read(path, original)
+            self.assertEqual(rows, motifs)
+            labels = []
+            for _ in range(2):
+                rng = np.random.default_rng(reach.SEED)
+                with patch.object(reach.decorate.Model, "plausible", return_value=True):
+                    trials = list(reach.controls(rows, "axial", 2, rng))
+                self.assertEqual(len(trials), 8)
+                self.assertTrue(all(tuple(t.atomic_numbers) == (22, 34) for t in trials))
+                np.testing.assert_allclose([t.volume for t in trials], 40)
+                labels.append([t.frac_coords[0, 0] for t in trials])
+            self.assertEqual(len(set(labels[0])), 8)
+            self.assertEqual(labels[0], labels[1])
+            with self.assertRaisesRegex(ValueError, "too few"):
+                list(reach.controls(rows, "ortho", 3, np.random.default_rng(1)))
+            motifs[0]["source"] = "not permitted"
+            changed = save()
+            with self.assertRaisesRegex(ValueError, "unregistered"):
+                p.read(path, original)
+            with self.assertRaisesRegex(ValueError, "invalid"):
+                p.read(path, changed)

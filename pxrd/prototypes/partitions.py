@@ -199,6 +199,10 @@ def read(path, pin):
     return models
 
 
+def libraries(path, pin):
+    return variants.blocks(read(path, pin))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)

@@ -34,3 +34,14 @@
 # 기존 precision에서 실행
 python -W ignore -m pxrd.prototypes.partitions . partitions.json
 ```
+
+## 두 가지 대조의 구현
+
+[같은 모듈](../pxrd/prototypes/partitions_reach.py)에서 별도 인수로 양성 대조를 실행한다. 정해 둔 원형으로 신호를 계산할 때만 격자와 좌표를 쓰고, 검색에는 상의 원소 종류와 회절 신호, 일치하는 기기 조건을 전달한다. 나머지 비교에서는 [기존 두 사전의 검색과 같은 함수](../pxrd/prototypes/wyckoff_reach.py)에 새 사전만 인수로 전달한다. 둘 다 고정한 출력 파일의 SHA-256을 요구한다.
+
+```bash
+python -W ignore -m pxrd.prototypes.partitions_reach "$pin" --positive > partitions-control.json
+python -W ignore -m pxrd.prototypes.partitions_reach "$pin" > partitions-reach.json
+```
+
+모형 자료에서 양성 대조 대상의 중복 금지와 재현, 후보 부족 시 중단, 해시나 원형 필드가 바뀌었을 때의 중단을 확인했다.
