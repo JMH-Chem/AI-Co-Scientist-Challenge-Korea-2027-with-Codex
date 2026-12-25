@@ -49,6 +49,18 @@ class TestReport(unittest.TestCase):
         self.assertNotIn("@@AGGREGATES@@", html)
         self.assertIn(r"\u003c/script>", html)
 
+    def test_replacement_loss_distinct_from_public_ranking_errors(self):
+        audit = read(self.errors)
+        audit["rank"] = {}
+        audit["replacement_loss"] = {"total": 1}
+        self.errors.write_text(json.dumps(audit))
+        model = summary(self.arms, [("baseline", self.errors)])
+        self.assertEqual(model["breakdown"][0], [TOTAL - 5, 1, 1, 0, 1])
+        audit["replacement_loss"]["total"] = -1
+        self.errors.write_text(json.dumps(audit))
+        with self.assertRaises(ValueError):
+            summary(self.arms, [("baseline", self.errors)])
+
     def test_refuses_duplicate_keys_wrong_partition_or_non_boolean(self):
         self.a.write_text('{"x": 0, "x": 1}')
         with self.assertRaises(ValueError):

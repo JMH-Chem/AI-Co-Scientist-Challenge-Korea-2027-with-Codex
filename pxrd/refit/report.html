@@ -241,8 +241,8 @@ function update(){
  if(!errors)return;
  el('auditTitle').textContent=labels[b]+' · 오답 '+sum(errors)+'건';
  el('strip').replaceChildren();el('legend').replaceChildren();
- ['DB 조합 부재','검색 탈락','상 수 선택','후보 순위'].forEach((s,i)=>{
-  const color=['#245364','#c3723d','#e7bb53','#378f80'][i];
+ ['DB 조합 부재','검색 탈락','상 수 선택','후보 순위','생성 구조 교체 손실'].slice(0,errors.length).forEach((s,i)=>{
+  const color=['#245364','#c3723d','#e7bb53','#378f80','#973f5b'][i];
   const seg=node(el('strip'),'div');seg.style.background=color;
   seg.style.width=percent(errors[i],sum(errors)||1);
   const key=node(el('legend'),'span',s+' '+errors[i]+'건','key');

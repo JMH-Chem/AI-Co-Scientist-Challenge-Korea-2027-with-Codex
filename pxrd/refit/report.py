@@ -130,7 +130,12 @@ def summary(arms, errors, reviews=(), phase_index=None):
         if idx in breakdown:
             raise ValueError("more than one breakdown per arm")
         diag = read(path)
-        missed = [count(diag[field]["total"], TOTAL) for field in ERRORS]
+        missed = [count(diag[field].get("total", 0), TOTAL) for field in ERRORS]
+        # Some hybrids change a correct public prediction to a wrong one.
+        # It did not fail at any earlier stage of public retrieval.
+        lost = count(diag.get("replacement_loss", {}).get("total", 0), TOTAL)
+        if lost:
+            missed.append(lost)
         if sum(missed) + len(correct[idx]) != TOTAL or diag["correct"]["total"] != len(
             correct[idx]
         ):
