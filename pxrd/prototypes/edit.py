@@ -122,11 +122,13 @@ def candidates(atom, elements, fixed):
     yield from insertions(atom, numbers, xyz, elements, symmetry)
 
 
-def shortlist(atom, co, elements, fixed):
+def shortlist(atom, co, elements, fixed, *, proposals=None):
     options = defaultdict(list)
     stats = Counter()
-    for key, model in candidates(atom, elements, fixed):
-        stats[key] += 1
+    if proposals is None:
+        proposals = candidates(atom, elements, fixed)
+    for key, model in proposals:
+        stats["map" if model.motif.identifier == "fourier-map" else key] += 1
         peaks = pxrd_cpu.bragg(*model.vectors(atom.lattice.matrix), 0)
         if not len(peaks):
             continue
@@ -167,7 +169,7 @@ def refinements(scan, level, options, cell, shape, old, count):
                 yield improved
 
 
-def propose(y, elements, db, log, baseline):
+def propose(y, elements, db, log, baseline, *, generator=None):
     validate_decisions(log, baseline)
     old = baseline["model"]
     if old is None:
@@ -181,12 +183,17 @@ def propose(y, elements, db, log, baseline):
     symbols, fixed = color.observed(db, elements, parents)
     shape = Instrument(old["split"], old["width"])
     scan = Spectrum(y, db)
-    options, counts = shortlist(atom, Conditional(scan, parents, shape), symbols, fixed)
+    original = confirm.setup(y, db)
+    previous = confirm.indexed(original, old)
+    proposals = None
+    if generator is not None:
+        proposals = generator(atom, symbols, fixed, original, previous)
+    options, counts = shortlist(
+        atom, Conditional(scan, parents, shape), symbols, fixed, proposals=proposals
+    )
     stats.update(counts)
     if not options:
         return baseline, stats
-    original = confirm.setup(y, db)
-    previous = confirm.indexed(original, old)
     if not previous.active:
         return baseline, stats
     public = confirm.setup(y, db)

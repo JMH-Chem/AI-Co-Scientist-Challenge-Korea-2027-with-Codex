@@ -43,6 +43,20 @@ case "$task" in
                 sha256sum --quiet --check "runs/$bank$stage.sha256"
             done
         fi ;;
+    fourier|geometry)
+        if [[ "$task" == geometry ]]; then
+            [[ "$part" == tune ]] || exit 2
+            flags=(--edit)
+        else
+            flags=(--fourier)
+        fi
+        control="variants-$key"
+        extra=("$control/frozen.sha256")
+        if [[ "$part" == predict ]]; then
+            for stage in protected reconsider reindex variants; do
+                sha256sum --quiet --check "runs/$bank$stage.sha256"
+            done
+        fi ;;
     *) exit 2 ;;
 esac
 primary="$control/final.jsonl"

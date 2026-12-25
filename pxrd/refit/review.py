@@ -30,6 +30,7 @@ VARIANTS = (
     "marginal",
     "mono",
     "ablation",
+    "fourier",
     "edit",
 )
 

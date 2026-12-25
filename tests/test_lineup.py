@@ -40,7 +40,16 @@ class LineupTest(unittest.TestCase):
                 plan(args)
 
     def test_supplements_require_explicit_registration(self):
-        for method in ("EDIT", "REINDEX", "VARIANTS", "RESIDUAL", "MARGINAL", "MONO", "ABLATION"):
+        for method in (
+            "EDIT",
+            "REINDEX",
+            "VARIANTS",
+            "RESIDUAL",
+            "MARGINAL",
+            "MONO",
+            "ABLATION",
+            "FOURIER",
+        ):
             self.assertNotIn(method, PRIMARY)
             self.assertEqual(RUNS[method], (method.lower(), ""))
 

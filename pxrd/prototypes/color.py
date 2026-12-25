@@ -174,7 +174,9 @@ def propose(y, elements, db, log, baseline):
 
 def main(args):
     solver = propose
-    if args.edit:
+    if args.fourier:
+        from pxrd.prototypes.fourier import propose as solver
+    elif args.edit:
         from pxrd.prototypes.edit import propose as solver
 
     ids, elements, data = run.read(args.inputs)
@@ -198,5 +200,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("inputs", "fits", "window", "output"):
         p.add_argument(name, type=Path)
-    p.add_argument("--edit", action="store_true", help="one-orbit edits on frozen RECONSIDER")
+    methods = p.add_mutually_exclusive_group()
+    methods.add_argument("--edit", action="store_true", help="one-orbit geometry control")
+    methods.add_argument("--fourier", action="store_true", help="include profile gradient maxima")
     main(p.parse_args())
