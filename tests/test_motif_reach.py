@@ -42,6 +42,21 @@ class ReachTest(unittest.TestCase):
         self.assertEqual(totals["lost_other"], 1)
         self.assertEqual(totals["root_other"], totals["ordinary_other"])
 
+    def test_all_four_root_screens_share_the_original_inputs(self):
+        from types import SimpleNamespace
+
+        from pxrd.prototypes.variants import square_root
+
+        def trial(shape, elements, bank, *, root=False):
+            return shape, elements, bank, root
+
+        original = [SimpleNamespace(proposals=trial, library=i) for i in range(4)]
+        families = square_root(original)
+        self.assertEqual(len(families), 4)
+        for i, view in enumerate(families):
+            self.assertEqual(view.proposals("same", {8}, view.library), ("same", {8}, i, True))
+            self.assertFalse(original[i].proposals("same", {8}, i)[-1])
+
     def test_ratios_and_duplicates(self):
         from pxrd.prototypes.motif_reach import formula
 

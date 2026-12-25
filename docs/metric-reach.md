@@ -73,3 +73,23 @@ export PYTHONPATH="$root/native-root:$repo" PYTHONSAFEPATH=1
 cd "$root/precision"
 python -W ignore -m pxrd.prototypes.root_reach > root-reach.json
 ```
+
+### ROOT의 원자 배치 선별 결과
+
+[판정 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/c8ef028)과 [비교 코드](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/7b819d5)를 고정한 뒤 기존 78건을 다시 대조했다.
+
+| 결정계 | 비교 | 기존 후보 중 일치 | ROOT 후보 중 일치 | 얻음 / 잃음 | 기존 생성물 실패 중 후보 일치, 기존 / ROOT |
+|---|---:|---:|---:|---:|---:|
+| 정방 | 17 | 10 | 12 | 2 / 0 | 1 / 1 |
+| 삼방·육방 | 23 | 11 | 12 | 1 / 0 | 2 / 3 |
+| 사방 | 38 | 12 | 11 | 0 / 1 | 4 / 4 |
+| 합계 | 78 | 33 | 35 | 3 / 1 | 7 / 8 |
+
+기존 생성물이 가린 원본과 일치하지 않은 경우에 한정하면 삼방·육방에서 한 건 더 도달했다. 기존 7건은 유지했다. 전체 33건 이상과 기존 실패에서 7건 초과라는 조건을 충족해 정밀 적합까지 비교한다. 8건이 새 정답이라는 의미는 없다. 집계 SHA-256은 `92acb9630b3e64487f5bc9712a2daa880a8b25a9ef2d781c9473ca0924af83b2`이다.
+
+```bash
+# 계열별 최초·추가 원형과 VARIANTS 예측을 고정한 precision에서 실행한다.
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 root || exit 1
+done
+```

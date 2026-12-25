@@ -31,6 +31,7 @@ VARIANTS = (
     "mono",
     "ablation",
     "fourier",
+    "root",
     "edit",
 )
 

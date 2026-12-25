@@ -153,6 +153,17 @@ def libraries(path):
     )
 
 
+def square_root(families):
+    """Only the approximate intensity screen changes, after peak selection."""
+    from functools import partial
+    from types import SimpleNamespace
+
+    return tuple(
+        SimpleNamespace(proposals=partial(f.proposals, root=True), library=f.library)
+        for f in families
+    )
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("source", type=Path)

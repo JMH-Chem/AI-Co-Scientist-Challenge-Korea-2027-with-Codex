@@ -129,7 +129,7 @@ def assert_same_support(previous, replacement):
 
 
 def reindex(y, db, log, elements, base, *, generator, integrate=False):
-    """Change only a poorly explained generated phase from RECONSIDER.
+    """Change only a poorly explained generated phase from the frozen baseline.
 
     Re-index from the input after conditioning on the incumbent co-phases.
     Test the resulting structure against both the original catalogue fit and
@@ -262,7 +262,14 @@ def main(args):
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.ablation:
+    if args.root:
+        from pxrd.prototypes import ortho, variants
+
+        cells.initialize(args.library)
+        ortho.initialize(args.root[0])
+        family = variants.square_root((cells, ortho, *variants.libraries(args.root[1])))
+        solver = reindex
+    elif args.ablation:
         from pxrd.prototypes import ablation
 
         family = ablation.libraries(args.library)
@@ -315,6 +322,9 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument("--workers", type=int, default=1)
     metrics = p.add_mutually_exclusive_group()
+    metrics.add_argument(
+        "--root", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="signed square root screen"
+    )
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")

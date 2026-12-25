@@ -8,7 +8,7 @@ task=${4:-joint}
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -48,10 +48,17 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" == mono || "$task" == ablation ]]; then
+elif [[ "$task" == mono || "$task" == ablation || "$task" == root ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
+    if [[ "$task" == root ]]; then
+        flags+=( "$lib/alex.json" "$lib/variants.json" )
+        extra+=( "$lib/alex.json" "$lib/variants.json" )
+        printf '%s  %s\n' 2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081 "$lib/alex.json" \
+            55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3 "$lib/variants.json" \
+            | sha256sum --quiet --check -
+    fi
     if [[ "$part" == predict ]]; then
         for stage in protected reconsider reindex variants; do
             sha256sum --check --quiet "runs/$bank$stage.sha256"
