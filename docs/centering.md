@@ -48,3 +48,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 centering || exit 1
 done
 ```
+
+## 원본 포함 조정
+
+대상 두 건에서 후보 20개를 구해 12개를 정밀 확인했다. 최종 교체는 없었고 1,181/1,200건(594·197·195·195건)으로 유지했다. 동결 목록은 `ab4e6a3c2974883d6b395e406ed1d4a5baa85d732a336862a5f66ba9b9f5617c`다.
