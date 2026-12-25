@@ -58,3 +58,56 @@ class PriorTests(unittest.TestCase):
             registry.write_text(("c" * 64 + "\txdb/xwindow-results.json\tX\n") * 2)
             with self.assertRaisesRegex(ValueError, "repeated"):
                 list(prior.locations(root, registry, prior.digest(registry)))
+
+    def test_simultaneous_registration_before_any_grades(self):
+        from pxrd.refit import batch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            registry = root / "registry"
+            registry.write_text("f" * 64 + "\tphysics-results.json\tA\n")
+            write(root / "runs/physics", ["a", "a", "a"])
+            declarations = []
+            for tag, arm, rows in (
+                ("j", "EDIT", ["a", "b", "b"]),
+                ("n", "EDIT", ["b", "b", "b"]),
+                ("j", "VARIANTS", ["a", "b", "b"]),
+                ("n", "VARIANTS", ["b", "b", "a"]),
+            ):
+                directory = root / f"{tag}db"
+                candidate = directory / "runs" / (tag + arm.lower())
+                write(candidate, rows)
+                freeze = candidate.with_suffix(".sha256")
+                freeze.write_text(
+                    "".join(
+                        f"{prior.digest(file)}  {file.relative_to(directory)}\n"
+                        for file in candidate.rglob("*")
+                        if file.is_file()
+                    )
+                )
+                declarations.append((tag, arm, prior.digest(freeze)))
+
+            def register(entries):
+                return batch.batch(root, registry, prior.digest(registry), entries)
+
+            with patch.object(batch, "TOTAL", 3):
+                plan = register(declarations)
+                self.assertEqual(plan["registry"]["count"], 1)
+                self.assertEqual(plan["registry"]["order"], [k for k in plan if k != "registry"])
+                self.assertEqual(plan["j-EDIT"]["closest"], "registry-1")
+                self.assertEqual(plan["j-EDIT"]["action"], "score")
+                self.assertEqual(plan["n-EDIT"]["closest"], "j-EDIT")
+                self.assertEqual(plan["n-EDIT"]["action"], "withhold")
+                self.assertEqual(plan["j-VARIANTS"]["action"], "same")
+                self.assertEqual(plan["n-VARIANTS"]["action"], "score")
+                for entries in (
+                    [],
+                    declarations[:1] * 2,
+                    [("x", "NOT_REGISTERED", "f" * 64)],
+                    [("j", "EDIT", "b" * 64)],
+                ):
+                    with self.assertRaises(ValueError):
+                        register(entries)
+                (root / "jdb/runs/jedit/cifs/a.cif").write_text("changed")
+                with self.assertRaises(ValueError):
+                    register(declarations)
