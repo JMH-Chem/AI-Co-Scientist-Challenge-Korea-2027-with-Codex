@@ -22,3 +22,16 @@
 # 기존 격자와 추가 원형을 준비한 precision에서 실행한다.
 python -W ignore -m pxrd.prototypes.overlap_reach > overlap-reach.json
 ```
+
+## 선별 진단과 후속 결정
+
+[사전 계획](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/bf4ed66)과 [고정한 점수 구현](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/59f0576)으로 아래 결과를 얻었다. 숫자는 정답 구조와 일치하는 후보가 적어도 하나 있었던 시료 수다.
+
+| 결정계 | 시료 | 기존 | 확대 | OVERLAP | 기존에서 얻음 / 잃음 | 기존 생성물이 틀린 경우의 후보 일치, 기존 / 확대 / OVERLAP |
+|---|---:|---:|---:|---:|---:|---:|
+| 정방 | 17 | 10 | 13 | 12 | 2 / 0 | 1 / 1 / 1 |
+| 삼방·육방 | 23 | 11 | 17 | 13 | 2 / 0 | 2 / 8 / 4 |
+| 사방 | 38 | 12 | 17 | 13 | 2 / 1 | 4 / 6 / 4 |
+| 합계 | 78 | 33 | 47 | 38 | 6 / 1 | 7 / 15 / 9 |
+
+기존 생성물이 틀린 사례에서 삼방·육방 두 건을 더 찾았다. 전체 후보 선별의 손실 한 건은 이미 생성물이 맞았던 경우다. 확대 목록에 있었지만 OVERLAP에 없는 9건 중 6건은 기존 생성물도 틀렸던 경우다. **38건과 9건**으로 두 사전 조건을 통과했다. 이 단계의 결과는 최종 정답 증가량과 다르다. 집계 SHA-256은 `f14aeb8a117137743e5010b1271f0fe7cfd152cfa78ad741e42005a8da0f27b7`이다.

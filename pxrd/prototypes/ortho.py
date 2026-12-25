@@ -66,12 +66,13 @@ def initialize(path):
     library = {key: block(rows) for key, rows in sorted(groups.items())}
 
 
-def proposals(co, elements, bank, limit=12, *, peak_limit=10, root=False):
+def proposals(co, elements, bank, limit=12, *, peak_limit=10, root=False, indexer=None):
     peaks, signal, noise = filter_signal(co, limit=peak_limit)
     obs = cells.observations(peaks, signal, co.shape.width)
     if len(obs) < 6 or len(elements) not in bank:
         return []
-    metrics = pxrd_rings.index_ortho(obs, LIMIT)
+    index = pxrd_rings.index_ortho if indexer is None else indexer
+    metrics = index(obs, LIMIT)
     if not len(metrics):
         return []
     axes = np.array(list(permutations(range(3))))

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the four CPU extensions for precise search from a clean directory.
+# Build the CPU extensions for precise search from a clean directory.
 set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 target=${1:?new directory for CPU extensions}
@@ -8,7 +8,7 @@ mkdir "$target"
 target=$(realpath "$target")
 includes=$("$python_exe" -m pybind11 --includes)
 read -r -a flags <<<"$includes"
-for spec in expand/kernel:cpu refit/response:response lattice/lattice:lattice prototypes/rings:rings; do
+for spec in expand/kernel:cpu refit/response:response lattice/lattice:lattice prototypes/rings:rings prototypes/centering:centering; do
     module=${spec#*:}
     source=${spec%:*}
     "${CXX:-g++}" -O3 -std=c++17 -march=native -fPIC -shared -fvisibility=hidden \
@@ -23,6 +23,7 @@ for name, kernels in (
     ("cpu", ("reciprocal", "integrated")),
     ("response", ("render", "information")),
     ("lattice", ("signals",)),
+    ("centering", ("index_centered",)),
     ("rings", ("search", "screen", "index_cells", "rank_cells", "index_ortho", "rank_ortho",
                "index_mono", "rank_mono", "rank_cells_root", "rank_ortho_root")),
 ):
