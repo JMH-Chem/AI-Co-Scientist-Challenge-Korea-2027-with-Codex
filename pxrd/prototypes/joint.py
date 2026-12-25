@@ -1,0 +1,141 @@
+"""Delay collapsing axial hypotheses until after symmetry-constrained refinement.
+
+Only the input scan, the frozen public retrieval and WINDOW are read. The
+absolute residual bound is applied after independent checks on up to six
+different decorated hypotheses, including witnessed alternative co-phases.
+"""
+
+import argparse
+import copy
+import json
+import time
+from collections import Counter
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+
+from pxrd.library import SYMBOL
+from pxrd.prototypes import adequacy, cells, co_phases, complete, decorate, window
+from pxrd.prototypes.priority import validate_decisions
+from pxrd.refit import run
+from pxrd.refit.fit import Scan
+from pxrd.refit.select import read
+from pxrd.refit.spectral import Spectrum
+from pxrd.refit.strain import Conditional
+
+FINALISTS = 6
+
+
+def requests(scan, level, log, elements):
+    symbols = {}
+    for row in level["rows"]:
+        item = scan.db.execute("select numbers from systems where id=?", (row + 1,)).fetchone()
+        if item is None:
+            raise ValueError("missing public candidate")
+        group = frozenset(SYMBOL[i] for i in np.frombuffer(item[0], "<i4"))
+        if not group or not group <= elements:
+            raise ValueError("public candidate incompatible with input")
+        symbols[row] = group
+    done = set()
+    for parent, support in complete.jobs(level, symbols, elements):
+        key = tuple(sorted(parent)), frozenset(support)
+        if key not in done:
+            yield *key, None
+            done.add(key)
+    shape = next(complete.profile_trials(level, log["initial"], ()))
+    yield from co_phases.plan(scan, shape, log, elements, symbols, done)
+
+
+def profiles(scan, parent, shape, support):
+    """Same metric search and five profile refits per request as AXIS."""
+    co = Conditional(scan, parent, shape)
+    options = cells.proposals(co, support, cells.library)
+    aligned = [v for model, cell in options if (v := decorate.align(co, model, cell)) is not None]
+    rows = (-1, *parent)
+    for _, model, cell, peaks in sorted(aligned, key=lambda a: -a[0])[:5]:
+        view = copy.copy(scan)
+        view.peaks = {**scan.peaks, -1: peaks}
+        fit = view.fit(rows, view.refine(rows, shape))
+        if fit.active:
+            yield fit, model, cell
+
+
+def shortlist(trials, base):
+    """Use one starting point per co-phase set, prototype and permutation."""
+    winners = {}
+    for fit, model, cell, parents, witness in trials:
+        if not complete.choose(dict(base, model={"dev": fit.dev}), 0.20):
+            continue
+        key = tuple(sorted(parents)), model.motif.identifier, model.z
+        if key not in winners or fit.dev < winners[key][0].dev:
+            winners[key] = fit, model, cell, parents, witness
+    return sorted(winners.values(), key=lambda a: a[0].dev)[:FINALISTS]
+
+
+def challengers(trials, base):
+    for fit, model, cell, parents, witness in shortlist(trials, base):
+        indexed = complete.encode(fit, model, cell, parents)
+        if witness is not None:
+            indexed["witness"] = witness
+        yield dict(base, model=indexed)
+
+
+def propose(y, db, log, elements, base):
+    validate_decisions(log, base)
+    level = log["levels"][len(base["original"]) - 1]
+    if base["model"] is not None or not complete.worthwhile(level):
+        return base, Counter(preserved=int(base["model"] is not None))
+    scan = (Spectrum if "alpha" in level else Scan)(y, db)
+    counts = Counter(examined=1)
+
+    def trials():
+        for parents, support, witness in requests(scan, level, log, elements):
+            for shape in complete.profile_trials(level, log["initial"], parents):
+                counts["trials"] += 1
+                for result in profiles(scan, parents, shape, support):
+                    yield *result, parents, witness
+
+    finalists = list(challengers(trials(), base))
+    if not finalists:
+        return base, counts
+    best, stats = window.propose(y, db, level, base, finalists, protect_window=True)
+    label, record = adequacy.decision(log, base, best)
+    counts.update(stats)
+    counts[label] += 1
+    if label == "added":
+        counts["alternative"] += int("witness" in record["model"])
+        counts["multi"] += int(len(finalists) > 1)
+    return record, counts
+
+
+def worker(i):
+    sid = ids[i]
+    return sid, *propose(data[i], run.db, logs[sid], elements[i], frozen[sid])
+
+
+def main(args):
+    global ids, elements, data, logs, frozen
+    ids, elements, data = run.read(args.inputs)
+    logs = read(args.fits)
+    frozen = read(args.window)
+    if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
+        raise ValueError("unmatched observations")
+    cells.initialize(args.library)
+    total = Counter()
+    start = time.monotonic()
+    with args.output.open("x") as out, Pool(args.workers, initializer=run.startup) as pool:
+        for j, (sid, record, stats) in enumerate(pool.imap(worker, range(len(ids))), 1):
+            print(json.dumps([sid, record], allow_nan=False, separators=(",", ":")), file=out)
+            total.update(stats)
+            if j in [1, 10, len(ids)] or j % 100 == 0:
+                out.flush()
+                print(j, dict(total), round(time.monotonic() - start, 1), flush=True)
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    for name in ("inputs", "fits", "window", "library", "output"):
+        p.add_argument(name, type=Path)
+    p.add_argument("--workers", type=int, default=1)
+    main(p.parse_args())

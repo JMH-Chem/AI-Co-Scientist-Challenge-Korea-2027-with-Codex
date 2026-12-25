@@ -138,3 +138,73 @@ class AxialCellTest(unittest.TestCase):
         self.assertTrue(fit.active)
         self.assertEqual(set(model.z), {8, 26, 29})
         np.testing.assert_allclose(best, cell, atol=4e-4)
+
+    def test_joint_retains_multiple_structures_but_only_one_shape_per_group(self):
+        from types import SimpleNamespace as Item
+
+        from pxrd.prototypes.joint import shortlist
+
+        base = {"dev": 10001, "model": None, "original": [4, 7]}
+
+        def trial(identifier, dev, z=(8, 22), parent=(4,)):
+            return Item(dev=dev), Item(motif=Item(identifier=identifier), z=z), None, parent, None
+
+        trials = [
+            trial("a", 8940),
+            trial("a", 8811),
+            trial("a", 8812, (22, 8)),
+            trial("a", 8820, parent=(7,)),
+            trial("weak", 9701),
+        ]
+        selected = shortlist(trials, base)
+        self.assertEqual([row[0].dev for row in selected], [8811, 8812, 8820])
+        trials.extend(trial(str(i), 9000 + i) for i in range(8))
+        selected = shortlist(trials[::-1], base)
+        self.assertEqual([row[0].dev for row in selected], [8811, 8812, 8820, 9000, 9001, 9002])
+        self.assertIsNone(base["model"])
+
+    def test_joint_preserves_window_and_requires_compatible_inputs(self):
+        from pxrd.prototypes.joint import propose
+
+        level = {"rows": [4], "dev": 12000}
+        log = {"levels": [level]}
+        base = {"dev": 12000, "original": [4], "model": {"parents": [], "dev": 8800}}
+        preserved, counts = propose(None, None, log, None, base)
+        self.assertIs(preserved, base)
+        self.assertEqual(counts, {"preserved": 1})
+        for invalid in (dict(base, dev=12001), dict(base, model={"parents": [2], "dev": 8800})):
+            with self.assertRaises(ValueError):
+                propose(None, None, log, None, invalid)
+        level.update(dev=8560, missing=0, positive=1)
+        public = dict(base, dev=8560, model=None)
+        fallback, counts = propose(None, None, log, None, public)
+        self.assertIs(fallback, public)
+        self.assertFalse(counts["examined"])
+
+    def test_joint_rechecks_every_finalist_and_filters_the_residual(self):
+        from unittest.mock import patch
+
+        from pxrd.prototypes import joint
+
+        level = {"rows": [3, 4], "dev": 14000, "missing": 1}
+        log = {"levels": [{"rows": [5]}, level], "shortlist": [[], []]}
+        base = {"dev": 14000, "original": [3, 4], "model": None}
+        report = {"old": 14000, "new": 9360, "outside": 320, "stressed": 3800, "penalty": 0}
+        # 9360 is good on a relative basis but above the absolute cutoff.
+        trial = dict(base, model={"parents": [5], "witness": [5], "dev": 9360}, confirmation=report)
+        with (
+            patch.object(joint, "Scan"),
+            patch.object(joint, "challengers", return_value=[{}, {}]),
+            patch.object(joint.window, "propose", return_value=(trial, {"screened": 2})) as verify,
+        ):
+            fallback, counts = joint.propose(None, None, log, None, base)
+            self.assertIs(fallback, base)
+            self.assertEqual(counts["rejected"], 1)
+            verify.assert_called_once_with(None, None, level, base, [{}, {}], protect_window=True)
+            report["new"] = trial["model"]["dev"] = 8600
+            accepted, counts = joint.propose(None, None, log, None, base)
+            self.assertIs(accepted, trial)
+            self.assertEqual((counts["added"], counts["alternative"], counts["multi"]), (1, 1, 1))
+            trial["model"]["witness"] = [6]
+            with self.assertRaises(ValueError):
+                joint.propose(None, None, log, None, base)

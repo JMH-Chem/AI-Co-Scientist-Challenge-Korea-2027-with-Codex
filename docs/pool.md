@@ -244,3 +244,5 @@ N WINDOW가 생성했던 84건을 유지했다. 남은 관측에서 34개 제안
 | 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
 |---|---|---:|---|---|
 | ANCHORWINDOW | J WINDOW | 4 | 채점 | `30808942d2cb60ff5286c022e234278e8c82448bd84fb17ba94e35fdefbb1e30` |
+
+[사전 동결](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/5188be8) 후 J ANCHORWINDOW를 공식 개발용 채점기로 평가했다. J WINDOW에서 상 수를 유지한 채 네 시료의 구성이 바뀌었다. 결과는 1,750/2,000건(87.50%)으로 1~4상별 939·301·261·249건이다. 정답 전환 0건, 오답 전환 0건이며 결과 파일도 J WINDOW와 바이트 단위로 같다. SHA-256은 `590bfc469fcaadc4ace6434e62c669fec954438cb6d4ee3c7e57d0c1991f6f7c`다. 별도 개선으로 세지 않고 J WINDOW를 유지한다.
