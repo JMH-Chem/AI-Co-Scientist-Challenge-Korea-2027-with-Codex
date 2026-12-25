@@ -1,15 +1,17 @@
-"""The optional low-memory data path must preserve scores and candidate order."""
+"""The mapped and contiguous data paths must preserve scores and candidate order."""
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pxrd_cpu
 import pxrd_response
 
 from pxrd.common import STICK
-from pxrd.expand import segments
+from pxrd.expand import segments, sparse
 from pxrd.search.beam import project_blocks
 
 
@@ -24,6 +26,16 @@ class MappedPartsTest(unittest.TestCase):
         self.all = segments.load(root)
         self.view = segments.MappedParts(segments.paths(root))
         self.spans = np.array([[12, 1], [0, 2], [18, 0], [18, 2], [12, 1], [30, 0]], dtype="i8")
+
+    def test_refit_default_and_legacy_override(self):
+        with patch.dict(os.environ), patch.object(sparse, "load") as load:
+            os.environ.pop("PXRD_MAP_PARTS", None)
+            inputs = [["Li", "O"]]
+            for value, expected in ((None, True), ("0", False), ("1", True)):
+                if value is not None:
+                    os.environ["PXRD_MAP_PARTS"] = value
+                self.assertIs(sparse.load_refit(inputs), load.return_value)
+                load.assert_called_with(inputs, mapped=expected)
 
     def test_equal_native_scores_with_mixed_order_and_repeat(self):
         rng = np.random.default_rng(41)

@@ -121,7 +121,8 @@ class Pool:
 
 
 def load_refit(elements):
-    return load(elements, mapped=os.environ.get("PXRD_MAP_PARTS") == "1")
+    """Share file-backed pages across refits. Set PXRD_MAP_PARTS=0 for a contiguous copy."""
+    return load(elements, mapped=os.environ.get("PXRD_MAP_PARTS", "1") == "1")
 
 
 def load(elements, *, mapped=False):
