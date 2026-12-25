@@ -13,7 +13,7 @@ from pathlib import Path
 import numpy as np
 import pxrd_cpu
 
-from pxrd.expand import segments
+from pxrd.expand import layer, segments
 from pxrd.expand.merge import reduced
 from pxrd.library import decode
 
@@ -21,7 +21,8 @@ FILES = ("expanded.db", "spans.bin", "sparse.bin", "chemistry.json", "source_sta
 
 
 def checked_files(directory):
-    return (*FILES[:2], *(v.name for v in segments.paths(directory)), *FILES[3:])
+    prefix = (layer.BASE_FILE,) if (directory / layer.BASE_FILE).is_file() else ()
+    return (*FILES[:2], *prefix, *(v.name for v in segments.paths(directory)), *FILES[3:])
 
 
 def readonly(path):
@@ -61,7 +62,7 @@ def add(db, bins, spans, chem, path, name, prefix_bytes=0):
                 raise ValueError("incomplete diffraction shard")
             if signature in signatures:
                 db.execute(
-                    "insert into aliases values (?,?,?)", (signatures[signature], name, label)
+                    "insert into main.aliases values (?,?,?)", (signatures[signature], name, label)
                 )
                 stats["duplicates"] += 1
                 continue
@@ -75,7 +76,7 @@ def add(db, bins, spans, chem, path, name, prefix_bytes=0):
             )
             nums = np.frombuffer(z, "u1").astype("<i4").tobytes()
             db.execute(
-                "insert into systems values (?,?,?,?,?,?,?)",
+                "insert into main.systems values (?,?,?,?,?,?,?)",
                 (key, name, label, nums, xyz.tobytes(), cell, reduced(z)),
             )
             stats["kept"] += 1
@@ -87,19 +88,22 @@ def add(db, bins, spans, chem, path, name, prefix_bytes=0):
     return dict(stats)
 
 
-def extend(output, names, base=Path("."), stage=Path("staging"), *, share_lines=False):
+def extend(
+    output, names, base=Path("."), stage=Path("staging"), *, share_lines=False, share_db=False
+):
     """Finish in a private partial directory. Never update the old bank in place."""
     start = time.monotonic()
     if output.exists():
         raise FileExistsError(output)
+    layer.require_flat(base)
     root = output.with_name(output.name + ".partial")
     root.mkdir()
     reports = json.loads((base / "source_stats.json").read_text())
     chem = {bytes(v): i for i, v in enumerate(json.loads((base / "chemistry.json").read_text()))}
-    for name in FILES[:2]:
+    for name in FILES[int(share_db) : 2]:
         shutil.copyfile(base / name, root / name)
     lines, prefix_bytes = segments.prepare(base, root, share_lines)
-    db = sqlite3.connect(root / "expanded.db")
+    db = layer.create_suffix(root, base) if share_db else sqlite3.connect(root / "expanded.db")
     db.executescript("pragma journal_mode=off; pragma synchronous=off; pragma cache_size=-131072;")
     try:
         with (
@@ -135,5 +139,16 @@ if __name__ == "__main__":
         action="store_true",
         help="use immutable links to preceding line files, materialize in RAM during retrieval",
     )
+    parser.add_argument(
+        "--share-db",
+        action="store_true",
+        help="store only the SQLite suffix, retaining an immutable link to a flat base",
+    )
     args = parser.parse_args()
-    extend(args.output, args.shards, base=args.base, share_lines=args.share_lines)
+    extend(
+        args.output,
+        args.shards,
+        base=args.base,
+        share_lines=args.share_lines,
+        share_db=args.share_db,
+    )

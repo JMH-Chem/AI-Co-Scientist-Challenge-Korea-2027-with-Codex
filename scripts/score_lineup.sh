@@ -18,7 +18,7 @@ from pxrd.refit.lineup import RUNS, digest
 
 plan, tag, *arms = sys.argv[1:]
 data = json.loads(Path(plan).read_text())
-if tag not in ("af", "n", "extended", "j", "k") or len(arms) != len(set(arms)):
+if tag not in ("af", "n", "extended", "j", "k", "l") or len(arms) != len(set(arms)):
     raise ValueError("unknown bank or repeated comparison")
 for requested in arms:
     item = data[tag + "-" + requested]

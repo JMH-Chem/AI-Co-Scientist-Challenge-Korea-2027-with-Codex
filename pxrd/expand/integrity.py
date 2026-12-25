@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.expand import segments
-from pxrd.expand.append import checked_files, readonly
+from pxrd.expand import layer, segments
+from pxrd.expand.append import checked_files
 from pxrd.expand.sparse import INDEX
 
 
@@ -52,11 +52,21 @@ def inspect(folder, base=None):
     manifest = (folder / "union.sha256").read_text().splitlines()
     require(len(manifest) == len(hashes), "invalid hash manifest")
     require({f"{v}  {k}" for k, v in hashes.items()} == set(manifest), "digest mismatch")
-    db = readonly(folder / "expanded.db")
+    db = layer.open_bank(folder)
     try:
         require(db.execute("pragma quick_check").fetchall() == [("ok",)], "invalid SQLite file")
         n, lo, hi = db.execute("select count(*),min(id),max(id) from systems").fetchone()
         require(lo == 1 and n == hi, "non-contiguous IDs")
+        if layer.layered(db):
+            require(
+                db.execute("pragma prefix.quick_check").fetchall() == [("ok",)], "invalid prefix"
+            )
+            size, first, last = db.execute(
+                "select count(*),min(id),max(id) from prefix.systems"
+            ).fetchone()
+            low = db.execute("select min(id) from main.systems").fetchone()[0]
+            require(first == 1 and size == last, "non-contiguous prefix")
+            require(low is None or low == size + 1, "overlapping or incomplete suffix")
         groups = {
             src: (count, start, end)
             for src, count, start, end in db.execute(
@@ -102,27 +112,33 @@ def inspect(folder, base=None):
                     == segments.logical_digest(parts, segments.size(old_parts)),
                     "diffraction prefix mismatch",
                 )
-            db.execute(
-                "attach database ? as before",
-                ((base / "expanded.db").absolute().as_uri() + "?mode=ro&immutable=1",),
-            )
-            require(
-                db.execute("select count(*) from before.systems").fetchone()[0] == frozen,
-                "incorrect base database size",
-            )
-            mismatch = db.execute(
-                """select a.id from before.systems a join main.systems b using(id)
-                   where a.source is not b.source or a.label is not b.label
-                   or a.numbers is not b.numbers or a.positions is not b.positions
-                   or a.cell is not b.cell or a.formula is not b.formula limit 1"""
-            ).fetchone()
-            require(mismatch is None, "a prior public structure changed")
-            previous = db.execute(
-                """select a.id from before.aliases a left join main.aliases b on a.rowid=b.rowid
-                   where a.id is not b.id or a.source is not b.source or a.label is not b.label
-                   limit 1"""
-            ).fetchone()
-            require(previous is None, "a prior alias changed")
+            if layer.layered(db):
+                require(size == frozen, "incorrect prefix size")
+                require(
+                    digest(base / "expanded.db") == hashes[layer.BASE_FILE], "wrong SQLite prefix"
+                )
+            else:
+                db.execute(
+                    "attach database ? as before",
+                    ((base / "expanded.db").absolute().as_uri() + "?mode=ro&immutable=1",),
+                )
+                require(
+                    db.execute("select count(*) from before.systems").fetchone()[0] == frozen,
+                    "incorrect base database size",
+                )
+                mismatch = db.execute(
+                    """select a.id from before.systems a join main.systems b using(id)
+                       where a.source is not b.source or a.label is not b.label
+                       or a.numbers is not b.numbers or a.positions is not b.positions
+                       or a.cell is not b.cell or a.formula is not b.formula limit 1"""
+                ).fetchone()
+                require(mismatch is None, "a prior public structure changed")
+                previous = db.execute(
+                    """select a.id from before.aliases a left join main.aliases b on a.rowid=b.rowid
+                       where a.id is not b.id or a.source is not b.source or a.label is not b.label
+                       limit 1"""
+                ).fetchone()
+                require(previous is None, "a prior alias changed")
     finally:
         db.close()
     return {

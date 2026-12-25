@@ -23,8 +23,11 @@ def expanded():
 
 
 def connect():
-    path = "expanded.db" if expanded() else "MP500.db"
-    return sqlite3.connect(f"file:{path}?mode=ro&immutable=1", uri=True)
+    if expanded():
+        from pxrd.expand.layer import open_bank
+
+        return open_bank()
+    return sqlite3.connect("file:MP500.db?mode=ro&immutable=1", uri=True)
 
 
 def decode(row):

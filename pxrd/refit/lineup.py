@@ -149,7 +149,7 @@ def exports(root, tag, methods):
 def plan(a):
     base = {}
     for path, tag, header in a.prior:
-        if tag not in ("af", "n", "extended", "j", "k") or (tag == a.tag and not a.arms):
+        if tag not in ("af", "n", "extended", "j", "k", "l") or (tag == a.tag and not a.arms):
             raise ValueError("invalid prior catalogue")
         methods = header.split(",")
         if not set(methods).issubset(RUNS):
@@ -158,7 +158,8 @@ def plan(a):
         if set(base).intersection(records):
             raise ValueError("repeated prior prediction")
         base.update(records)
-    defaults = {"j": ("P", "FBCA"), "k": ("P", "WINDOW", "FB", "FBCA", "FBV", "SUB")}
+    complete = ("P", "WINDOW", "FB", "FBCA", "FBV", "SUB")
+    defaults = {"j": ("P", "FBCA"), "k": complete, "l": complete}
     selected = a.arms or defaults.get(a.tag, PRIMARY)
     files, records = exports(a.root, a.tag, selected)
     eligible = decide(base, records)
@@ -167,7 +168,7 @@ def plan(a):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("tag", choices=["af", "n", "extended", "j", "k"])
+    p.add_argument("tag", choices=["af", "n", "extended", "j", "k", "l"])
     p.add_argument("--root", type=Path, default=Path("."))
     p.add_argument("--arms", nargs="+", choices=list(RUNS))
     p.add_argument(

@@ -5,11 +5,11 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 data=$(realpath "${1:?verified additions directory}")
 inputs=$(realpath "${2:?development inputs directory}")
-tag=${3:?af, n, extended, j or k}
+tag=${3:?af, n, extended, j, k or l}
 mask=$(realpath "${4:?public donor exclusion mask}")
 workers=${5:-2}
 archive="${tag}window.zip"
-case "$tag" in af|n|extended|j|k) ;; *) exit 2;; esac
+case "$tag" in af|n|extended|j|k|l) ;; *) exit 2;; esac
 [[ "$workers" =~ ^[1-9][0-9]*$ ]] || exit 2
 test ! -e runs && test ! -e "$archive" && test ! -e "$archive.partial" || exit 2
 printf '%s  %s\n' \

@@ -117,8 +117,49 @@ class PreciseTest(unittest.TestCase):
             self.assertEqual(segments.load(shared).tobytes(), (out / "sparse.bin").read_bytes())
             from contextlib import chdir
 
+            from pxrd.expand.layer import BASE_FILE, open_bank
             from pxrd.expand.sparse import SparseBank
+            from pxrd.library import connect
 
+            compact = root / "compact"
+            extend(compact, ["more"], root, root, share_db=True, share_lines=True)
+            same = inspect(compact, root)
+            self.assertEqual(same["logical_lines_sha256"], direct["logical_lines_sha256"])
+            self.assertEqual(same["rows"], direct["rows"])
+            self.assertEqual(same["aliases"], direct["aliases"])
+            self.assertTrue((compact / BASE_FILE).samefile(root / "expanded.db"))
+            with chdir(compact):
+                pair = connect()
+                flat = open_bank(out)
+                for sql, args in [
+                    ("select * from systems order by id", ()),
+                    ("select * from aliases order by id", ()),
+                    ("select * from systems where formula=?", (self.z,)),
+                    ("select * from systems where id=?", (1,)),
+                    ("select * from systems where id=?", (2,)),
+                ]:
+                    self.assertEqual(
+                        pair.execute(sql, args).fetchall(), flat.execute(sql, args).fetchall()
+                    )
+                for idx in (0, 1):
+                    np.testing.assert_array_equal(lines(pair, idx), lines(flat, idx))
+                plan = list(
+                    pair.execute("explain query plan select * from systems where id=?", (2,))
+                )
+                self.assertEqual(sum("INTEGER PRIMARY KEY" in q[-1] for q in plan), 2)
+                with self.assertRaises(sqlite3.OperationalError):
+                    pair.execute("delete from main.systems")
+                with self.assertRaises(sqlite3.OperationalError):
+                    pair.execute("delete from prefix.systems")
+                pair.close()
+                flat.close()
+            with self.assertRaisesRegex(ValueError, "layered"):
+                extend(root / "nested_db", [], compact, root, share_db=True)
+            (compact / BASE_FILE).unlink()
+            with self.assertRaisesRegex(ValueError, "missing immutable"):
+                open_bank(compact)
+            with self.assertRaises(ValueError):
+                inspect(compact, root)
             with chdir(shared):
                 prefix = SparseBank(first_rows=1)
                 self.assertIsInstance(prefix.data, np.memmap)

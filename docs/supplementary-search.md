@@ -616,3 +616,37 @@ NOQ가 낸 2,000건의 CIF 집합은 N FBV와 모두 같아 다시 채점하지 
 | SUB | K FBV | 3 | 채점 | `b443c346e3f6f9b97004020eb54148d48ee0e6de5be9b55e14fcaeefa7353dc0` |
 
 K의 6개 예측이 모두 별도 채점 대상이다. 5,199,597개 구조와 같은 관측으로 만든 K WINDOW의 ZIP에는 시료 2,000건과 서로 다른 CIF 3,978개가 들어 있다. ZIP의 SHA-256은 `ae43a5b217ac0422b0f5ab730d12c63697cd7c1bff63615f03d8717d4b3686ea`다. N WINDOW와 82건에서 파일 구성이 다르다. CIF 바이트가 달라도 공식 판정 결과가 같을 수 있다.
+
+## K의 공식 개발용 결과
+
+| 방법 | N 정답 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 완전 복원율 | 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| P | 1717 | 934 | 297 | 257 | 233 | 1721 | 86.05% | 4 / 0 |
+| FBCA | 1744 | 938 | 300 | 261 | 249 | 1748 | 87.40% | 4 / 0 |
+| FB | 1739 | 936 | 299 | 259 | 249 | 1743 | 87.15% | 4 / 0 |
+| FBV | 1744 | 938 | 300 | 261 | 249 | 1748 | 87.40% | 4 / 0 |
+| SUB | 1745 | 939 | 300 | 261 | 249 | 1749 | 87.45% | 4 / 0 |
+| WINDOW | 1747 | 939 | 301 | 261 | 249 | 1750 | 87.50% | 3 / 0 |
+
+각 열의 분모는 1,000·334·333·333건이다. 얻음과 잃음은 N의 **같은 방법**과 쌍을 지어 셌다. 방법별 [동결](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/d376d70) 후에만 채점했다. K의 P에서 WINDOW로 바꾸면 33건을 얻고 4건을 잃는다. FB에서 출발하면 7건을 얻고 손실은 없다. FBCA와 FBV의 공식 판정은 전부 같다. FBV에서 SUB로, SUB에서 WINDOW로 바꾸면 각각 1건씩 추가로 맞힌다.
+
+K WINDOW와 J WINDOW는 1,750건으로 동점이며 상 수별 정답도 같다. 시료별 판정은 두 건에서 갈린다. 양쪽이 한 건씩 더 맞힌다. 개발용 성적만으로 두 DB의 우열을 정할 수 없다. 동률이면 공개 구조가 적고 기존 재현 절차가 있는 J를 유지한다. K ZIP을 별도 디렉터리에서 풀어 공식 채점한 JSON은 최초와 바이트 단위로 일치했다. SHA-256은 `b821b668332ac914004b85220baa7a5148716c4ee84278241f2d839dad32d3e1`다. 같은 입력의 포장과 채점만 재검증한 것이다.
+
+## L 통합 검색의 사전 결정
+
+J와 K의 집계 결과를 본 뒤 세운 탐색적 실험이다. 이미 사용한 공개 구조를 한 번에 검색하는 효과를 살핀다. K의 5,199,597개를 고정하고 H와 J의 추가분을 원래 순서대로 이어 붙인다. 조성 및 장식된 원자 배열을 기준으로 기존 append의 중복 처리 규칙을 적용한다. N 이후의 추가 순서는 viva_aflow, oqmd21, jarvis25, cod_exp, nomad_stages, nomad_xml, nomad_second로 고정한다. 원래의 독립적인 기증 구조 마스크와 합성 학습 모델을 유지한다. 기존 제출 후보를 입력으로 읽거나 정오 결과로 시료별 후보를 선택하지 않는다.
+
+주 비교는 WINDOW의 J·K 대비 정답 수다. K의 동일한 여섯 방법을 다시 적용하고 동일 파일은 재채점하지 않으며 한 건만 바뀌면 보류한다. 모든 개발용 예측을 동결하고 이전에 채점한 결과와 바이트 차이만 집계한 후에 공식 채점한다. 한두 건의 변화는 일반화 근거로 삼지 않는다. 별도 [새 합성 검증](prospective.md)의 비교 대상과 분석 계획은 변경하지 않는다.
+
+큰 DB 복사 없이 실행하려면 [읽기 전용 SQLite 접두부](../pxrd/expand/layer.py)와 분할 회절선 파일을 사용한다. SQLite의 기본 파일은 추가 행만 담는다. `pxrd.library.connect()`로 접속해야 두 파일을 합친 표를 읽는다. SHA-256 목록에 두 DB를 모두 기록하며 새 구조의 ID는 고정된 마지막 ID 다음부터 부여한다. 중첩된 접두부는 허용하지 않는다. 원본 DB와 회절선 파일은 계속 보존해야 한다. 별도 공간이 충분하면 [재구축 스크립트](../scripts/replay_bank.sh)에서 원래 3,983,209개로부터 `l full`로도 만들 수 있다.
+
+```bash
+# 공개 추가분 및 먼저 검증한 K가 있는 작업 폴더에서 실행
+sha256sum --check --quiet additions.sha256 j-additions.sha256 k-additions.sha256
+(cd kdb && sha256sum --check --quiet union.sha256)
+python -m pxrd.expand.append ldb oqmd21 jarvis25 cod_exp nomad_stages nomad_xml nomad_second \
+  --base kdb --share-lines --share-db
+python -m pxrd.expand.integrity ldb --base kdb
+(cd ldb && PXRD_MAP_PARTS=1 bash "$REPO/scripts/replay_window.sh" .. \
+  ../pxrd-challenge/inputs l ../precision/donor-mask.bin 2)
+```
