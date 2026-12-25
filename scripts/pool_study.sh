@@ -44,16 +44,17 @@ families=(exchange anchor partners co_phases orbit vacancy anrl)
 single=false
 case "$task" in
     anchorwindow) families=(anchor); single=true ;;
-    reanchor|alexwindow)
+    reanchor|alexwindow|axis)
         sha256sum --quiet --check "$control/frozen.sha256"
         primary="$control/final.jsonl"
-        if [[ "$task" == reanchor ]]; then families=(reanchor); else families=(alex); fi
+        if [[ "$task" == alexwindow ]]; then families=(alex); else families=("$task"); fi
         single=true ;;
 esac
 extra=()
 raw="pool-raw-$key"
 mkdir -p "$raw"
 for family in "${families[@]}"; do
+    aux=()
     donors="$masks/donor-mask.bin"
     expected=2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718
     if [[ "$family" == anrl ]]; then
@@ -62,6 +63,10 @@ for family in "${families[@]}"; do
     elif [[ "$family" == alex ]]; then
         donors="$masks/alex.json"
         expected=2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081
+    elif [[ "$family" == axis ]]; then
+        donors="$masks/axis-templates.json"
+        aux=("$masks/anrl.json" "$masks/ordered.json")
+        expected=0c6f75ca0b6adbb6e6541dc98bf4361ceb78e5dbd7793ce954d1b2b7c87bc130
     fi
     if [[ "$part" != predict ]]; then donors=${donors#./}; fi
     printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
@@ -79,13 +84,13 @@ for family in "${families[@]}"; do
         if [[ ! -e "$manifest" ]]; then
             python -W ignore -m pxrd.prototypes.complete "$inputs" "$fit" "$picks" "$path" \
                 --donors "$donors" --family "$family" --preserve "$primary" --workers "$jobs"
-            sha256sum "$fit" "$picks" "$primary" "$donors" "$path" >"$manifest"
+            sha256sum "$fit" "$picks" "$primary" "$donors" "$path" "${aux[@]}" >"$manifest"
         fi
     elif [[ "$task" != compare && "$task" != spread && "$task" != protect && "$task" != adequate && "$task" != anchorwindow ]]; then
         continue
     fi
     sha256sum --check --quiet "$manifest"
-    for name in "$fit" "$picks" "$primary" "$donors" "$path"; do
+    for name in "$fit" "$picks" "$primary" "$donors" "$path" "${aux[@]}"; do
         grep -Fqx "$(sha256sum "$name")" "$manifest"
     done
     extra+=("$path")

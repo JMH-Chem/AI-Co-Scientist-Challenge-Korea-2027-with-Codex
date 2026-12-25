@@ -31,3 +31,22 @@
 조정 세 조건을 통과해야 별도 점검을 진행한다. 두 단계가 모두 통과하면 N과 J에서 제출물을 별도로 산출한다. 앞선 공식 채점 결과들과 비교해 두 건 이상의 시료에서 구성이 달라진 경우에만 동결 목록을 등록한 뒤 공식 채점한다.
 
 원형이 합성 정답과 같거나 비슷할 수 있다. 원본 또는 출처를 뺀 경우에도 모든 동치 구조를 제거하지는 않는다. 새 본선 구조군에 대한 일반화 성능으로 해석할 수 없다.
+
+## 원형 목록 및 재현
+
+[가설과 코드](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/f2c0a1e)를 기록했다. Alexandria 223,791건 중 범위 밖 203,774건, 대칭 불일치 2,766건, 관용 셀 검사 제외 1,750건, 크기 제한 845건 및 이름 불일치 2건이 있다. 14,654건에서 5,597개 그룹을 얻었다. 1·2·3·4종 자리별 122·2,000·2,421·1,054개다. 생성한 파일 SHA-256은 `0c6f75ca0b6adbb6e6541dc98bf4361ceb78e5dbd7793ce954d1b2b7c87bc130`이다. ANRL 669개와 ORDERED 632개를 더해 총 6,898개의 두 축 원형을 조사한다.
+
+```bash
+# 기존 WINDOW, Alexandria 압축 파일 및 ANRL과 ORDERED 두 목록이 있는 작업 폴더
+bash "$repo/scripts/build_refit.sh" native-cells
+export PYTHONPATH="$PWD/native-cells:$repo" PYTHONSAFEPATH=1
+python -W ignore -m pxrd.prototypes.alexandria surveys/alex-templates.tar.bz2 \
+    precision/axis-templates.json --axial
+cd precision
+for bank in full miss cross; do
+    bash "$repo/scripts/pool_study.sh" tune "$bank" 1 axis
+done
+# 통과한 경우에만 test로 바꾸어 반복한다.
+# 두 단계를 모두 통과하면 ndb와 jdb에서 각기 실행한다.
+# bash "$repo/scripts/pool_study.sh" predict n 1 axis
+```
