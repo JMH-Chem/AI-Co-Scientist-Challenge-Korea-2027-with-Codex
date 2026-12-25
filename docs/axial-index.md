@@ -210,3 +210,7 @@ for bank in full miss cross; do
 done
 # 통과하면 test로 반복한다. 둘 다 통과하면 ndb와 jdb에서 predict n 1 reindex와 predict j 1 reindex를 실행한다.
 ```
+
+### REINDEX의 원본 포함 조정
+
+생성물의 편차가 컸던 2건 모두 기기를 다시 맞춘 뒤에도 조사 조건을 충족했다. 초기 적합을 마친 18개 중 12개를 비교해 공개 적합 대비 WINDOW 조건을 만족한 시료가 2개였으나, 절대 편차 상한과 기존 생성물 대비 검사를 모두 통과한 경우는 없었다. 기존 RECONSIDER와 같은 1,181/1,200건이다. 1~4상별로 594·197·195·195건을 맞혔고 동결 목록 SHA-256은 `14bf2b70109e76b57d078baa13fcdd2c4b70d4de5e0b7e46cb38821dd597e2d7`이다.
