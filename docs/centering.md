@@ -68,3 +68,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 centering || exit 1
 done
 ```
+
+## 원본 포함 별도 점검
+
+1,200건 모두 기존 생성을 다시 검사할 기준에 들지 않았다. 정답은 1,190건(600·200·196·194건)으로 유지했다. 동결 목록 SHA-256은 `d0cb99d7d8cc7b72c5beddcd371cefd529b7f08cf4f857e922711bba78e8fa27`이다.
