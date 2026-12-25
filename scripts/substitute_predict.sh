@@ -2,7 +2,7 @@
 # Input-only staged proposals. The caller chooses only validated families.
 set -euo pipefail
 bank=${1:?af, n, extended or j}
-family=${2:?fbv, substitution, exchange, anchor, partners, co_phases, orbit, vacancy or anrl}
+family=${2:?fbv, substitution, exchange, anchor, partners, co_phases, orbit, vacancy, anrl or ordered}
 jobs=${3:-1}
 mask=${4:-../precision/donor-mask.bin}
 previous=${5:-substitution}
@@ -11,7 +11,7 @@ case "$family" in
     fbv|substitution)
         prior="sites-$bank.jsonl"
         parent=fcav ;;
-    exchange|anchor|partners|co_phases|orbit|vacancy|anrl)
+    exchange|anchor|partners|co_phases|orbit|vacancy|anrl|ordered)
         case "$family/$previous" in
             */substitution|anchor/exchange|partners/exchange|partners/anchor|co_phases/exchange|co_phases/anchor|co_phases/partners) ;;
             *) echo "Invalid proposal order" >&2;exit 2;;
@@ -33,6 +33,9 @@ else
     if [[ "$family" == anrl ]]; then
         mask=${4:-../precision/anrl.json}
         expected=57111dd924f608fe0498efadf4bf7fa1b87301d66ddf64bc6dff2953c7254015
+    elif [[ "$family" == ordered ]]; then
+        mask=${4:-../precision/ordered.json}
+        expected=ebe205539e7ef27860d20ef75af3ed7a163662d3698958918f83412078297e32
     fi
     printf '%s  %s\n' "$expected" "$mask" | sha256sum --quiet --check -
     out="$family-$bank"

@@ -8,7 +8,7 @@ jobs=${3:-1}
 family=${4:-substitution}
 case "$family" in
     substitution) stem=substitute; prior="sites-$part-$bank.jsonl";;
-    exchange|anchor|partners|co_phases|orbit|vacancy|anrl) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
+    exchange|anchor|partners|co_phases|orbit|vacancy|anrl|ordered) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
     *) exit 2;;
 esac
 case "$part" in
@@ -38,6 +38,9 @@ expected=2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718
 if [[ "$family" == anrl ]]; then
     donors=anrl.json
     expected=57111dd924f608fe0498efadf4bf7fa1b87301d66ddf64bc6dff2953c7254015
+elif [[ "$family" == ordered ]]; then
+    donors=ordered.json
+    expected=ebe205539e7ef27860d20ef75af3ed7a163662d3698958918f83412078297e32
 fi
 printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
 if [[ "$family" != substitution ]]; then

@@ -116,11 +116,16 @@ def prepare(motifs):
     return {k: Group.build(v) for k, v in sorted(groups.items())}
 
 
-def initialize(path):
+def initialize(path, *, ordered=False):
     global groups
     doc = json.loads(path.read_bytes())
     info = doc["summary"]
-    if info["source"] != encyclopedia.SOURCE or info["edition"] != encyclopedia.EDITION:
+    if ordered:
+        from pxrd.prototypes import ordering
+
+        if info["source"] != ordering.SOURCE or info["limits"] != ordering.LIMITS:
+            raise ValueError("expected the anonymous ordered parent lattices")
+    elif info["source"] != encyclopedia.SOURCE or info["edition"] != encyclopedia.EDITION:
         raise ValueError("expected the anonymous AFLOW encyclopedia")
     motifs = [decorate.from_json(v) for v in doc["models"]]
     if len(motifs) != info["eligible"] or len({m.identifier for m in motifs}) != len(motifs):

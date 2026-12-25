@@ -406,3 +406,12 @@ bash "$repo/scripts/substitute_predict.sh" n vacancy 1
 | FBV | N FBV | 5 | 채점 | `f57dd949796aa3b912a1f5d3062a77652afcfece7a799dfc81ee9adad518a6bb` |
 | SUB | H FBV | 3 | 채점 | `9ffaa204e1346fa289a565fc5c17395a6a91b079304a32537b3e6c19506e9fe6` |
 | WINDOW | N WINDOW | 5 | 채점 | `a5edfce9bbad4bfcc43c161d575b52ebdcc06456bd5b60967ac5f641252feb83` |
+
+### SPREAD의 원본 포함 및 원본 한 개 제외 별도 점검
+
+비교 대상은 WINDOW다. 한 원본을 제외한 합성에서 시료 100건이 추가 변경됐다. 9건을 더 맞히고 1건을 잃어 537건에서 545건으로 늘었다. 상 수별 정답은 324→326, 85→88, 64→64, 64→67이다. 원본 포함에서는 추가 변경이 없었고 1,190건을 유지했다. 출처 전체 제외의 별도 점검까지 통과해야 개발용 적용을 결정한다.
+
+| 점검 | 동결 목록 SHA-256 |
+|---|---|
+| 원본 포함 | `184063d17cb898817c06208d8ff7ed8c0c999f3249491d7fc6dac7a8bc6dcc1e` |
+| 원본 한 개 제외 | `2e0931a40dcbd123c382fb8279816bac2c415faa24dfefadb206644836415186` |

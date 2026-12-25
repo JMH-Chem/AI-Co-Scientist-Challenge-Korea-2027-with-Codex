@@ -50,6 +50,7 @@ RUNS.update(
     MPRELAX=("mp_relax", ""),
     NXML=("nomad_extra", ""),
     ANRL=("anrl", ""),
+    ORDERED=("ordered", ""),
     SPREAD=("spread", ""),
     POOL=("pool", ""),
     POOLSPREAD=("poolspread", ""),
