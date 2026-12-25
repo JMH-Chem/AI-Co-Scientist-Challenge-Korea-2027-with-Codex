@@ -904,3 +904,17 @@ python -W ignore -m pxrd.expand.incremental "$dev/reference" \
 ### NMP의 합성 조정
 
 NMP의 보조 검색은 앞선 FBV 결과를 유지했다. 원본 포함 1,181/1,200건과 초기 출처 제외 391/600건에서 새로 엄격한 채택 기준을 충족한 제안은 없었다. 1~4상 정답 수는 각각 594·197·195·195건 및 225·56·54·56건이었다. 원본 포함 동결 목록 SHA-256은 `0da7bac3f78672f1dde546282eba9d3a792757eb9751bfb917fd0f245ed11243`, 출처 제외는 `f107b52dcc0139b0a755c9a8bb1583f432ade15fc3540f3209994c5de6b7086f`다. 이 조정은 기존 정답을 잃지 않는지를 확인하는 절차다. 별도 점검을 진행한다.
+
+### NMP의 별도 점검과 X 추가 목록 확정
+
+처음부터 원본이 있는 자료에서 1,190/1,200건(600·200·196·194건), 초기 출처 제외에서 358/600건(201·59·52·46건)을 유지했다. 엄격한 기준을 통과한 추가 제안은 없었다. 동결 목록 SHA-256은 각각 `c65213ad131eecc0952267ef24f5d78c6663aa84feb64b33629e705ad2177c7a`와 `55835a9d9f0fd83a2e6b1dd171522b146eecbaac284e5431d7bbe9d5a5bb4c3d`다.
+
+[통합 조건](#x의-3차원-공개-자료-통합-검색-계획)에 따라 NMP·VNO·VCO 세 자료를 모두 포함한다. N에서 NMP를 보조 자료로 쓴 개발용 예측은 아직 채점 여부를 검사하지 않았다. X를 구성할 때 N의 보조 자료별 실제 채점 결과를 사용하지 않는다. L 뒤에 결합할 아래 11개 출처의 SQLite, 통계, 회절선 총 33개 파일의 SHA-256을 기록하고 다시 확인했다. `x-additions.sha256` 자체의 SHA-256은 `5ddc53253c6dd40d8137ec14fc244a619bbd81867868054233a9a8d22d8cb24e`다.
+
+```bash
+python -m pxrd.expand.xbank . --register nomad_mp vnomad vcollections
+echo '5ddc53253c6dd40d8137ec14fc244a619bbd81867868054233a9a8d22d8cb24e  x-additions.sha256' | sha256sum -c -
+sha256sum --quiet --check x-additions.sha256
+# mc3d_pbe_v1 mc3d_pbesol_v1 mc3d_pbesol_v2 mp_relax mp25c nomad_extra
+# nomad_oqmd lemat_oqmd nomad_mp vnomad vcollections
+```
