@@ -75,7 +75,7 @@ def adjusted(record, changes):
     return select(dict(record, base=(base + delta).tolist()))
 
 
-def predict(y, log, record, db):
+def predict(y, log, record, db, *, smooth=False):
     groups = record["groups"]
     previous = record["balanced"]
     if select(record) != previous:
@@ -86,7 +86,8 @@ def predict(y, log, record, db):
     available = {tuple(g) for g in log["shortlist"][depth - 1]}
     if any(len(set(g)) != depth or len(g) != depth or tuple(g) not in available for g in groups):
         raise ValueError("unregistered mixture")
-    result = dict(original=record["original"], balanced=previous, dispersion=previous)
+    result = dict(original=record["original"], balanced=previous)
+    result["smooth" if smooth else "dispersion"] = previous
     # Skip cases where every candidate is already structurally compatible.
     if len(groups) == 1 or all(len(v) == len(groups) for v in record["peers"]):
         return result
@@ -95,6 +96,14 @@ def predict(y, log, record, db):
     scan = Flexible(y, db)
     scan.counts = revise(y, scan.counts)
     shape = Response(**log["contrast"]["shape"])
+    if smooth:
+        from pxrd.refit.smooth import evidence as profile
+
+        changes, selected = profile(scan, shape, groups, previous)
+        result["smooth"] = adjusted(record, changes)
+        result["intervals"] = selected
+        result["evidence"] = changes
+        return result
     evidence = []
     for group in groups:
         fit = scan.fit(tuple(group), shape)
@@ -108,11 +117,13 @@ def predict(y, log, record, db):
 
 def task(i):
     name = names[i]
-    return name, predict(profiles[i], logs[name], decisions[name], run.db)
+    return name, predict(profiles[i], logs[name], decisions[name], run.db, smooth=use_smooth)
 
 
 def main(args):
-    global names, profiles, logs, decisions
+    global names, profiles, logs, decisions, use_smooth
+    use_smooth = args.smooth
+    method = "smooth" if use_smooth else "dispersion"
     names, _, profiles = run.read(args.inputs)
     logs, decisions = map(read, (args.log, args.decisions))
     if set(names) != logs.keys() or logs.keys() != decisions.keys():
@@ -122,7 +133,7 @@ def main(args):
         for j, (key, item) in enumerate(pool.imap(task, range(len(names))), 1):
             counts.update(
                 compared=int("evidence" in item),
-                changed=int(item["balanced"] != item["dispersion"]),
+                changed=int(item["balanced"] != item[method]),
             )
             print(json.dumps([key, item], separators=(",", ":"), allow_nan=False), file=out)
             if j % 200 == 0 or j == len(names):
@@ -136,4 +147,7 @@ if __name__ == "__main__":
     parser.add_argument("decisions", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", default=1, type=int)
+    parser.add_argument(
+        "--smooth", action="store_true", help="replace the Poisson background model"
+    )
     main(parser.parse_args())

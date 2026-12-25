@@ -5,7 +5,14 @@ bank=${1:?split, separate, faint, simplex or cohort}
 part=${2:?tune or test}
 jobs=${3:-1}
 case "$part" in tune|test) ;; *) exit 2;; esac
-out="dispersion-$bank-$part"
+mode=${4:-dispersion}
+extra=()
+case "$mode" in
+    dispersion) ;;
+    smooth) extra=(--smooth) ;;
+    *) exit 2 ;;
+esac
+out="$mode-$bank-$part"
 case "$bank" in
     simplex|cohort)
         stem="$bank/$part-run/f"
@@ -24,9 +31,9 @@ esac
 mkdir "$out"
 sha256sum "$stem.jsonl" "$choices" >"$out/frozen.sha256"
 python -W ignore -m pxrd.refit.dispersion "$bank/$part" "$stem.jsonl" "$choices" \
-    "$out/decision.jsonl" --workers "$jobs"
+    "$out/decision.jsonl" --workers "$jobs" "${extra[@]}"
 sha256sum "$out/decision.jsonl" >>"$out/frozen.sha256"
 sha256sum --quiet --check "$out/frozen.sha256"
 python -W ignore -m pxrd.refit.paired "$bank/$part.json" "$stem.jsonl" \
-    --arm balanced "$out/decision.jsonl" balanced --arm dispersion "$out/decision.jsonl" dispersion \
+    --arm balanced "$out/decision.jsonl" balanced --arm "$mode" "$out/decision.jsonl" "$mode" \
     --workers "$jobs" > "$out/paired.json"
