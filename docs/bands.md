@@ -27,3 +27,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 bands || exit 1
 done
 ```
+
+## 원본 포함 조정
+
+2건을 다시 검토해 여섯 사전에서 50개 후보를 얻었다. 12개를 선별하고 12개를 정밀 확인했다. 공개 조합 대비 상대 검사를 통과한 2건 모두 기존 생성물과의 비교에서 탈락했다. 1,181건(594·197·195·195건)을 유지했으며 상한 대조와 VARIANTS, BANDS의 예측 파일은 바이트 단위로 같았다. 두 판정 집계도 같았다. 동결 목록 SHA-256은 `f5c73c0e5d488835c3d375916182590f0d6eb4e047d0f8bb782ba96f97efd7f3`이다.
