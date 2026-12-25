@@ -262,7 +262,13 @@ def main(args):
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.variants:
+    if args.mono:
+        from pxrd.prototypes import mono
+
+        mono.initialize(args.library)
+        family = (mono,)
+        solver = reindex
+    elif args.variants:
         from pxrd.prototypes import variants
 
         family = variants.libraries(args.library)
@@ -306,6 +312,9 @@ if __name__ == "__main__":
     metrics = p.add_mutually_exclusive_group()
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
+    metrics.add_argument(
+        "--mono", action="store_true", help="index monoclinic cells after VARIANTS"
+    )
     metrics.add_argument("--variants", action="store_true", help="search additional geometries")
     metrics.add_argument(
         "--residual", type=Path, metavar="ORTHO_LIBRARY", help="check the public fit"

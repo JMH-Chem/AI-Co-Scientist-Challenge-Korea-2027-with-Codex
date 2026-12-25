@@ -8,7 +8,7 @@ task=${4:-joint}
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal) ;;
+    joint|reindex|variants|residual|marginal|mono) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -48,6 +48,15 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
+elif [[ "$task" == mono ]]; then
+    control="variants-$key"
+    flags=(--mono)
+    extra=("$control/frozen.sha256")
+    if [[ "$part" == predict ]]; then
+        for stage in protected reconsider reindex variants; do
+            sha256sum --check --quiet "runs/$bank$stage.sha256"
+        done
+    fi
 elif [[ "$task" == variants || "$task" == residual || "$task" == marginal ]]; then
     control="reindex-$key"
     flags=(--variants)
@@ -72,6 +81,9 @@ expected=0c6f75ca0b6adbb6e6541dc98bf4361ceb78e5dbd7793ce954d1b2b7c87bc130
 if [[ "$task" == ortho ]]; then
     donors="$lib/alex.json"
     expected=2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081
+elif [[ "$task" == mono ]]; then
+    donors="$lib/mono.json"
+    expected=$(python -c 'from pxrd.prototypes.mono_sources import DIGEST; print(DIGEST)')
 elif [[ "$task" == variants ]]; then
     donors="$lib/variants.json"
     expected=55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3

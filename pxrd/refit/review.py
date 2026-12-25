@@ -28,6 +28,7 @@ VARIANTS = (
     "variants",
     "residual",
     "marginal",
+    "mono",
     "edit",
 )
 

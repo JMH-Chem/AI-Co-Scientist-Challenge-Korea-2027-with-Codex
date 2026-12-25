@@ -162,11 +162,12 @@ struct Reflected {
 
 // Evaluate every decoration of a given anonymous basis at the SAME lattice.
 // Cache the form factors and angle response once per lattice and (H,l).
-template<bool ortho=false>
+template<bool ortho=false, bool mono=false>
 static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array basis,
                   IntArray orders, Array form, Array signal, Array noise) {
-    constexpr int keys=ortho ? side*side*side : (max_h+1)*(max_l+1);
-    constexpr int dim=ortho ? 3 : 2;
+    static_assert(!mono || ortho, "unique-b cells require independent lengths");
+    constexpr int keys=ortho ? (mono ? 2 : 1)*side*side*side : (max_h+1)*(max_l+1);
+    constexpr int dim=ortho ? (mono ? 4 : 3) : 2;
     if ((ortho && hex) || lengths.ndim()!=2 || lengths.shape(0)>128 || lengths.shape(1)!=dim ||
         meta.ndim()!=2 || meta.shape(1)!=dim || meta.shape(0)>100000 ||
         form.ndim()!=2 || form.shape(1)!=8193 || form.shape(0)<1 || form.shape(0)>4 ||
@@ -211,16 +212,20 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
         const double *m=meta.data()+dim*i;
         if (offsets.data()[i]>offsets.data()[i+1] ||
             !(m[0]>0 && std::isfinite(m[0]) && m[dim-1]>=1 && m[dim-1]<=48) ||
-            (ortho && !(m[1]>0 && std::isfinite(m[1]))))
+            (ortho && !(m[1]>0 && std::isfinite(m[1]))) ||
+            (mono && !(m[2]>=-0.82 && m[2]<1.e-6)))
             throw std::invalid_argument("invalid cell or ring offsets");
     }
     const auto &angle=grid();
     const int p=orders.shape(0);
-    Array out({n,p,2,2}); // best score and index of best length pair in each channel
+    Array out({n,p,2,2}); // best score and index of best metric in each channel
     std::fill_n(out.mutable_data(),out.size(),0.);
     for (int u=0; u<lengths.shape(0); ++u) {
         const double *edges=lengths.data()+dim*u;
-        double a=edges[0], b=ortho ? edges[1] : a, c=edges[dim-1];
+        double a=edges[0], b=ortho ? edges[1] : a, c=edges[ortho ? 2 : 1];
+        const double cosine=mono ? edges[3] : 0.;
+        if (mono && !(cosine>=-0.82 && cosine<=0.))
+            throw std::invalid_argument("invalid monoclinic cosine");
         if (!(ortho ? (a>=2 && a<=20 && b>=2 && b<=20 && c>=2 && c<=20)
                     : (a>=2 && a<=16 && c>=2 && c<=30)))
             throw std::invalid_argument("cell lengths out of range");
@@ -229,7 +234,12 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
         for (int code:active) {
             Reflected &line=cache[code];
             double q;
-            if constexpr (ortho) {
+            if constexpr (mono) {
+                const int key=code/2;
+                int h=key/(side*side), k=(key/side)%side, l=key%side;
+                if (code%2) l=-l;
+                q=B*k*k+(A*h*h+C*l*l-2.*std::sqrt(A*C)*cosine*h*l)/(1.-cosine*cosine);
+            } else if constexpr (ortho) {
                 int h=code/(side*side), k=(code/side)%side, l=code%side;
                 q=A*h*h+B*k*k+C*l*l;
             } else {
@@ -255,11 +265,14 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
             line.signal[1]=signal.data()[ix+bins];
             line.noise=noise.data()[ix];
         }
-        const double volume=a*b*c*(hex ? std::sqrt(0.75) : 1.);
+        const double volume=a*b*c*(hex ? std::sqrt(0.75) : (mono ? std::sqrt(1.-cosine*cosine) : 1.));
         for (int i=0; i<n; ++i) {
             const double *m=meta.data()+dim*i;
             double ratio=c/(a*m[0]), v=volume/m[dim-1];
             if (!(v>=3.8 && v<=70 && ratio>=1./1.65 && ratio<=1.65)) continue;
+            if constexpr (mono) {
+                if (std::abs(cosine-m[2])>0.25) continue;
+            }
             if constexpr (ortho) {
                 double axis=b/(a*m[1]);
                 if (axis<1./1.65 || axis>1.65 || ratio/axis<1./1.65 || ratio/axis>1.65) continue;

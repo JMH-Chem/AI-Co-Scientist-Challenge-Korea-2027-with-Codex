@@ -23,7 +23,8 @@ for name, kernels in (
     ("cpu", ("reciprocal", "integrated")),
     ("response", ("render", "information")),
     ("lattice", ("signals",)),
-    ("rings", ("search", "screen", "index_cells", "rank_cells", "index_ortho", "rank_ortho")),
+    ("rings", ("search", "screen", "index_cells", "rank_cells", "index_ortho", "rank_ortho",
+               "index_mono", "rank_mono")),
 ):
     mod = import_module("pxrd_" + name)
     if Path(mod.__file__).parent != Path(sys.argv[1]) or not all(hasattr(mod, k) for k in kernels):

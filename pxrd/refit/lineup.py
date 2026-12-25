@@ -49,6 +49,7 @@ RUNS.update(
     VARIANTS=("variants", ""),
     RESIDUAL=("residual", ""),
     MARGINAL=("marginal", ""),
+    MONO=("mono", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

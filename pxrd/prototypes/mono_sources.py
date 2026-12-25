@@ -10,6 +10,8 @@ import numpy as np
 
 from pxrd.prototypes import alexandria, variants
 
+DIGEST = "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46"
+
 
 def metric(cell):
     a, b, c = np.linalg.norm(cell, axis=1)
@@ -24,6 +26,37 @@ def metric(cell):
     return a, b, c, cos
 
 
+def condition(model):
+    """Rebase an extremely obtuse pair without changing any Cartesian site.
+
+    Subtract the nearest multiple of the shorter axis, then choose an
+    obtuse angle. The sign of b may change to keep a right-handed cell.
+    """
+    cell = np.asarray(model["cell"], dtype=float)
+    transform = np.eye(3, dtype=int)
+    for _ in range(12):
+        a, _, c = transform @ cell
+        if a @ c > 1.0e-8 * np.linalg.norm(a) * np.linalg.norm(c):
+            transform[1:] *= -1
+            c = -c
+        if a @ c > -0.82 * np.linalg.norm(a) * np.linalg.norm(c):
+            break
+        i, j = (0, 2) if a @ a >= c @ c else (2, 0)
+        multiple = int(np.rint((a @ c) / min(a @ a, c @ c)))
+        transform[i] -= multiple * transform[j]
+    if np.array_equal(transform, np.eye(3)):
+        return model
+    inverse = np.rint(np.linalg.inv(transform)).astype(int)
+    if not np.array_equal(inverse @ transform, np.eye(3)) or not np.isclose(
+        np.linalg.det(transform), 1
+    ):
+        raise ValueError("invalid change of lattice basis")
+    revised = transform @ cell
+    metric(revised)
+    frac = (np.asarray(model["frac"]) @ inverse) % 1
+    return dict(model, cell=revised.tolist(), frac=frac.tolist(), basis=transform.tolist())
+
+
 def select(types):
     seen = set()
     for key, entries in sorted(types.items()):
@@ -35,6 +68,7 @@ def select(types):
             if label in seen or model["family"] != "oblique":
                 raise ValueError("unexpected donor")
             seen.add(label)
+            model = condition(model)
             metric(model["cell"])
             yield dict(model, identifier=label, spacegroup=group)
 
@@ -53,6 +87,7 @@ def extract(source, output):
         accepted=total - sum(omitted.values()),
         groups=len(types),
         eligible=len(models),
+        rebased=sum("basis" in m for m in models),
         arity=Counter(len(set(m["sites"])) for m in models),
         spacegroup=Counter(m["spacegroup"] for m in models),
     )

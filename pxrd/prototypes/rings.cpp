@@ -156,6 +156,7 @@ static py::array_t<double> search(Array rings, Array observed, Array signal, Arr
 #include "screen.hpp"
 #include "cells.hpp"
 #include "ortho.hpp"
+#include "mono.hpp"
 
 PYBIND11_MODULE(pxrd_rings,m) {
     m.def("search",&search);
@@ -164,4 +165,6 @@ PYBIND11_MODULE(pxrd_rings,m) {
     m.def("rank_cells",&powder_cells::rank<false>);
     m.def("index_ortho",&ortho_cells::index);
     m.def("rank_ortho",&powder_cells::rank<true>);
+    m.def("index_mono",&mono_cells::index);
+    m.def("rank_mono",&powder_cells::rank<true,true>);
 }
