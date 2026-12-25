@@ -64,3 +64,15 @@ python -m pxrd.search.feature_report feature-trial/score.json "$result" \
 ```
 
 [단위 시험](../tests/test_feature_report.py)에서 후보 목록의 포함관계, 1등과 보존의 모순, 설명할 수 없는 쌍별 차이, 잘못된 CPU 측정치, 동결값 불일치 및 로그 원문 노출을 확인한다. 가상 수치로 1,220·376·320픽셀 화면에서 80개 조합과 CSV 230행을 검사했다. 이 화면 시험용 수치는 실험 결과에 포함하지 않는다.
+
+## 학습과 예측 전 합성 자료 동결
+
+4,200개 구조에서 익명 결정형 782종을 얻었고 최다 유형의 수는 24개였다. 학습용 익명 결정형 1,208종과의 교집합은 없다. spglib가 일부 후보에서 대칭을 정하지 못했다. 원래 설정에 따라 해당 후보는 제외했다. 3상과 4상은 각각 600건이며, 원소·관측 입력 파일은 정답 행·혼합 조건과 분리했다.
+
+| 파일 | SHA-256 |
+|---|---|
+| draw.sha256 | `382a44ceae62326d179e0bedece6684e62eb7abf78d8144c4ae77f7d238c757d` |
+| inputs/samples.json | `ea325b78142f8d8809cb9fb60484d08a9d6868456111ecd9c0655f1db593fe5d` |
+| inputs/profiles.npz | `5d7d014c87acf62d49e52d16b603a58ba5aa6ef65eb7afce97eb39f10de20a14` |
+| cases.json | `82c05ffbd0ccb9d27241c9bcf78ad19a3e811acffebf5d1dab620bce09ca2f63` |
+| conditions.json | `24a644831b15059489cf6ed7157418ef5a551f46b9425ccf5b2a4516aba7a293` |
