@@ -48,6 +48,11 @@ RUNS.update(
     ORBIT=("orbit", ""),
     MPRELAX=("mp_relax", ""),
     NXML=("nomad_extra", ""),
+    ANRL=("anrl", ""),
+    SPREAD=("spread", ""),
+    NOQ=("nomad_oqmd", ""),
+    NMP=("nomad_mp", ""),
+    VAF=("viva_aflow", ""),
 )
 
 

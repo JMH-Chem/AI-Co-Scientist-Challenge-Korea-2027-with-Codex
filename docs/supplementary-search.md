@@ -277,3 +277,27 @@ for source in nomad_oqmd nomad_mp; do
     done
 done
 ```
+
+### MPRELAX 별도 점검과 격자 보정 중간 결과
+
+MPRELAX는 원본 포함과 초기 AFLOW-1 제외의 별도 합성 점검에서 1,190/1,200과 358/600을 유지했다. 두 비교에서 변경한 예측은 없었다. 동결 목록의 SHA-256은 각각 `b333a59dfbe5e0fb2bc7e5fb940d89013f4a4b4dbee30c1edec27dbc821e773e`와 `7f43909535e3e0d291d40f333e34e03300137d030cc3a1af473709d5f4acd2d3`다. N FBV의 개발용 입력에서 독립 보조 자료로 검토한다.
+
+MC3D에 [격자 보정](#별도-자료에서-길이가-다른-격자-찾기)을 적용한 합성 조정에서 원본 포함은 1,181/1,200을 유지했다. 초기 AFLOW-1 제외의 600건 중 추가 31건을 선택했지만 정오 판정은 모두 같아서 391건을 맞혔다. 동결 목록은 각각 `a032d16d78467f19f7a2eaff3454c9372d1d46ce1bc70fcf1072c5426bdc55e3`과 `0fdb6bed3f3547e6273dd57fc9e289d183ef4eadf8da4c46594aac52c4c11727`이다. 별도 점검과 인위적 배율 대조를 모두 통과해야 개발용에 적용한다.
+
+## 공개 배포본에서 출처를 확인할 수 있는 AFLOW 구조
+
+[MateriaViva Open](https://huggingface.co/datasets/AI4QC/MateriaViva-Open/tree/1193a3f1db5bbe18065df51906de05448c39a912)은 여러 자료에서 동일한 구조 지문으로 분류된 경우를 묶어 공개한다. 자료 설명에 따르면 AFLOW 유래로 표시된 1,146,355개 구조에는 같은 구조 지문을 갖는 공개 출처가 있다. 동일 지문이 같은 원자 좌표를 보장하지는 않는다. 이번 대조를 VAF로 표시한다.
+
+- [고정한 6개 파일](../pxrd/expand/viva.json)은 464,478,935바이트다. 44개 구조 파일의 열 통계에서 AFLOW 원본이 있을 수 있는 32~37번을 순서대로 읽고 실제로 `origin_source=aflow`인 행의 전체 수를 검증한다. 네이티브 계산에 넣기 전 행의 `licence`가 CC BY 4.0 또는 CC0 1.0이고, 사전에 지정한 공개 기관과 그 기관의 독립적인 접근 번호가 있는지 확인한다. 해당 출처와 번호는 로컬에서 구조와 함께 보존한다.
+- [행 선별 및 CIF 처리](../pxrd/expand/viva.py)는 대회 입력의 원소 조건을 통과한 6원소·120원자 이하의 순수 점유 P1 명시 좌표만 다룬다. 원소, 셀 부피 및 원자 수를 재확인하고, 파일별 유효한 첫 5개와 이후 10,000개 간격 표본을 pymatgen과 대조한다. 이 배포본의 물성 예측, 분할 정보, 통합 자료의 ID, 원본 출처 미확정 자료, 대회나 PXRDBench의 구조·분할 파일은 읽지 않는다.
+- 기존 자료와 겹치는 경우가 많아 VAF의 행 수를 추가된 고유 구조 수로 해석할 수 없다. 분리한 자료에서 최초 격자 조건으로 시험한다. N의 FBV 생성 후보와 동일한 합성 기준으로 조정에서 원본 포함 1,181/1,200 및 초기 AFLOW-1 제외 391/600 이상, 별도 점검에서도 1,190/1,200 및 358/600 이상을 모두 요구한다. 별도 출처에서 AFLOW 구조를 다시 제공하는 실험이므로 AFLOW 계열 전체를 보지 못했다는 해석은 불가능하다. 모두 통과해야 개발용 보조 검색을 진행한다. 한 건 이하의 변경은 별도 채점하지 않는다.
+- 저장된 좌표의 출처에는 공개 원본 표시가 없는 AFLOW 기록이 포함된다. 배포자가 명시한 동일 지문의 공개 보유처 및 이용 조건과 [AFLOW 원 제공자](https://aflow.org/documentation/)의 이용 조건은 구별한다. VAF는 이 연구의 로컬 비교용이다. 원자료와 파생 구조, 실행 자료는 GitHub에 올리지 않는다. 외부 배포나 출품에 앞서 사용된 행의 인용 및 이용 조건을 다시 검토할 필요가 있다.
+
+```bash
+python -W ignore -m pxrd.expand.viva
+python -m pxrd.expand.precompute --workers 1 viva_aflow
+cd precision
+for bank in full cross; do
+    bash "$repo/scripts/shard_study.sh" tune "$bank" viva_aflow 1
+done
+```
