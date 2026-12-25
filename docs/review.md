@@ -359,3 +359,23 @@ python -m pxrd.refit.batch edit-and-variants-earlier.tsv \
     --candidate n VARIANTS 8122b5d13f0945c9d242b342159f0f0d7bf4bf0c99059eb6c5d2e0f978dfbd9f > edit-and-variants-plan.json
 sha256sum edit-and-variants-plan.json
 ```
+
+### 네 방법의 검토 집단별 결과
+
+[공동 계획](#edit와-variants의-공동-채점-계획)을 유지하고 검토 집단을 채점 결과와 연결했다. 같은 DB에서는 두 방법의 생성 구조 사용 여부와 상 수가 같고 이외의 공개 후보는 유지했다.
+
+| 방법 | 생성 구조 오답 / 사용 | 공개 적합 불량·보정 오답 | 약한 상 오답 | F와 FB 불일치 오답 | 나머지 오답 | 전체 오답 | 상 수 오류 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| J EDIT | 103 / 121 | 82 | 37 | 2 | 22 | 246 | 44 |
+| N EDIT | 106 / 124 | 82 | 36 | 2 | 23 | 249 | 48 |
+| J VARIANTS | 92 / 121 | 82 | 37 | 2 | 22 | 235 | 44 |
+| N VARIANTS | 97 / 124 | 82 | 36 | 2 | 23 | 240 | 48 |
+
+J VARIANTS에서 [사전 검토 순서](#j-reindex의-사전-분류와-오답) 중 처음 세 집단 387건에 211개 오답(89.79%)이 있었다. 두 방법은 생성 구조를 쓴 시료만 바꾸므로 공개 적합 불량과 약한 상에서 남은 오답을 평가하는 데 한계가 있다.
+
+| 분류별 사후 집계 | SHA-256 |
+|---|---|
+| J EDIT | `4b0dedbe3dd2789f93d4a9de17dd33148802c712c19078fffa3ff0a6a516d2a3` |
+| N EDIT | `04796cb53e2c4885b9690c36becdf1126643647c91ce28348c49e5453888eac2` |
+| J VARIANTS | `7a927788010988884ad60efedda96040ae065afb151c3b836a8b53659e759c45` |
+| N VARIANTS | `842cd7c6696c27586872a7c7adb8798e81e71adf78b1a75a3cb4736ffaf56827` |

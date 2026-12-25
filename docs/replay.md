@@ -2,6 +2,24 @@
 
 공개 구조 DB와 합성 학습 중간 결과가 있는 경우의 실행 절차다. [원래 DB](expanded-db.md), [합성 생성과 모델 학습](refit.md), [공개 자료의 선별 조건](public-search.md), [원형 추출과 보정](extension.md)에서 과정을 확인할 수 있다. 본선 자료는 공개되지 않았다. 여기서 사용한 원소 필터와 격자 선별 결과는 개발용 2,000건에 맞춰 만들어졌다. 새 입력에서는 원소 조건과 격자 검색부터 다시 계산한다.
 
+## J VARIANTS 빠른 확인
+
+[추가 원형](#선택-실험용-보충분)으로 5건을 교체한 [J VARIANTS](axial-index.md#j의-variants-공식-개발용-채점)는 1,765/2,000건을 완전히 복원했다. 예측과 정답을 분리한 뒤 대회 채점용 가상환경과 ZIP만으로 재검증할 수 있다. 대회 패키지와 채점용 Python은 [환경 절](#환경)의 경로다. 다음 명령은 비어 있는 새 경로를 만들며 기존 결과는 덮어쓰지 않는다.
+
+```bash
+bash "$repo/scripts/grade_j_reindex.sh" "$archive_dir/pxrd-JVARIANTS-dev.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-j-variants" variants
+```
+
+J VARIANTS의 ZIP을 별도 폴더에 풀어 채점했다. 전체 결과는 원래 폴더에서 채점한 결과와 바이트 단위로 일치했다. 상 4,004개에 대응하는 CIF가 4,000개다. 별도 비교인 N VARIANTS에는 상 4,008개와 CIF 4,004개가 있다.
+
+| 검증 대상 | SHA-256 |
+|---|---|
+| J VARIANTS의 동결 목록 | `3595c02c2928c30545bc8c8c747770179b4d321579d8821c0d4ef65029eed685` |
+| J VARIANTS의 ZIP 2,852,540바이트 | `18b8e6d6340b7d9f9284a2b89e2e31da2ce63b267a8d7e475432c2480a3ad50b` |
+| J VARIANTS의 개발용 채점과 ZIP 독립 재채점 | `6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a` |
+| N VARIANTS의 ZIP | `75b2a9aecee5aabeeaea3689df9ece41e6773ca4467783536900181608063a1c` |
+
 ## J REINDEX 빠른 확인
 
 [2,000건 중 1,762건을 복원한 제출물](axial-index.md#j의-reindex-공식-개발용-채점)의 점수만 다시 확인할 때는 ZIP과 대회 개발용 패키지 및 패키지에 맞춘 채점 환경만 필요하다. 예측 DB를 읽지 않는다. [채점 스크립트](../scripts/grade_j_reindex.sh)가 등록한 ZIP과 대회 해시 목록, 패키지 안의 개별 파일을 검증한다. 빈 경로를 새로 만들고 ZIP을 풀어 대회 채점기를 실행한 뒤 결과 JSON 전체의 해시가 같을 때만 점수를 출력한다. 이미 존재하는 출력 경로를 지정할 수 없다.

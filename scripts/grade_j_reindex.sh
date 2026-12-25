@@ -1,8 +1,18 @@
 #!/usr/bin/env bash
-# Recheck only the published development ZIP in a fresh external directory.
-# Usage: bash grade_j_reindex.sh ZIP OFFICIAL_PACKAGE SCORE_PYTHON NEW_DIRECTORY
+# Recheck only the selected registered development ZIP in a fresh directory.
+# Usage: bash grade_j_reindex.sh ZIP OFFICIAL_PACKAGE SCORE_PYTHON NEW_DIRECTORY [reindex|variants]
 set -euo pipefail
-[[ $# == 4 ]] || { echo "Expected ZIP, official package, scoring Python and new output path" >&2; exit 2; }
+umask 077
+[[ $# == 4 || $# == 5 ]] || exit 2
+case "${5-reindex}" in
+    reindex)
+        zip_hash=3387e388546b33eb9d51a4c12096a38c1f6bc298589e10068e1609155b0858c3
+        grade_hash=9b167ca76d7ac67de16397a2a4408eca3a2018f76b49e373e802c9aad9619821 ;;
+    variants)
+        zip_hash=18b8e6d6340b7d9f9284a2b89e2e31da2ce63b267a8d7e475432c2480a3ad50b
+        grade_hash=6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a ;;
+    *) exit 2 ;;
+esac
 archive=$(realpath -e -- "$1")
 dev=$(realpath -e -- "$2")
 python=$(realpath -s -- "$3")  # preserve the venv interpreter symlink
@@ -13,7 +23,7 @@ verify() {
         echo "Unexpected SHA-256 for $1" >&2; exit 2
     }
 }
-verify "$archive" 3387e388546b33eb9d51a4c12096a38c1f6bc298589e10068e1609155b0858c3
+verify "$archive" "$zip_hash"
 verify "$dev/SHA256SUMS-val" fd340ff524320a5d2e6aad587dec7a0e18d43f39e3e71bb3224dfcee6e371d3f
 (cd "$dev" && sha256sum --check --quiet SHA256SUMS-val)
 mkdir -- "$out"
@@ -22,7 +32,7 @@ export MPLCONFIGDIR="$out/cache" XDG_CACHE_HOME="$out/cache"
 unset PYTHONPATH PYTHONHOME
 "$python" -I -m zipfile -e "$archive" "$out/submitted"
 "$python" -I "$dev/score_submission.py" "$out/submitted" >"$out/result.json" 2>"$out/score.log"
-verify "$out/result.json" 9b167ca76d7ac67de16397a2a4408eca3a2018f76b49e373e802c9aad9619821
+verify "$out/result.json" "$grade_hash"
 "$python" -I - "$out/result.json" <<'PY'
 import json, sys
 with open(sys.argv[1]) as handle:
