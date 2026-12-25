@@ -2,7 +2,7 @@
 # Input-only staged proposals. The caller chooses only validated families.
 set -euo pipefail
 bank=${1:?af, n, extended or j}
-family=${2:?fbv, substitution, exchange, anchor, partners, co_phases or orbit}
+family=${2:?fbv, substitution, exchange, anchor, partners, co_phases, orbit or anrl}
 jobs=${3:-1}
 mask=${4:-../precision/donor-mask.bin}
 previous=${5:-substitution}
@@ -11,7 +11,7 @@ case "$family" in
     fbv|substitution)
         prior="sites-$bank.jsonl"
         parent=fcav ;;
-    exchange|anchor|partners|co_phases|orbit)
+    exchange|anchor|partners|co_phases|orbit|anrl)
         case "$family/$previous" in
             */substitution|anchor/exchange|partners/exchange|partners/anchor|co_phases/exchange|co_phases/anchor|co_phases/partners) ;;
             *) echo "Invalid proposal order" >&2;exit 2;;
@@ -29,8 +29,12 @@ done
 if [[ "$family" == fbv ]]; then
     proposal="$prior"
 else
-    printf '%s  %s\n' 2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718 "$mask" |
-        sha256sum --quiet --check -
+    expected=2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718
+    if [[ "$family" == anrl ]]; then
+        mask=${4:-../precision/anrl.json}
+        expected=57111dd924f608fe0498efadf4bf7fa1b87301d66ddf64bc6dff2953c7254015
+    fi
+    printf '%s  %s\n' "$expected" "$mask" | sha256sum --quiet --check -
     out="$family-$bank"
     mkdir "$out"
     python -W ignore -m pxrd.prototypes.complete pxrd-challenge/inputs "$base" "$picks" \

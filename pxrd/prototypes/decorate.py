@@ -155,8 +155,12 @@ def proposals(co, elements, patterns, limit):
     at = signal[:, np.rint(100 * (peaks - 5)).astype(int)]
     strength = at / np.maximum(1e-16, at.max(axis=1, keepdims=True))
     q = np.sin(np.radians(0.5 * peaks[np.argsort(-strength.max(axis=0), kind="stable")[:11]])) ** 2
+    return index_models(models(elements, patterns), q, signal, noise, limit)
+
+
+def index_models(candidates_to_fit, q, signal, noise, limit):
     stacks = [[], []]
-    for m in models(elements, patterns):
+    for m in candidates_to_fit:
         cell, v = m.reference()
         rings = m.rings(cell)
         d = m.motif.dim
@@ -209,11 +213,11 @@ def search(scan, parents, shape, elements, limit=12, patterns=None):
     if patterns is None:
         patterns = library
     co = Conditional(scan, parents, shape)
-    trials = [
-        v
-        for model, cell in proposals(co, elements, patterns, limit)
-        if (v := align(co, model, cell)) is not None
-    ]
+    return refine(scan, parents, shape, co, proposals(co, elements, patterns, limit))
+
+
+def refine(scan, parents, shape, co, options):
+    trials = [v for model, cell in options if (v := align(co, model, cell)) is not None]
     best = None
     for _, model, cell, peaks in sorted(trials, key=lambda v: -v[0])[:5]:
         view = copy.copy(scan)

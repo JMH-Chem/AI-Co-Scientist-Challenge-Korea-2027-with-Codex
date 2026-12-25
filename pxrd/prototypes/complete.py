@@ -164,7 +164,7 @@ def main(args):
     method = args.method
     revisit = args.family == "co_phases"
     analogues = ("substitution", "exchange", "anchor", "partners", "co_phases", "orbit")
-    if (args.family in ("public", *analogues)) != (args.donors is not None):
+    if (args.family in ("public", "anrl", *analogues)) != (args.donors is not None):
         raise ValueError("donor argument does not match proposal family")
     if args.family in analogues:
         from pxrd.prototypes import substitute
@@ -197,6 +197,11 @@ def main(args):
             from pxrd.prototypes import shard_metric
 
             finder = shard_metric.search
+    elif args.family == "anrl":
+        from pxrd.prototypes import screen
+
+        screen.initialize(args.donors)
+        finder = screen.search
     elif args.family == "public":
         from pxrd.prototypes import decorate
 
@@ -240,6 +245,7 @@ if __name__ == "__main__":
             "cubic",
             "axial",
             "public",
+            "anrl",
             "substitution",
             "exchange",
             "anchor",

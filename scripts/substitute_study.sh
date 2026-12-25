@@ -8,7 +8,7 @@ jobs=${3:-1}
 family=${4:-substitution}
 case "$family" in
     substitution) stem=substitute; prior="sites-$part-$bank.jsonl";;
-    exchange|anchor|partners|co_phases|orbit) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
+    exchange|anchor|partners|co_phases|orbit|anrl) stem="$family"; prior="substitute-$part-$bank/final.jsonl";;
     *) exit 2;;
 esac
 case "$part" in
@@ -32,20 +32,25 @@ if [[ "$bank" == cross ]]; then
     fit="cross-$part-scale.jsonl"
     pick="cross-$part-q.jsonl"
 fi
-test -s "$base" && test -s donor-mask.bin || exit 2
-printf '%s  %s\n' 2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718 donor-mask.bin |
-    sha256sum --quiet --check -
+test -s "$base" || exit 2
+donors=donor-mask.bin
+expected=2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718
+if [[ "$family" == anrl ]]; then
+    donors=anrl.json
+    expected=57111dd924f608fe0498efadf4bf7fa1b87301d66ddf64bc6dff2953c7254015
+fi
+printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
 if [[ "$family" != substitution ]]; then
     sha256sum --quiet --check "substitute-$name/frozen.sha256"
 fi
 mkdir "$folder"
 python -W ignore -m pxrd.prototypes.complete "$scan" "$fit" "$pick" "$folder/raw.jsonl" \
-    --donors donor-mask.bin --family "$family" --preserve "$base" --workers "$jobs"
+    --donors "$donors" --family "$family" --preserve "$base" --workers "$jobs"
 python -W ignore -m pxrd.prototypes.confirm "$scan" "$fit" "$folder/raw.jsonl" \
     "$folder/confirmed.jsonl" --primary "$base"
 python -W ignore -m pxrd.prototypes.relax "$scan" "$fit" "$folder/confirmed.jsonl" \
     "$folder/final.jsonl" "$folder/raw.jsonl" --workers "$jobs"
-sha256sum "$fit" "$pick" "$base" donor-mask.bin "$folder/"*.jsonl > "$folder/frozen.sha256"
+sha256sum "$fit" "$pick" "$base" "$donors" "$folder/"*.jsonl > "$folder/frozen.sha256"
 sha256sum --quiet --check "$folder/frozen.sha256"
 # Only evaluation of the omitted source needs a database containing it.
 proposals="$PWD/$folder/final.jsonl"

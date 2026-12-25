@@ -153,6 +153,9 @@ static py::array_t<double> search(Array rings, Array observed, Array signal, Arr
     return out;
 }
 
+#include "screen.hpp"
+
 PYBIND11_MODULE(pxrd_rings,m) {
     m.def("search",&search);
+    m.def("screen",&screen);
 }

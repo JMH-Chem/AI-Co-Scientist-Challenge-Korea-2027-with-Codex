@@ -6,7 +6,7 @@
 
 ## 공개 구조 4,597,832개에서의 공식 개발용 결과
 
-[N의 공개 구조와 동결 기록](docs/nomad.md) · [원소 치환 검증](docs/substitution.md) · [후보 분포 보정](docs/catalogue-prior.md) · [약한 피크의 겹침](docs/information.md)
+[N의 공개 구조와 동결 기록](docs/nomad.md) · [원소 치환 검증](docs/substitution.md) · [공개 결정 원형 검색](docs/encyclopedia.md) · [후보 분포 보정](docs/catalogue-prior.md) · [약한 피크의 겹침](docs/information.md)
 
 기존 CFID-AFLOW-1까지의 DB에 NOMAD AFLOW, Alexandria PBEsol·SCAN, Materials Project 공개 스냅샷을 순서대로 추가한 DB를 N으로 표기한다. 같은 방법끼리 비교하면 P는 기존 정답을 유지하며 35건을 더 맞혔다. 약한 상을 다시 찾고 원형 빈도와 구조 일치를 고려한 뒤 일부 구조를 생성하는 FBCA는 기존 정답을 모두 유지하고 27건을 추가로 복원했다.
 
