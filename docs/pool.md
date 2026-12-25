@@ -96,3 +96,12 @@ done
 bash "$repo/scripts/pool_study.sh" predict n 1 prepare
 bash "$repo/scripts/pool_study.sh" predict n 1 adequate
 ```
+
+### ADEQUATE의 원본 포함과 원본 한 개 제외 조정
+
+| 조정 1,200건씩 | WINDOW | ADEQUATE | 새 선택 | 새 정답 / 손실 | 1·2·3·4상 정답 |
+|---|---:|---:|---:|---:|---|
+| 포함 | 1,181 | 1,181 | 3 | 0 / 0 | 594·197·195·195 |
+| 한 개 제외 | 552 | 623 | 96 | 71 / 0 | 377·94·81·71 |
+
+절대 비용으로 PROTECTED의 새 선택 161건 중 65건을 거절했다. 한 원본 제외에서 PROTECTED가 새로 맞힌 93건 중 71건을 유지했다. 출처 전체 제외의 결과까지 확인해야 별도 점검 대상인지 결정할 수 있다. 동결 목록 SHA-256은 포함 `b7f4b8a9f51464eb7d49790080049d580dcdd3b9a1bbace9361c83ec1374f117`, 한 개 제외 `8ee34e18c12d6eb13632aebcb3d56d91824259d6a6e9ed3735f50533a3f78824`다.
