@@ -335,3 +335,27 @@ PY
 - 공통 계획의 SHA-256과 판정을 먼저 기록한다. 이후 [등록된 부분만 채점하는 명령](../scripts/score_lineup.sh)에 같은 계획을 넘긴다. J·N에서 평가할 때는 해당 DB에 대응하는 방법만 지정한다.
 
 [시험](../tests/test_prior.py)에서는 정답과 점수가 없는 임시 폴더에서 최초 예측과 후속 예측 간 한 시료 차이, 중복, 보류한 예측을 건너뛴 다음 항목 판정, 예측 파일의 변조를 확인했다. CPU 시험 385개가 통과했다.
+
+### EDIT와 VARIANTS의 공동 채점 계획
+
+[사전 순서](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/4618621)를 적용했다. 별도로 J EDIT의 2,000건을 102개 예측과 대조한 [단독 집계](../pxrd/refit/prior.py)의 최솟값도 9건이었다. 단독 집계 TSV의 SHA-256은 `ef85a04fddaf76e5f0263ac1c0cb548fb1860c971e7cbef2bac88e88ed52e18c`다. 입력과 예측에 따른 검토 집단은 [N](#n-reindex의-사전-분류와-오답)의 두 실험에서 같은 분류 해시, [J](#j-reindex의-사전-분류와-오답)의 두 실험에서 같은 분류 해시가 나왔다.
+
+[등록 목록](official-scores.tsv)의 앞 102개 예측과 아래 순서에서 허용된 이전 예측을 [함께 대조](../pxrd/refit/batch.py)했다. 공통 계획 SHA-256은 `7995dd6b9bcdbeef967ff13505db248566dcce08a9c72c7f8f5219ba45527fd5`이다.
+
+| 방법 | 가장 가까운 예측 | 변경한 시료 | 상 수 변경 | 처리 | 제출 동결 목록 SHA-256 |
+|---|---|---:|---:|---|---|
+| J EDIT | J · RECONSIDER | 9 | 0 | 채점 | `9ec0637cd8233db328d4bb3fab8dd1f211b322ff97230fd94adf5939bbed4bac` |
+| N EDIT | N · RECONSIDER | 8 | 0 | 채점 | `b61da16fe17e72a8d8bb537a4d8adf9489ad6c5d547c9f032cc10a14d6e1e432` |
+| J VARIANTS | J · REINDEX | 5 | 0 | 채점 | `3595c02c2928c30545bc8c8c747770179b4d321579d8821c0d4ef65029eed685` |
+| N VARIANTS | N · REINDEX | 5 | 0 | 채점 | `8122b5d13f0945c9d242b342159f0f0d7bf4bf0c99059eb6c5d2e0f978dfbd9f` |
+
+```bash
+head -n102 "$repo/docs/official-scores.tsv" > edit-and-variants-earlier.tsv
+python -m pxrd.refit.batch edit-and-variants-earlier.tsv \
+    7f8784fead5871090ea0bc93fdd6a8b3aebc1d057fc6fa7d9fe7b3f1b0910536 \
+    --candidate j EDIT 9ec0637cd8233db328d4bb3fab8dd1f211b322ff97230fd94adf5939bbed4bac \
+    --candidate n EDIT b61da16fe17e72a8d8bb537a4d8adf9489ad6c5d547c9f032cc10a14d6e1e432 \
+    --candidate j VARIANTS 3595c02c2928c30545bc8c8c747770179b4d321579d8821c0d4ef65029eed685 \
+    --candidate n VARIANTS 8122b5d13f0945c9d242b342159f0f0d7bf4bf0c99059eb6c5d2e0f978dfbd9f > edit-and-variants-plan.json
+sha256sum edit-and-variants-plan.json
+```
