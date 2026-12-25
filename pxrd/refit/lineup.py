@@ -45,6 +45,7 @@ RUNS.update(
     AXIS=("axis", ""),
     JOINT=("joint", ""),
     ORTHO=("ortho", ""),
+    REINDEX=("reindex", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     REANCHOR=("reanchor", ""),

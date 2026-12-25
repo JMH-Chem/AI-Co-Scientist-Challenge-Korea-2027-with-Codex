@@ -6,8 +6,9 @@ bank=${2:?full, miss, cross or n, j}
 jobs=${3:-1}
 task=${4:-joint}
 flags=()
+extra=()
 case "$task" in
-    joint) ;;
+    joint|reindex) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -38,6 +39,16 @@ case "$part" in
     *) exit 2 ;;
 esac
 control="window-$key"
+if [[ "$task" == reindex ]]; then
+    control="reconsider-$key"
+    flags=(--reindex "$lib/alex.json")
+    extra=("$lib/alex.json" "$control/frozen.sha256")
+    if [[ "$part" == predict ]]; then
+        for stage in protected reconsider; do
+            sha256sum --check --quiet "runs/$bank$stage.sha256"
+        done
+    fi
+fi
 primary="$control/final.jsonl"
 sha256sum --check --quiet "$control/frozen.sha256"
 for file in "$fit" "$primary"; do
@@ -53,7 +64,7 @@ printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
 out="$task-$key"
 mkdir "$out"
 sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} "$donors" \
-    "$lib"/{anrl,ordered}.json >"$out/frozen.sha256"
+    "$lib"/{anrl,ordered}.json "${extra[@]}" >"$out/frozen.sha256"
 python -W ignore -m pxrd.prototypes.joint "$inputs" "$fit" "$primary" "$donors" \
     "$out/final.jsonl" --workers "$jobs" "${flags[@]}"
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"

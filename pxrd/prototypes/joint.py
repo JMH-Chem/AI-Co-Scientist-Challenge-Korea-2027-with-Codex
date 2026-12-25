@@ -1,6 +1,6 @@
 """Delay collapsing cell hypotheses until after symmetry-constrained refinement.
 
-Only the input scan, the frozen public retrieval and WINDOW are read. The
+Given the scan, public retrieval and a frozen primary selection, the
 absolute residual bound is applied after independent checks on up to six
 different decorated hypotheses, including witnessed alternative co-phases.
 """
@@ -16,12 +16,22 @@ from pathlib import Path
 import numpy as np
 
 from pxrd.library import SYMBOL
-from pxrd.prototypes import adequacy, cells, co_phases, complete, decorate, window
+from pxrd.prototypes import (
+    adequacy,
+    cells,
+    co_phases,
+    complete,
+    confirm,
+    decorate,
+    reconsider,
+    window,
+)
 from pxrd.prototypes.priority import validate_decisions
 from pxrd.refit import run
 from pxrd.refit.fit import Scan
+from pxrd.refit.flexible import prior
 from pxrd.refit.select import read
-from pxrd.refit.spectral import Spectrum
+from pxrd.refit.spectral import Instrument, Spectrum
 from pxrd.refit.strain import Conditional
 
 FINALISTS = 6
@@ -109,25 +119,93 @@ def propose(y, db, log, elements, base, *, generator=cells):
     return record, counts
 
 
+def assert_same_support(previous, replacement):
+    if (
+        tuple(replacement["parents"]) != tuple(previous["parents"])
+        or replacement.get("witness") != previous.get("witness")
+        or set(replacement["elements"]) != set(previous["elements"])
+    ):
+        raise ValueError("reindexing changed the co-phases or elements")
+
+
+def reindex(y, db, log, elements, base, *, generator):
+    """Change only a poorly explained generated phase from RECONSIDER.
+
+    Re-index from the input after conditioning on the incumbent co-phases.
+    Test the resulting structure against both the original catalogue fit and
+    the incumbent. No JOINT or ORTHO decisions enter this calculation.
+    """
+    validate_decisions(log, base)
+    if not reconsider.inadequate(base):
+        return base, Counter(preserved=1)
+    stats = Counter(flagged=1)
+    model = base["model"]
+    parents = tuple(model["parents"])
+    support = frozenset(model["elements"])
+    if not support <= elements or not 1 <= len(support) <= 4:
+        raise ValueError("unexpected generated element support")
+    old = confirm.setup(y, db)
+    fit = confirm.indexed(old, model)
+    if not fit.active or fit.dev + prior(fit.shape) <= adequacy.LIMIT:
+        return base, stats
+    stats["reopened"] = 1
+    scan = Spectrum(y, db)
+    shape = Instrument(fit.shape.split, fit.shape.width, fit.shape.eta, fit.shape.alpha)
+    level = log["levels"][len(base["original"]) - 1]
+    public = dict(original=base["original"], dev=base["dev"], model=None, trials=base["trials"])
+
+    def trials():
+        for family in generator:
+            for option in profiles(scan, parents, shape, support, family):
+                stats["tested"] += 1
+                yield *option, parents, model.get("witness")
+
+    finalists = list(challengers(trials(), public))
+    if not finalists:
+        return base, stats
+    proposal, details = window.propose(y, db, level, public, finalists, protect_window=True)
+    stats.update(details)
+    label, candidate = adequacy.decision(log, public, proposal)
+    if label != "added":
+        return base, stats
+    stats["adequate"] = 1
+    new = candidate["model"]
+    assert_same_support(model, new)
+    report = window.evidence(old, confirm.setup(y, db), fit, new)
+    if report is None:
+        return base, stats
+    stats["replaced"] = 1
+    return dict(candidate, replacement=report), stats
+
+
 def worker(i):
     sid = ids[i]
-    return sid, *propose(data[i], run.db, logs[sid], elements[i], frozen[sid], generator=family)
+    return sid, *solver(data[i], run.db, logs[sid], elements[i], frozen[sid], generator=family)
 
 
 def main(args):
-    global ids, elements, data, logs, frozen, family
+    global ids, elements, data, logs, frozen, family, solver
     ids, elements, data = run.read(args.inputs)
     logs = read(args.fits)
     frozen = read(args.window)
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
-    if args.ortho:
+    solver = propose
+    if args.reindex:
         from pxrd.prototypes import ortho
 
-        family = ortho
+        cells.initialize(args.library)
+        ortho.initialize(args.reindex)
+        family = (cells, ortho)
+        solver = reindex
     else:
-        family = cells
-    family.initialize(args.library)
+        if args.ortho:
+            from pxrd.prototypes import ortho
+
+            family = ortho
+        else:
+            family = cells
+        family.initialize(args.library)
     total = Counter()
     start = time.monotonic()
     with args.output.open("x") as out, Pool(args.workers, initializer=run.startup) as pool:
@@ -144,5 +222,7 @@ if __name__ == "__main__":
     for name in ("inputs", "fits", "window", "library", "output"):
         p.add_argument(name, type=Path)
     p.add_argument("--workers", type=int, default=1)
-    p.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
+    metrics = p.add_mutually_exclusive_group()
+    metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
+    metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
     main(p.parse_args())

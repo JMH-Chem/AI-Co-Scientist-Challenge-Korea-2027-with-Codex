@@ -16,7 +16,7 @@ from pxrd.prototypes.report import validate
 from pxrd.refit.lineup import check, digest
 from pxrd.refit.report import GROUP_NAMES, GROUPS, TOTAL, read, score, unique
 
-VARIANTS = ("window", "reconsider", "protected", "adequate", "joint", "ortho", "diverse")
+VARIANTS = ("window", "reconsider", "protected", "adequate", "joint", "ortho", "diverse", "reindex")
 
 
 def records(path):
