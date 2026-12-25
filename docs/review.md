@@ -379,3 +379,7 @@ J VARIANTS에서 [사전 검토 순서](#j-reindex의-사전-분류와-오답) �
 | N EDIT | `04796cb53e2c4885b9690c36becdf1126643647c91ce28348c49e5453888eac2` |
 | J VARIANTS | `7a927788010988884ad60efedda96040ae065afb151c3b836a8b53659e759c45` |
 | N VARIANTS | `842cd7c6696c27586872a7c7adb8798e81e71adf78b1a75a3cb4736ffaf56827` |
+
+### X 후속 비교와 회절선별 불확실성의 검토 순서
+
+[기존 비교 검사](../pxrd/refit/batch.py)에 106개 동결본을 고정한다. **X RECONSIDER → J MARGINAL → N MARGINAL**의 순서로 이전 전체와 먼저 채점 대상으로 지정된 새 예측을 대조한다. 각 예측의 시료별 CIF 다중집합이 최소 2건씩 달라야 한다. 중복과 1건 차이는 채점하지 않는다. [X](supplementary-search.md#x-reconsider의-추가-비교)는 X WINDOW에, [J·N](axial-index.md#marginal--회절선별-불확실성을-반영한-적합도)은 각 DB의 REINDEX에 비교한다. 각 방법의 채점 여부는 다른 방법에서 얻은 점수에 좌우되지 않는다.
