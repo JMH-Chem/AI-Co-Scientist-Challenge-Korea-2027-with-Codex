@@ -225,3 +225,14 @@ python -m pxrd.refit.report comparison.html \
 첫 실패 단계의 집계는 선택 사항이다. 채점 결과와 오답 총수를 확인하지만 총점이 같아도 시료별 정오가 다를 수 있으므로 각 방법에 맞는 사후 진단 파일을 지정한다. 이 보고서는 채점을 마친 뒤의 비교에만 사용한다.
 
 기존 A에서 N WINDOW로 변경하면 356건을 더 맞히고 6건을 잃어 350건이 순증했다. 1·2·3·4상 순증은 67·72·84·127건이다. 이 중 4상은 121/333건에서 248/333건으로 늘었다. 이 비교에는 DB 확장, 상 수 결정, 정밀 회절선과 새로운 후보 생성의 효과가 모두 포함된다.
+
+### 분할 회절선 읽기 검증
+
+기존 N의 입력을 순서대로 48건 골라 새 [분할 읽기](../pxrd/expand/segments.py)를 적용했다. 내부 후보 목록, 물리 적합도와 정밀 회절선 수를 포함한 원래 P의 JSONL 앞 48행과 바이트로 일치했다. 두 기록의 SHA-256은 `62255a3cae87ba1a416ddd3515b9e376a3d12dc8089d36e8a9509fb265359bf6`이다. 기존 방식의 전체 재현과는 별도의 시험이다.
+
+```bash
+# 이미 P를 생성한 N DB에서 실행한다.
+PXRD_MAP_PARTS=1 python -m pxrd.refit.run pxrd-challenge/inputs mapped-48.jsonl \
+  --retain --limit 48 --workers 1
+head -n48 n.jsonl | cmp - mapped-48.jsonl
+```

@@ -51,6 +51,8 @@ RUNS.update(
     NXML=("nomad_extra", ""),
     ANRL=("anrl", ""),
     ORDERED=("ordered", ""),
+    SMOOTH=("sm", "_smooth"),
+    SMOOTHWINDOW=("smwindow", ""),
     SPREAD=("spread", ""),
     POOL=("pool", ""),
     POOLSPREAD=("poolspread", ""),
