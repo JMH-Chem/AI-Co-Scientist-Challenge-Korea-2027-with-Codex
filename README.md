@@ -2,7 +2,7 @@
 
 **개발용 2,000건에서 공식 채점기로 1,765건(88.25%)을 맞혔다.** 기존 1,397건(69.85%)을 재현한 뒤 368건이 늘었다. 목표 1,450건(72.50%)을 315건 넘었다. 대회 개발용 패키지에서 로컬로 채점했다. 같은 자료에 여러 방법을 실험했고 본선 성적은 미측정이다.
 
-[공식 채점 전체 비교표](docs/development.md) · [107개 결과의 공통 오답과 순위 안정성](docs/score-stability.md) · [원소 치환과 공식 채점](docs/substitution.md) · [개발용 실험 재현](docs/replay.md) · [약한 상 선택과 FBCA](docs/weak-selection.md) · [NOMAD 공개 격자 검색](docs/nomad.md) · [추가 공개 구조와 후보 생성](docs/extension.md) · [공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
+[연구 인수인계와 판정 근거](docs/continuation.md) · [공식 채점 전체 비교표](docs/development.md) · [107개 결과의 공통 오답과 순위 안정성](docs/score-stability.md) · [원소 치환과 공식 채점](docs/substitution.md) · [개발용 실험 재현](docs/replay.md) · [약한 상 선택과 FBCA](docs/weak-selection.md) · [NOMAD 공개 격자 검색](docs/nomad.md) · [추가 공개 구조와 후보 생성](docs/extension.md) · [공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
 
 ## 공개 구조 4,639,427개와 원자 배치 후보를 결합한 J VARIANTS
 
