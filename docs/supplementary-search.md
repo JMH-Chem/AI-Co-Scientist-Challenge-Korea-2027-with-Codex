@@ -871,3 +871,22 @@ python -W ignore -m pxrd.expand.incremental "$dev/reference" \
     aflow1 nomad_final alex_ps alex_scan mp26c viva_aflow oqmd21 jarvis25 cod_exp \
     nomad_stages nomad_xml nomad_second --workers 1 > incremental.json
 ```
+
+### VNO의 별도 합성 점검
+
+| 조건 | FBV | VNO | 얻음 / 잃음 | 동결 목록 SHA-256 |
+|---|---:|---:|---:|---|
+| 원본 포함 1,200건 | 1,190 | 1,190 | 0 / 0 | `a272e70a2de6e7c70df42da503adae8ba535f5065df9c41d1927a4357786b6ed` |
+| AFLOW-1 제외 600건 | 358 | 358 | 0 / 0 | `b09d5905327c957132bab42e4e79704056770995ad6bb5b582db3d646d11ed75` |
+
+원본 포함의 1~4상 정답은 600·200·196·194건, 출처 제외는 201·59·52·46건이다. 출처 제외에서 한 시료의 새 제안이 승인됐고 정오는 그대로였다. VNO는 변경이 없었던 VCO와 마찬가지로 비감소 기준을 충족해 N에서 별도로 비교하고 X 통합 자료에 넣는다.
+
+### N의 VNO 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `a99f02e3cadd99ec71ab754985e806c746e1bf64e44ccf96330e80ea9b8a5f0c`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| VNO | N FBV | 0 | 동일 | `1cac7102e79b545bf23613fb2a7d9b228d82a570aa160a85af9c9bbe5e2fcfb6` |
+
+두 출처를 따로 검색한 VNO·VCO 모두 N FBV와 제출물이 일치했다. 개별 개발용 채점은 생략한다. X는 두 자료를 첫 검색부터 사용하며 이 결정은 합성 비교의 비감소 조건으로 정했다.

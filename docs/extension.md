@@ -384,3 +384,20 @@ bash "$repo/scripts/diverse_window.sh" predict n 1 window
 AFLOW-1을 통째로 숨긴 600건에서 WINDOW 410건, DIVERSEWINDOW 407건이다. 생성 구조 298건을 유지하고 18건을 더 채택해 2건을 얻고 5건을 잃었다. 1·2·3·4상 정답은 231·57·62·57건이다. 동결 목록 SHA-256은 `b08b1d1759bd884b3f177cd3df86d8e37216dd3c29153fcf0a414b00659fc6b9`다.
 
 원본 한 건을 뺐을 때의 순증 23건이 출처 제외에서는 재현되지 않았다. [사전 기준](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/3c8f5f9)을 충족하지 못해 DIVERSEWINDOW의 별도 점검과 개발용 평가를 중단한다. DIVERSE 단독의 90% 채택 비교는 원래의 두 조건으로 별도 검증하며, 서로 다른 두 방법의 결과를 합치지 않는다.
+
+### DIVERSE 단독의 별도 합성 점검
+
+[사전 조건](#다른-공개-출처의-원형-829종을-사용한-diverse)을 적용했다. 원본 포함 1,200건에서 대조와 마찬가지로 1,190건을 맞혔다. 한 원본을 가린 1,200건에서는 330건에서 366건으로 늘었다. 84건을 추가 채택해 37건을 얻고 1건을 잃었다. 조정에서 얻은 순증 45건보다는 작았다.
+
+| 원본 제외 | 1상 | 2상 | 3상 | 4상 | 정답 |
+|---|---:|---:|---:|---:|---:|
+| FCAV | 184 | 56 | 47 | 43 | 330 |
+| DIVERSE | 206 | 65 | 51 | 44 | 366 |
+
+동결 목록 SHA-256은 원본 포함 `a158565de3f859a056174ad22e02a77d5f0ce752765d7585aea24f24830c1ece`와 원본 한 건 제외 `699ac51d1643ee31508327b9fca2b658ff768aed5c0d41bb4cc2e8f6f5d49607`이다. 두 조건을 모두 충족했으므로 N과 J에서 90% 기준의 단독 추가 효과를 FBV와 비교한다. 별도 가설인 DIVERSEWINDOW는 출처 제외 조정에서 중단한 결정을 유지한다.
+
+```bash
+# ndb와 jdb에서 각각 실행한다.
+bash "$repo/scripts/diverse_window.sh" predict n 1 strict
+bash "$repo/scripts/diverse_window.sh" predict j 1 strict
+```
