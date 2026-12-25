@@ -46,6 +46,13 @@ def overlap(db, formulas):
 
 def add(db, bins, spans, chem, path, name, prefix_bytes=0):
     stats = Counter(json.loads(path.with_suffix(".json").read_text()))
+    # An input archive can already have removed duplicates. Its count is
+    # distinct from aliases discovered while joining this particular bank.
+    for key in ("kept", "duplicates", "no_peaks"):
+        if key in stats:
+            if "upstream_" + key in stats:
+                raise ValueError("ambiguous preprocessing counts")
+            stats["upstream_" + key] = stats.pop(key)
     parts = readonly(path.with_suffix(".db"))
     signatures = overlap(db, {reduced(z) for (z,) in parts.execute("select z from parts")})
     key, size = db.execute("select max(id),count(*) from systems").fetchone()

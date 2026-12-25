@@ -89,9 +89,12 @@ class PreciseTest(unittest.TestCase):
                     handle.write(sig + struct.pack("<H", len(p) // 6) + p)
             db.commit()
             db.close()
-            (root / "more.json").write_text('{"rows":3,"eligible":3}')
+            (root / "more.json").write_text('{"rows":10,"eligible":3,"duplicates":7}')
             out = root / "new"
             extend(out, ["more"], root, root)
+            counts = json.loads((out / "source_stats.json").read_text())["more"]
+            self.assertEqual((counts["kept"], counts["duplicates"]), (1, 2))
+            self.assertEqual(counts["upstream_duplicates"], 7)
             self.assertEqual(before, [(root / n).read_bytes() for n in FILES])
             self.assertEqual(json.loads((out / "chemistry.json").read_text()), [[14], [22]])
             self.assertTrue((out / "sparse.bin").read_bytes().startswith(blob))

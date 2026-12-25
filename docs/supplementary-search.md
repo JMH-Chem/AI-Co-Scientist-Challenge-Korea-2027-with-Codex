@@ -729,3 +729,26 @@ done
 첫 VNO 실행은 1,047,208건 중 624,917건이 원소와 크기 조건을 벗어나고 나머지 422,291건 모두 종전 CIF 형식을 통과하지 못해 중단됐다. 40번 파일의 처음 1,000건을 조사하니 모두 자리 다중도 열이 없었다. 원자료를 그대로 다시 읽기 위해 직접 출처가 NOMAD인 자료에 한해 [판독기](../pxrd/expand/viva.py)에 두 번째 P1 변형을 추가했다. 대칭 연산이 항등변환 하나뿐인 경우에만 자리 다중도를 1로 읽는다. 점유율 1과 원자 수·원소·공간군 검사를 유지한다. 별도 부피가 비어 있으면 격자 길이와 각도 여섯 개에서 삼각함수로 계산한 부피를 격자 행렬식과 대조한다. 이 경우는 동일한 수치에서 출발하므로 외부 측정값과 비교한 것으로 볼 수 없다. 파일별 pymatgen 표본 검사를 유지하며, VAF와 VCO의 판독 조건은 그대로 둔다.
 
 VCO는 원출처가 조건에 든 265,385건에서 원소와 크기 조건 72,293건, 출처 증빙 728건, 좌표 형식 74건을 제외해 192,290건을 확보했다. CAMD 71,213건, JARVIS-QETB 107,547건, Carolina 13,530건이다. 표본 38건을 독립적으로 다시 읽었다. 좌표·출처 점검용 SHA-256은 `5d7a1934fb9045cbd3ea0d0e67a6a1bd008bacb8a5e8044a391329628a2d43e8`다.
+
+## X의 3차원 공개 자료 통합 검색 계획
+
+추가 자료를 마지막 잔차에서만 비교하면, 그 자료의 상이 가장 큰 피크를 만드는 경우에 처음 선택한 다른 상과 혼합물의 상 수가 이미 잘못 정해질 수 있다. 이번 비교에서는 [L의 5,236,615개 구조](#l-통합-검색의-사전-결정)를 앞부분으로 유지하고 합성 조정 및 별도 점검을 통과한 3차원 자료를 다음 순서대로 붙인다. L의 개발용 채점은 아직 열지 않았다.
+
+1. MC3D 3종, MPRELAX, MP25, NXML, NOQ, LMO를 차례로 넣는다. 모두 뒤에서만 검색하는 과거 비교에서 별도 합성 기준을 통과했다. 구조의 출처와 공개 식별자가 정해진 계산 구조가 대상이다. 저차원 자료와 인위적 변형 대조, GNoME는 이 구성에 포함하지 않는다.
+2. 추가 비교 중인 NMP·VNO·VCO는 각각 해당 자료의 합성 조정과 별도 점검을 모두 통과한 경우에 한해 그 순서대로 넣는다. 실제 개발용 정답 수나 시료별 정오에 따라 넣고 빼지 않는다. 여러 자료에 걸친 같은 구조는 장식된 원자 배열의 서명으로 합치고 별칭으로 기록한다.
+3. [파일 목록](../pxrd/expand/xbank.py)에 출처별 DB·통계·회절선의 해시와 순서를 고정하고 [병합](../pxrd/expand/append.py) 후에 행·별칭·색인을 검사한다. 원자료 선별에서 이미 거른 중복 수는 `upstream_duplicates`로 보존한다. 예를 들어 NOMAD의 OQMD 자료에서 12,470건은 선별 단계에서 제외됐으므로 병합으로 생긴 별칭에 중복 계상하지 않는다.
+4. J·K·L과 같은 학습 자료와 기증 구조 마스크를 유지한다. 초기 혼합물 검색부터 X를 사용해 P·WINDOW·FB·FBCA·FBV·SUB를 각각 계산한다. 주 비교는 WINDOW의 L 대비 완전 복원 수 변화다. 개발용에서 기존 채점 결과와 시료 둘 이상 차이 나는 경우만 등록 후 공식 채점하며 다른 방법의 개별 판정은 조합하지 않는다. 반복한 개발용 탐색의 한계를 유지한다.
+
+```bash
+# 선택 근거와 함께 공개할 extra 배열에는 통과한 것만 넣는다.
+python -m pxrd.expand.xbank . --register "${extra[@]}"
+sha256sum --quiet --check x-additions.sha256
+read -r -a names <<<"$(python -m pxrd.expand.xbank .)"
+python -m pxrd.expand.append xdb oqmd21 jarvis25 cod_exp nomad_stages nomad_xml nomad_second \
+    "${names[@]}" --base kdb --share-lines --share-db
+python -m pxrd.expand.integrity xdb --base kdb
+(cd xdb && PXRD_MAP_PARTS=1 bash "$repo/scripts/replay_window.sh" .. \
+    ../pxrd-challenge/inputs x ../precision/donor-mask.bin 2)
+```
+
+원래 DB에서 곧바로 재구축할 때는 `scripts/replay_bank.sh`에 `x`와 `full` 또는 `layered`를 준다. 기존 L의 구성과 출처 순서를 다시 확인한다. 자료별 라이선스 및 배포 조건을 검토해야 하며 새 자료 전체를 재배포하지 않는다.
