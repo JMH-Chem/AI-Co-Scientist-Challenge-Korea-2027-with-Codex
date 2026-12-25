@@ -346,3 +346,18 @@ python -m pxrd.refit.report comparison-80.html --registry scores-80.tsv \
 | J의 `rm-j-pred.jsonl` | 2,000 | 동일 | `2f57002a875fa4d19af766353e3087968acd63a38c639fa013897d3cb155deb9` |
 
 각 단계가 끝난 뒤 추론 프로세스 밖에서 대조했다. 세 파일은 기존 실행과 각각 같은 바이트를 가졌다.
+
+## N WINDOW 전체 분리 재현 완료
+
+공식 개발용 정답과 기존 추론 경로를 차단한 별도 작업 폴더에서 N의 새 검색부터 ZIP 작성까지 실행했다. 파이썬 감사 활성화 기록 44회, 차단·설정 오류 0회였다. 셸과 네이티브 프로그램의 파일 접근은 이 감사의 범위 밖이다. 위의 버퍼 선택 변경을 포함해 계산을 다시 진행하는 데 병행 실험 중 경과 시간 699분 19초, 사용자 CPU 시간 121분 57초가 걸렸다.
+
+| 대조 대상 | SHA-256 |
+|---|---|
+| `substitution-n/final.jsonl` | `7afac882d82d2f950dac2d17db1c807c4506aec88ba4259103c968850b91dde3` |
+| `window-n/final.jsonl` | `e83bb66ac774aadeb4e2b34e35c25284a95a12c56c8a2a0023241b9d8e9a2382` |
+| `runs/nwindow.sha256` | `9e0df93919fd7fe8cfe38e9bda7104ef7a97581e95683852d6165d693423fefc` |
+| `nwindow.zip` | `ab683cecd1904223f909b9a17267a39ad4565229de1e37711e0a146dbcb0399a` |
+
+두 JSONL, 동결 목록, ZIP은 기존 실행과 각각 바이트 단위로 같다. 목록의 3,985개 항목에 대해 새 파일들의 해시도 전부 확인했다. 개발용 2,000건에 대한 기존 1,747건 복원 결과를 내는 제출물을 재생성한 것이므로 독립 평가 횟수나 실험 수에 더하지 않는다.
+
+J의 F 단계도 두 출력이 기존 실행과 각각 일치했다. `f-j.jsonl`은 `833c0ff618144befd35cdedcd681baa9aef1ccd99bae1ce799ac280a8b3806f1`, `f-j-pred.jsonl`은 `9c9919e476b3358c389cec1c66578bc957896158e4e8e5e20ae897ce06fbb985`다.
