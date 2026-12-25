@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Reconstruct the registered J prediction in a NEW external directory.
+# Neither a scoring interpreter nor a reference folder is an argument.
+set -euo pipefail
+umask 077
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+archives=$(realpath -e -- "${2:?directory with four archives}")
+case "$1" in
+    check) [[ $# == 2 ]] || exit 2 ;;
+    build|all) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    *) exit 2 ;;
+esac
+check() {
+    [[ $(sha256sum <"$1" | cut -c1-64) == "$2" ]] || {
+        echo "Unexpected SHA-256 for $1" >&2; exit 2
+    }
+}
+if [[ "$1" != check ]]; then
+    inputs=$(realpath -e -- "$3")
+    dest=$(realpath -ms -- "$4")
+    workers=$5
+    [[ "$workers" =~ ^[1-9][0-9]*$ && ! -e "$dest" && ! -L "$dest" ]] || exit 2
+    check "$inputs/samples.json" b47407f23fa5d0f13e8f3119dd2ab962cad049d12dae739331de168a4d066af7
+    check "$inputs/profiles.npz" 087821c0038a6fcde1d460bf52a68546b491a44d60423cbfdaf1825bac27bb09
+fi
+(cd "$archives" && sha256sum --check --strict "$repo/docs/j-reindex-archives.sha256")
+if [[ "$1" == check ]]; then exit 0; fi
+export PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1 PXRD_MAP_PARTS=1
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+mkdir -- "$dest"
+cd "$dest"
+dest=$PWD
+export XDG_CACHE_HOME="$dest/cache" MPLCONFIGDIR="$dest/cache"
+mkdir base additions proof inputs cache guard
+# Limit the observation view to the two registered files.
+cp -- "$inputs"/{samples.json,profiles.npz} inputs/
+cp -- "$repo/scripts/replay_observer.py" guard/sitecustomize.py
+tar --zstd -xkf "$archives/pxrd-db-3983209.tar.zst" -C base
+tar --zstd -xkf "$archives/pxrd-db-extensions.tar.zst" -C additions
+tar --zstd -xkf "$archives/pxrd-db-j.tar.zst" -C additions
+tar --zstd -xkf "$archives/pxrd-reindex-templates.tar.zst" -C proof
+(cd proof && sha256sum --check --quiet "$repo/docs/reindex-inputs.sha256")
+(cd additions && sha256sum --check --quiet j-additions.sha256)
+bash "$repo/scripts/replay_bank.sh" base additions "$dest/proof/ndb" n share
+check proof/ndb/union.sha256 b8034e8e37ee3221475c4b14d78bf1ad620bf6c191d3c89ba5cde037234a7fb4
+(
+    cd additions
+    root="$dest/proof"
+    python -m pxrd.expand.append "$root/hdb" oqmd21 jarvis25 cod_exp --base "$root/ndb" --share-lines
+    python -m pxrd.expand.integrity "$root/hdb" --base "$root/ndb"
+    check "$root/hdb/union.sha256" 91a8263ccee7c78b1fd6ee21ac8c99ed079bb5cf5495d32453088e4eaf2f0609
+    python -m pxrd.expand.append "$root/bank" nomad_stages nomad_xml nomad_second --base "$root/hdb" --share-lines
+    python -m pxrd.expand.integrity "$root/bank" --base "$root/hdb"
+)
+check proof/bank/union.sha256 4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb
+if [[ "$1" == build ]]; then exit 0; fi
+export PXRD_AUDIT_SCOPE="$dest"
+export PXRD_AUDIT_ALLOW="$dest/base:$dest/additions:$dest/inputs:$dest/proof:$dest/cache:$dest/guard"
+export PYTHONPATH="$dest/guard:${PYTHONPATH:?expected absolute directories for native modules and checkout}"
+cd proof/bank
+stage() {
+    local log="$dest/$1.log"
+    shift
+    bash "$@" 2>&1 | tee "$log"
+    grep -q PXRD_AUDIT_ACTIVE "$log"
+    if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$log"; then exit 2; fi
+}
+stage window "$repo/scripts/replay_window.sh" "$dest/additions" "$dest/inputs" j "$dest/proof/precision/donor-mask.bin" "$workers"
+stage reconsider "$repo/scripts/replay_reconsider.sh" j 2549012e95a37c4bd48d25882494bec80083986c2d9bcfd0a03914e0a2bec6eb "$workers"
+stage reindex "$repo/scripts/replay_reindex.sh" j 2b0f06a98b0bca1d4ef8ecad96bde7b9ae69cf4f1e25d69f82e810fb23442a80 "$workers"
+sha256sum --quiet --check reconsider-j/replay.sha256 reindex-j/replay.sha256
+check runs/jreindex.sha256 a3c374c48baf4214f71d746aaf42191d1574871af94f1e234e6edc1d4903a1ef
+check jreindex.zip 3387e388546b33eb9d51a4c12096a38c1f6bc298589e10068e1609155b0858c3
+sha256sum runs/jreindex.sha256 jreindex.zip

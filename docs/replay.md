@@ -2,6 +2,37 @@
 
 공개 구조 DB와 합성 학습 중간 결과가 있는 경우의 실행 절차다. [원래 DB](expanded-db.md), [합성 생성과 모델 학습](refit.md), [공개 자료의 선별 조건](public-search.md), [원형 추출과 보정](extension.md)에서 과정을 확인할 수 있다. 본선 자료는 공개되지 않았다. 여기서 사용한 원소 필터와 격자 선별 결과는 개발용 2,000건에 맞춰 만들어졌다. 새 입력에서는 원소 조건과 격자 검색부터 다시 계산한다.
 
+## J REINDEX 빠른 확인
+
+[2,000건 중 1,762건을 복원한 제출물](axial-index.md#j의-reindex-공식-개발용-채점)의 점수만 다시 확인할 때는 ZIP과 대회 개발용 패키지 및 패키지에 맞춘 채점 환경만 필요하다. 예측 DB를 읽지 않는다. [채점 스크립트](../scripts/grade_j_reindex.sh)가 등록한 ZIP과 대회 해시 목록, 패키지 안의 개별 파일을 검증한다. 빈 경로를 새로 만들고 ZIP을 풀어 대회 채점기를 실행한 뒤 결과 JSON 전체의 해시가 같을 때만 점수를 출력한다. 이미 존재하는 출력 경로를 지정할 수 없다.
+
+```bash
+repo=$(git rev-parse --show-toplevel)
+dev=/absolute/path/to/pxrd-challenge
+archive_dir=/absolute/path/to/archives
+root=/absolute/path/to/workspace
+# 아래 환경 절의 score 가상환경과 등록한 ZIP을 사용한다.
+bash "$repo/scripts/grade_j_reindex.sh" "$archive_dir/pxrd-JREINDEX-dev.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-j"
+```
+
+새 경로에서 이 명령을 실행해 1상 946건, 2상 302건, 3상 262건, 4상 252건, 전체 1,762/2,000건을 재현했다. 결과 JSON의 SHA-256은 [첫 채점](#j-reindex-재현)과 같았다. 대회 패키지의 pymatgen이 CIF 분율 좌표를 유한 정밀도 때문에 이상적인 값으로 반올림한다는 경고 18개를 출력했다. 채점 코드는 수정하지 않았다.
+
+처음부터 예측하려면 [환경](#환경)을 준비하고 [네 보관본의 목록](j-reindex-archives.sha256)에 표시한 파일을 같은 폴더에 놓는다. 압축 파일은 합계 4,534,036,744바이트다. 풀고 병합할 때 기본 DB와 N·H·J의 SQLite 사본 및 각 단계의 중간 파일도 저장할 공간이 필요하다. `archive_dir`와 `dev`는 실제 경로로 바꾼다. 공개 원자료별 라이선스는 [기본 DB](expanded-db.md), [공개 구조 보강](public-search.md), [NOMAD](nomad.md), [원형 출처](reindex-sources.md)를 따른다.
+
+```bash
+# 환경 절의 절대 경로 및 환경 변수를 먼저 지정한다.
+bash "$repo/scripts/replay_j_study.sh" check "$archive_dir"
+bash "$repo/scripts/replay_j_study.sh" all "$archive_dir" "$dev/inputs" "$root/isolated-j" 2
+# 추론 완료 후 따로 채점한다.
+bash "$repo/scripts/grade_j_reindex.sh" "$root/isolated-j/proof/bank/jreindex.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-replayed-j"
+```
+
+[재현 스크립트](../scripts/replay_j_study.sh)의 `check`는 압축 파일 4개를 읽어 SHA-256을 확인한다. `all`은 같은 검증 후 두 입력을 복사하고 N, H, J를 원래 순서로 만든 뒤 아래 [J REINDEX 재현](#j-reindex-재현)의 WINDOW, RECONSIDER, REINDEX 명령을 차례로 수행한다. `all`을 `build`로 바꾸면 DB까지 만들고 멈춘다. 기존 경로에는 쓰지 않는다. 추론 단계는 CPython에서 관찰할 수 있는 일부 파일 접근을 [감시](#새-작업-경로에서-입력-접근을-확인하는-방법)하며 이를 운영체제 격리로 볼 수는 없다.
+
+현재 환경에서 `check`로 네 압축본을 다시 검증했다. 병합된 J에서 시작한 별도 재현과 ZIP 재채점은 각각 아래에 기록한다. 새 경로에서 압축 해제부터 모두 실행하는 `all` 명령 전체는 이번 환경에서 재실행하지 않았다.
+
 ## 환경
 
 Linux x86-64, GNU tar, zstd, g++, uv를 사용했다. 실험 폴더와 Git 저장소를 구분한다. 아래 예시는 Bash에서 실행하며 `dev`는 대회에서 제공하는 개발용 패키지의 절대 경로다. 예측 단계에는 `inputs`만 연결한다.
@@ -530,3 +561,20 @@ cmp jreindex-results.json jreindex-unpacked.json
 | 공식 결과 JSON과 ZIP 독립 재채점 JSON | `9b167ca76d7ac67de16397a2a4408eca3a2018f76b49e373e802c9aad9619821` |
 
 최초 예측으로 만든 ZIP에는 상 4,004개에 대응하는 고유 CIF 4,000개가 있다. 이를 새 폴더에 풀어 채점한 결과 1,762/2,000건과 전체 결과 JSON이 원래 제출 폴더에서 채점한 것과 일치했다. 처음부터 모든 후보를 다시 계산하는 검증은 이 ZIP 재채점과 구분한다.
+
+## 선택 실험용 보충분
+
+[VARIANTS](axial-index.md#variants--같은-결정-유형-안에서-원자-배치-더-찾기)를 검증하기 위한 보관본 `pxrd-variants-templates.tar.zst`에는 `precision/variants.json`과 [Alexandria 출처 및 가공 내역](variants-sources.md)만 있다. REINDEX까지는 필요하지 않다. 보관본은 3,256,224바이트이고 SHA-256은 `d8cf0c89fc0072f0830e8e68f2f3728a0e1b960b03a768105c46ee93b6e1d38e`다. 풀어서 원래 두 파일과 바이트 대조했다. 합성 점검의 [사전 조건](axial-index.md#사전-판정-기준)과 개발용 채점 전 예측 차이 검사를 지킨다.
+
+```bash
+# N이나 J의 REINDEX까지 마친 뒤 해당 proof 폴더를 지정한다.
+cd "$proof"
+echo "d8cf0c89fc0072f0830e8e68f2f3728a0e1b960b03a768105c46ee93b6e1d38e  $archive_dir/pxrd-variants-templates.tar.zst" | sha256sum --check -
+tar --zstd -xkf "$archive_dir/pxrd-variants-templates.tar.zst"
+cd bank
+bash "$repo/scripts/joint_study.sh" predict j 1 variants
+# 별도 비교인 EDIT는 RECONSIDER의 결과만 사용한다.
+bash "$repo/scripts/color_study.sh" predict j 1 edit
+```
+
+N 경로에서 실행할 때는 두 명령 모두 `predict j` 자리에 `predict n`을 쓴다. [선택 실험 등록](../pxrd/refit/lineup.py)에서 이 두 방법과 REINDEX를 이용하는 RESIDUAL, MARGINAL은 별도로 지정해야 한다. 등록 기능 추가만으로 채점이 허용되지는 않는다.

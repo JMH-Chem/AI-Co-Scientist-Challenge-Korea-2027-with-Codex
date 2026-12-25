@@ -1,0 +1,67 @@
+"""Reject unpinned data and pre-existing destinations before a long rebuild."""
+
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPLAY = ROOT / "scripts/replay_j_study.sh"
+SCORE = ROOT / "scripts/grade_j_reindex.sh"
+
+
+class RegisteredReplayTest(unittest.TestCase):
+    def test_exact_archive_set(self):
+        rows = (ROOT / "docs/j-reindex-archives.sha256").read_text().splitlines()
+        names = {row.split()[1] for row in rows}
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(
+            names,
+            {
+                "pxrd-db-3983209.tar.zst",
+                "pxrd-db-extensions.tar.zst",
+                "pxrd-db-j.tar.zst",
+                "pxrd-reindex-templates.tar.zst",
+            },
+        )
+        for row in rows:
+            self.assertRegex(row, re.compile(r"^[a-f0-9]{64}  pxrd-[a-z0-9-]+\.tar\.zst$"))
+
+    def test_bad_data_and_worker_counts_do_not_start_the_rebuild(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inputs = root / "inputs"
+            inputs.mkdir()
+            for name in ("samples.json", "profiles.npz"):
+                (inputs / name).write_text("unregistered")
+            for args in (
+                ["check", root],
+                ["build", root, inputs, "new", "1"],
+                ["all", root, inputs, "new", "0"],
+                ["all", root, inputs, "new", "2"],
+                ["unsupported", root],
+            ):
+                status = subprocess.run(["bash", REPLAY, *args], cwd=root, capture_output=True)
+                self.assertNotEqual(status.returncode, 0)
+                self.assertEqual(list(root.iterdir()), [inputs])
+
+    def test_never_unzip_an_unregistered_submission(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "other.zip"
+            archive.write_bytes(b"unregistered")
+            (root / "old").mkdir()
+            (root / "dangling").symlink_to(root / "missing")
+            for dest in ("old", "dangling", "fresh"):
+                status = subprocess.run(
+                    ["bash", SCORE, archive, root, sys.executable, dest],
+                    cwd=root,
+                    capture_output=True,
+                )
+                self.assertNotEqual(status.returncode, 0)
+            self.assertFalse((root / "fresh").exists())
+            self.assertFalse(list((root / "old").iterdir()))
+            self.assertTrue((root / "dangling").is_symlink())
+            self.assertFalse((root / "missing").exists())

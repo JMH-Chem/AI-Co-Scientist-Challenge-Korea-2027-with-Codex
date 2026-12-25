@@ -47,6 +47,8 @@ RUNS.update(
     ORTHO=("ortho", ""),
     REINDEX=("reindex", ""),
     VARIANTS=("variants", ""),
+    RESIDUAL=("residual", ""),
+    MARGINAL=("marginal", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

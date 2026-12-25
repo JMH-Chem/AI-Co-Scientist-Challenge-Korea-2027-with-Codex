@@ -26,6 +26,8 @@ VARIANTS = (
     "diverse",
     "reindex",
     "variants",
+    "residual",
+    "marginal",
     "edit",
 )
 

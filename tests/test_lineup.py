@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from pxrd.refit.lineup import PRIMARY, check, decide, digest, plan
+from pxrd.refit.lineup import PRIMARY, RUNS, check, decide, digest, plan
 
 
 class LineupTest(unittest.TestCase):
@@ -38,6 +38,11 @@ class LineupTest(unittest.TestCase):
             args.arms = ["FBCA"]
             with self.assertRaises(ValueError):
                 plan(args)
+
+    def test_supplements_require_explicit_registration(self):
+        for method in ("EDIT", "REINDEX", "VARIANTS", "RESIDUAL", "MARGINAL"):
+            self.assertNotIn(method, PRIMARY)
+            self.assertEqual(RUNS[method], (method.lower(), ""))
 
     def test_priority(self):
         first = {"a": (b"A",), "b": (b"B",), "c": (b"C",)}
