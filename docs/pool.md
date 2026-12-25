@@ -520,3 +520,13 @@ RECONSIDER가 생성한 575개 구조에서 대칭 궤도의 제거 1,625개, �
 [J WINDOW](nomad.md#j의-공식-개발용-결과)에서부터 기존 생성 후보 83건을 유지하고, 7개 방식의 추가 원시 제안을 각 2,000건에서 계산했다. PROTECTED와 ADEQUATE는 독립 계산한 절대 기준 적용 전 후보 파일이 바이트까지 같았다. 385개를 선별하고 90회를 확인해 새로 채택한 시료는 38건이다. 그중 12건이 절대 편차 기준을 충족했다. 따라서 PROTECTED는 총 121건, ADEQUATE는 95건에 생성 구조를 썼다.
 
 RECONSIDER는 이전 생성물 중 편차가 큰 52건에서 검사했다. 262개를 검토했고 7건의 새 후보가 절대 기준도 통과했다. 이전 생성물보다 충분히 잘 맞은 5건만 바꿨다. 제출 상 4,004개, 생성물이 있는 시료는 121건이며 [채점 전 검토 기준](review.md)의 나머지 4개 집단은 공개 적합 불량·보정 139건, 약한 상 127건, 공개 후보 불일치 139건, 나머지 1,474건이었다. 분류 SHA-256은 `4d00bd5f6dae8457e2a15946aab0709b0661894d47804e329aef48bc0dc358e6`이다. 제출 동결 목록 SHA-256은 `2b0f06a98b0bca1d4ef8ecad96bde7b9ae69cf4f1e25d69f82e810fb23442a80`이다.
+
+### J의 PROTECTED·ADEQUATE·RECONSIDER 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `2e9310b871c554f8b35e6738e5fe65376ba6b8523daa192bf98b8b66ec7f8b3b`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| PROTECTED | J ANCHORWINDOW | 36 | 채점 | `f55d3b161b4c2cd20cbd97274ad506ecf0a9e8fda234089948e0c45bfd7608a9` |
+| ADEQUATE | J WINDOW | 12 | 채점 | `16276b62b39834b95f9cc0349787515a4a994cc24cd69773fbb4dbee82b81d2d` |
+| RECONSIDER | J PROTECTED | 5 | 채점 | `2b0f06a98b0bca1d4ef8ecad96bde7b9ae69cf4f1e25d69f82e810fb23442a80` |
