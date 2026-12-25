@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>약한 피크와 후보 선택 · PXRD 합성 비교</title>
+<style>
+:root{--ink:#142c38;--sub:#455f6a;--jade:#076958;--mint:#addecf;--line:#cbdbdc;--rust:#a8462e;--paper:#f0f4f3}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.54 system-ui,"Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+main{margin:auto;max-width:1130px;padding:24px 20px 52px}header,.spread,.key,.paircontrols,.pair-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{font-weight:700;border-bottom:1px solid #b9ced1;padding:0 0 16px;color:var(--sub);font-size:14px}
+header b{letter-spacing:.12em;color:var(--jade)}.pill{border-radius:24px;background:#e1ebe9;padding:4px 12px}
+h1,h2,h3{letter-spacing:-.044em;line-height:1.25;margin:0}h1{font-size:clamp(27px,4.4vw,46px);margin:24px 0 12px}h2{font-size:23px;margin-bottom:6px}h3{font-size:19px}
+p{margin:0 0 10px;max-width:884px;color:var(--sub)}small,.note{font-size:14px;color:var(--sub)}.note{margin-bottom:0}
+section,details{padding:23px;margin-top:18px;border-radius:14px;background:white;border:1px solid #d2dfdd}
+.hero{background:#133943;color:white;border:0}.hero p,.hero small{color:#c9e1e2}.hero .tag{font-size:14px;color:#95e2cd;font-weight:740;margin-bottom:6px}
+.numbers{display:grid;grid-template-columns:1fr 1fr 1.55fr .7fr;gap:12px;margin:18px 0 14px}.stat{display:flex;flex-direction:column;padding-left:16px;border-left:1px solid #4e7176;gap:3px}.stat:first-child{border:0;padding-left:0}.stat strong{font-size:clamp(19px,2.3vw,26px);line-height:1.24}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700;color:var(--sub)}
+select,button{font:inherit;color:var(--ink);background:#fff;border:1px solid #91aeb4;border-radius:8px;cursor:pointer;min-height:42px;padding:8px 12px;max-width:100%}
+select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #d67529;outline-offset:3px}
+button{color:#fff;background:var(--jade);font-size:14px;font-weight:680;border-color:var(--jade)}
+button:hover{background:#0b5148}summary{font-weight:700;cursor:pointer}strong{font-variant-numeric:tabular-nums}
+.pick{margin:20px 0 16px;align-items:end}.pick span{font-size:15px}.key{justify-content:flex-start;gap:8px 18px;font-size:14px;margin:17px 0 11px}
+.key span{display:flex;align-items:center;gap:6px}.chip{width:12px;height:12px;display:inline-block;border-radius:2px;background:var(--jade)}.chip.only{background:var(--mint)}.chip.fail{background:#e9eeee}
+.plot{margin:4px 0 14px}.method{display:grid;grid-template-columns:80px 1fr 105px 105px;align-items:center;gap:10px;min-height:38px;padding:5px 10px;border-bottom:1px solid #e4edeb;font-size:15px}
+.method:last-child{border:0}.method.hl{background:#f1f7f6}.method.head{font-size:13px;color:var(--sub);font-weight:650;min-height:30px}
+.method>span{text-align:right}.method b{font-size:14px}.track{height:14px;display:flex;background:#e9eeee;border-radius:3px;overflow:hidden}.top{background:var(--jade)}.only{background:var(--mint)}
+.compare{border-top:1px solid var(--line);padding-top:18px;margin-top:20px}.paircontrols{justify-content:flex-start;margin:16px 0}
+.paircontrols label{flex:0 1 285px;min-width:0}.result{border-radius:10px;background:#f1f6f5;padding:15px 18px}
+.pair-row{font-weight:700;font-size:17px}.pair-row strong{color:var(--jade)}
+.boxes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 0}
+.cell{display:flex;flex-direction:column;align-items:center;border-radius:7px;padding:10px 6px;background:#fff;font-size:14px;color:var(--sub)}.cell b{font-size:21px;color:var(--ink)}.cell.gain b{color:var(--jade)}.cell.loss b{color:var(--rust)}
+ul{padding:0 0 0 22px;color:var(--sub)}li{margin:6px 0}table{border-collapse:collapse;margin:14px 0;width:100%;font-size:14px;table-layout:fixed}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid #e1e8e8}th:first-child,td:first-child{text-align:left}
+details p{margin:14px 0}code{font-size:12px;white-space:normal;word-break:break-all;display:block;margin-bottom:12px;color:#35555d}
+@media(max-width:720px){
+main{padding:16px 12px 36px}header{gap:7px}.numbers,.boxes{grid-template-columns:1fr 1fr}.stat,.stat:first-child{padding:0;border:0}.stat strong{font-size:19px}.stat:nth-child(3){grid-column:1/-1;grid-row:3}.stat:nth-child(4){grid-column:1/-1;grid-row:2}
+section,details{padding:17px 14px}.method{grid-template-columns:70px 1fr 63px 63px;gap:6px;padding:5px 2px;font-size:14px}.method.head{font-size:12px}.method span small{display:none}
+.paircontrols label,.paircontrols select{width:100%;flex-grow:1}.pick{gap:9px}.result{padding:12px}.method b{font-size:13px}
+}
+@media(max-width:460px){
+body{font-size:15px}.method{grid-template-columns:67px 1fr 1fr;gap:5px;min-height:42px;padding:7px 2px}.method.head{min-height:30px}.track{grid-row:2;grid-column:1/-1;height:9px}.spacer{display:none}
+.method span small{display:inline;font-size:11px}.numbers{gap:12px}.key{gap:6px 13px;font-size:13px}.stat strong{font-size:17px}label{max-width:100%}th,td{font-size:12px;padding:6px 1px}h2{font-size:21px}
+}
+@media(max-width:370px){.method span small{display:none}.numbers{grid-template-columns:1fr}.stat:nth-child(3),.stat:nth-child(4){grid-row:auto}.stat{gap:0}.stat strong{font-size:18px}}
+@media print{body{background:white}main{padding:0}button{display:none}section,.result,details{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header><b>PXRD / 후보 선택</b><span class="pill">별도 합성 연구 · 3상과 4상</span></header>
+<h1>약한 피크가 후보를 남기는 데 도움이 될까?</h1>
+<p>같은 혼합물 1,200건에서 열 가지 방법을 비교했다. 실제 상 수를 알려 주지 않고 3상과 4상을 모두 예측한 뒤, 평가에서만 정답 상 수에 맞는 목록을 골랐다. <b>개발용 공식 점수와 구분하는 조건부 진단이다.</b></p>
+<section class="hero">
+<div class="tag">사전 지정한 주 비교 · 전체 1,200건</div>
+<h2>D40과 D0의 정답 조합 보존</h2>
+<p>약한 피크 특징 다섯 개를 추가했을 때의 차이다. 나머지 특징과 학습 자료는 같고, 둘 다 깊이별 최대 40개를 남겼다.</p>
+<div id="main-stat" class="numbers"></div>
+<p class="note">3상과 4상에서 각각 600건씩 짝지어 10,000번 복원 추출했다. 같은 자료에서 여러 보조 비교를 했으므로 아래 결과는 탐색용으로 읽는다.</p>
+</section>
+<section>
+<h2>후보 보존과 물리 재순위 1등</h2>
+<p>정답 조합을 담은 후보가 하나 이상 있으면 보존에 포함한다. 그중 1등이 맞은 경우를 짙게 표시했다. 모든 상의 결정 구조가 일대일로 맞아야 한다.</p>
+<div class="spread pick">
+<label>관측 조건<select id="group">
+<option value="all">전체</option><option value="3">실제 3상</option><option value="4">실제 4상</option>
+<option value="weak">최소 상대 높이 10% 미만</option><option value="other">최소 상대 높이 10% 이상</option>
+</select></label>
+<span id="size" aria-live="polite"></span>
+<button type="button" id="csv">모든 집계 CSV 저장</button>
+</div>
+<div class="key"><span><i class="chip"></i>1등 일치</span><span><i class="chip only"></i>보존했지만 1등 실패</span><span><i class="chip fail"></i>미보존</span></div>
+<div class="plot" id="chart"></div>
+<p class="note">막대의 오른쪽 끝은 해당 조건의 전체 시료 수다. 후보를 만들지 못한 경우도 분모에 포함한다. 상대 높이는 혼합 전 개별 상의 최대 피크 높이를 가장 큰 상으로 나눈 값이다.</p>
+<div class="compare">
+<h3>같은 시료에서 어느 쪽이 맞았나</h3>
+<div class="paircontrols">
+<label>앞 방법 − 뒤 방법<select id="pair"></select></label>
+<label>판정 기준<select id="metric"><option value="retained">후보 보존</option><option value="top">물리 재순위 1등</option></select></label>
+</div>
+<div aria-live="polite" class="result" id="comparison"></div>
+</div>
+</section>
+<details open>
+<summary>방법과 측정 범위</summary>
+<ul>
+<li><b>B40과 B80</b>은 물리 기준을 사용한다. B와 D의 40개 목록은 각각 같은 방법의 80개 목록에서 앞 최대 40개를 취한다. 물리 재순위는 각 목록에서 다시 정한다.</li>
+<li><b>C0와 C40</b>은 Extra Trees, <b>D0와 D40 및 D80</b>은 LambdaRank로 탐색 경로 일부를 고른다. 이름 끝 0은 40개 후보를 유지하고 약한 피크 특징을 뺀 뒤 다시 학습했음을 뜻한다.</li>
+<li><b>LOCAL40</b>은 D40에 강한 피크의 꼬리와 약한 피크의 극대점을 구분하는 다섯 가지 특징을 추가한다.</li>
+<li><b>U80과 W80</b>은 B80과 기기 적합을 사용해 추가 탐색한다. W80은 강한 선 주변에서 가중치를 낮춘다.</li>
+<li>새 합성 원본의 기약 조성은 이전 목록과 겹치지 않는다. 기본 DB에 원본 구조가 모두 남아 있다. 학습과 점검에 쓴 익명 결정형 분할은 모든 동치 구조를 구분하지는 못한다.</li>
+</ul>
+</details>
+<details id="times">
+<summary>탐색과 물리 선택에 쓴 CPU 시간</summary>
+<p>전체 1,200건에서 측정한 단계별 CPU 초다. B40과 B80, D40과 D80은 각각 한 탐색을 공유한다. U80과 W80은 공통 기기 적합과 B 탐색에 든 시간도 필요하다. 공유 비용을 다시 더하지 않도록 한 번만 적었다.</p>
+<table><thead><tr><th scope="col">방법</th><th scope="col">추가 탐색</th><th scope="col">물리 선택</th></tr></thead><tbody id="cost"></tbody></table>
+<p id="shared" class="note"></p>
+<p class="note">각 시료의 두 깊이 계산을 포함한다. 자료 읽기, 모형 학습, DB 준비, 후보 풀 구성 및 그 밖의 공통 처리 시간은 표에서 제외했다. 독립 실행의 경과 시간과 차이가 있을 수 있다.</p>
+</details>
+<details><summary>동결 파일 확인</summary><p>공개 구조 3,983,209개를 사용했다. 아래 값은 각 파일의 SHA-256이다. 개별 관측의 정답이나 예측은 포함하지 않았다.</p>
+<div id="digests"></div>
+</details>
+<noscript>집계를 확인하려면 자바스크립트를 허용해야 합니다.</noscript>
+</main>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+"use strict";
+const node=id=>document.getElementById(id);
+const data=JSON.parse(node("data").textContent);
+const integer=v=>v.toLocaleString("ko-KR");
+const signed=(x,d=0)=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(d);
+const point=x=>signed(x,2)+"%p";
+const ratio=(x,n)=>n?(100*x/n).toFixed(1)+"%":"—";
+const pct=(x,n)=>n?100*x/n:0;
+const primary=data.primary;
+function tile(k,v){return '<div class="stat"><small>'+k+'</small><strong>'+v+'</strong></div>'}
+node("main-stat").innerHTML=tile("보존율 차이",point(primary.points))+tile("얻음 / 잃음",primary.gain+" / "+primary.loss)
++tile("95% 복원 추출 구간",primary.interval.map(x=>signed(x,2)).join(" ~ ")+"%p")
++tile("양측 정확 p값",primary.p<0.0001?"&lt; 0.0001":primary.p.toFixed(4));
+for (const [id,a,b] of data.pairs) node("pair").add(new Option(a+" − "+b,id));
+function entry(x,n){return "<span>"+integer(x)+" <small>"+ratio(x,n)+"</small></span>"}
+function measure(v){return v.toFixed(1)}
+function display(){
+ const group=data.groups[node("group").value],n=group.n;
+ const metric=node("metric").value;
+ const [key,a,b]=data.pairs.find(row=>row[0]===node("pair").value);
+ node("size").textContent=integer(n)+"건 중 일치한 수와 비율";
+ let body='<div class="method head"><b>방법</b><i class="spacer"></i><span>1등</span><span>보존</span></div>';
+ for(const name of data.arms){
+   const r=group.totals[name];
+   const label=name+" · 1등 "+r.top+"건, 보존 "+r.retained+"건, 빈 목록 "+r.empty+"건";
+   body+='<div class="method row'+([a,b].includes(name)?" hl":"")+'" title="'+label+'"><b>'+name+'</b>'
+    +'<div class="track" role="img" aria-label="'+label+'"><i class="top" style="width:'+pct(r.top,n)+'%"></i><i class="only" style="width:'+pct(r.retained-r.top,n)+'%"></i></div>'
+    +entry(r.top,n)+entry(r.retained,n)+'</div>';
+ }
+ node("chart").innerHTML=body;
+ const left=group.totals[a][metric],right=group.totals[b][metric];
+ const {gain,loss}=group[metric][key];
+ const both=left-gain,none=n-both-gain-loss;
+ const cell=(name,x,c)=>'<div class="cell '+c+'"><span>'+name+'</span><b>'+integer(x)+'</b></div>';
+ node("comparison").innerHTML='<div class="pair-row"><span>'+a+" "+integer(left)+"건 − "+b+" "+integer(right)
+ +'건</span><strong>'+signed(gain-loss)+'건 · '+(n?point(100*(gain-loss)/n):"—")+'</strong></div><div class="boxes">'
+ +cell("둘 다 성공",both,"")+cell(a+"만 성공",gain,"gain")+cell(b+"만 성공",loss,"loss")+cell("둘 다 실패",none,"")+'</div>';
+}
+for (const id of ["group","pair","metric"]) node(id).addEventListener("change",display);
+display();
+const t=data.cpu;
+for(const name of data.arms){
+ const search="search_"+name;
+ const cost=Object.hasOwn(t,search)?measure(t[search]):name.slice(0,1)+"40과 공유";
+ node("cost").insertAdjacentHTML("beforeend",'<tr><th scope="row">'+name+'</th><td>'+cost+'</td><td>'+measure(t["select_"+name])+'</td></tr>');
+}
+node("shared").textContent="초기 탐색 "+measure(t.initial)+"초 · 공통 기기 적합 "+measure(t.instrument)+"초";
+for(const [name,k] of [["합성 자료 목록","draw"],["두 깊이 후보 목록","forecast"],["추론 로그","log"],["채점 집계","digest"]]){
+ node("digests").insertAdjacentHTML("beforeend",'<small>'+name+'</small><code>'+data[k]+'</code>');
+}
+node("csv").addEventListener("click",()=>{
+ const rows=[["group","n","method_a","method_b","metric","a","b","both","only_a","only_b","neither","delta"]];
+ for(const label of ["all","3","4","weak","other"]){
+  const g=data.groups[label],n=g.n;
+  for(const m of data.arms){
+   const r=g.totals[m];
+   for(const k of ["retained","top","empty"])rows.push([label,n,m,"",k,r[k],"","","","","",""]);
+  }
+  for(const [id,a,b] of data.pairs)for(const k of ["retained","top"]){
+   const {gain,loss}=g[k][id],left=g.totals[a][k],right=g.totals[b][k],both=left-gain;
+   rows.push([label,n,a,b,k,left,right,both,gain,loss,n-both-gain-loss,gain-loss]);
+  }
+ }
+ const blob=new Blob(["\uFEFF"+rows.map(r=>r.join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"});
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(blob);link.download="pxrd-weak-features.csv";link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+});
+</script>
+</body>
+</html>

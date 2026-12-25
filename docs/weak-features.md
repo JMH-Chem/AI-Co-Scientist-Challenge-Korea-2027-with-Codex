@@ -51,3 +51,16 @@ bash "$repo/scripts/feature_predict.sh" "$PWD" "$pin" 1
 # 모든 방법을 예측한 뒤 동결한 shortlists.jsonl.gz의 해시를 forecast에 준다.
 python -W ignore -m pxrd.search.feature_score feature-trial "$pin" "$forecast" > feature-trial/score.json
 ```
+
+## 합성 집계의 화면과 확인 방법
+
+[검산 코드](../pxrd/search/feature_report.py)는 두 방법의 성공 수와 얻음·잃음으로 가능한 2×2 표가 있는지 확인한다. 3상·4상과 상대 높이 두 집단을 각각 합해 전체의 방법별 결과, 짝지은 건수 모두와 대조한다. 같은 방법에서 80개 목록이 40개 목록보다 보존율이 낮아질 수 없다. 1등 결정에는 그 조건을 부과하지 않는다. 주 비교의 정확 검정과 복원 추출 구간도 다시 계산한다.
+
+[오프라인 화면](../pxrd/search/weak_features.html)은 시료 조건 5개, 비교 쌍 8개, 지표 2개의 80가지 조합에 대해 각각 성공과 실패 4개 칸을 제공한다. CSV는 방법별 집계 150행과 짝지은 집계 80행으로 구성된다. 전체 실험의 CPU 비용은 자료 조건별로 쪼개지 않고 별도의 표에 둔다. 보고서 작성 전 집계와 추론 로그를 고정한다. 로그 중 허용된 집계 시간만 HTML에 싣는다.
+
+```bash
+python -m pxrd.search.feature_report feature-trial/score.json "$result" \
+    feature-trial/inference/predict.log "$timing" weak-features.html
+```
+
+[단위 시험](../tests/test_feature_report.py)에서 후보 목록의 포함관계, 1등과 보존의 모순, 설명할 수 없는 쌍별 차이, 잘못된 CPU 측정치, 동결값 불일치 및 로그 원문 노출을 확인한다. 가상 수치로 1,220·376·320픽셀 화면에서 80개 조합과 CSV 230행을 검사했다. 이 화면 시험용 수치는 실험 결과에 포함하지 않는다.
