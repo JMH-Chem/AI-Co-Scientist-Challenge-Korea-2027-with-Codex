@@ -173,3 +173,37 @@ env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
 | 공식 결과 및 ZIP 독립 재채점 JSON | `249fdb5ae19f956c05720b310e7455c474d9f17723d0622d88d12ddcf66a9e9b` |
 
 다른 CPU, 수치 라이브러리, 소프트웨어 버전에서 동결 목록이나 ZIP이 달라지면 원 제출물과의 차이를 확인하고 새 실험으로 구분한다. 새 입력에서는 DB 원소 조건 및 신호에 따른 좌표 수집부터 다시 수행한다.
+
+## 새 작업 경로에서 입력 접근을 확인하는 방법
+
+[선택적 접근 검사](../scripts/replay_observer.py)는 추론용 Python에서 파일과 SQLite를 여는 동작을 점검한다. 참조 폴더, `target.json`, 합성 조정·점검의 목록, 이전 채점 결과 이름을 거부한다. 지정 범위 안에서는 명시한 경로만 허용하며 실제 경로를 확인한다. [시험](../tests/test_replay_observer.py)은 상위 폴더 접근, 심볼릭 링크, URL 인코딩된 SQLite 경로 등도 점검한다. 이 검사는 CPython이 내보내는 일부 이벤트를 관찰하므로 셸이나 네이티브 코드에서 직접 수행한 접근을 검사하지 못한다. 자료 선정과 같은 검증 표본의 반복 사용에 따른 편향도 검출하지 못한다.
+
+기본 작업 경로와 다른 폴더를 `proof`로 만들고 아래 자료만 준비한다. 저장 공간을 줄이려면 같은 파일시스템에 있는 검증된 원자료를 하드 링크해 읽기만 할 수 있다. 이때 기존 작업의 `runs`, 각종 예측 로그, 채점 자료, 원자료 전체 디렉터리는 연결하지 않는다.
+
+| 새 경로 | 사용 자료 |
+|---|---|
+| `bank/` | N 병합을 마친 `union.sha256` 및 그 안의 6개 파일 |
+| `view/` | 추가분 보관본의 `additions.sha256` 및 그 안의 자료 31개 |
+| `inputs/` | `samples.json`과 `profiles.npz` 두 파일 |
+| `donor-mask.bin` | 원래 구조 3,983,209개에 대한 고정 제외 마스크 |
+
+```bash
+# scope는 새 작업 및 원래 검증 자료의 공통 상위 경로다.
+# repo, native, work는 각각 소스, 컴파일한 네이티브 모듈 및 작업 가상환경의 절대 경로다.
+mkdir -p "$proof/guard" "$proof/cache"
+cp "$repo/scripts/replay_observer.py" "$proof/guard/sitecustomize.py"
+(
+  cd "$proof/bank" || exit 2
+  export PATH="$work/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONSAFEPATH=1
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  export XDG_CACHE_HOME="$proof/cache" MPLCONFIGDIR="$proof/cache"
+  export PYTHONPATH="$proof/guard:$native:$repo"
+  export PXRD_AUDIT_SCOPE="$scope" PXRD_AUDIT_ALLOW="$proof:$native:$repo:$work"
+  bash "$repo/scripts/replay_window.sh" "$proof/view" "$proof/inputs" n "$proof/donor-mask.bin" 1
+) >"$proof/replay.log" 2>&1
+grep -c PXRD_AUDIT_ACTIVE "$proof/replay.log"
+grep -cE 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$proof/replay.log" || true
+sha256sum "$proof/bank/nwindow.zip" "$proof/bank/runs/nwindow.sha256"
+```
+
+실행 성공과 접근 검사가 활성화된 것을 확인하고 거부 기록이 없을 때 제출 동결 목록과 ZIP을 기존 해시에 대조한다. 채점과 오답 분석은 이 환경 변수를 해제하고 별도 작업에서 진행한다.
