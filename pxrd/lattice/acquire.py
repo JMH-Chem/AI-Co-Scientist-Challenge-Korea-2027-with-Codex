@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import requests
 
-from pxrd.expand.nomad import COORDS, read, request, save
+from pxrd.expand.nomad import COORDS, EXTERNAL, read, request, save
 from pxrd.lattice.public import Z
 from pxrd.lattice.screen import merge
 from pxrd.library import eligible, masks
@@ -68,7 +68,9 @@ ORIGINAL = {
 }
 
 
-def download(root, ids, batch_size=160, pages=None, original=False):
+def download(root, ids, batch_size=160, pages=None, original=False, source="AFLOW"):
+    if source not in EXTERNAL or (original and source != "AFLOW"):
+        raise ValueError("unsupported NOMAD archive")
     if not 1 <= batch_size <= 320:
         raise ValueError("use modest archive batches")
     root.mkdir(parents=True, exist_ok=True)
@@ -86,7 +88,7 @@ def download(root, ids, batch_size=160, pages=None, original=False):
             key = hashlib.sha256("\n".join(group).encode()).hexdigest()
             payload = {
                 "owner": "public",
-                "query": {"external_db": "AFLOW", "entry_id:any": group},
+                "query": {"external_db": source, "entry_id:any": group},
                 "pagination": {"page_size": len(group)},
                 "required": ORIGINAL if original else COORDS,
             }

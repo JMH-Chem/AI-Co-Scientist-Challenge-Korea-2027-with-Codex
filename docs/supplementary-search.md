@@ -246,3 +246,34 @@ MC3D는 원본 포함 및 초기 AFLOW-1 제외의 별도 합성 점검에서 �
 | NXML 조정 | `f097f9fd4c6e1efe6b3766ad13725f1a312b4b1f57c0945b8d1d3a5797ed517f` | `0a59e20bd1310993566779bff1b659b5e643e4cd9583724df81406ec98a8c521` |
 | NXML 별도 점검 | `51d5bf3adae0a4b71500b7d2f26821c9bdd0983dc14bcbb9d34c2fca360c203c` | `86985f57245fda4cff5596ee9b7d083bdcc2f0a3f8e02c2033d098185ad77c46` |
 | MPRELAX 조정 | `c8777ca6f82296a1ed9b1234e59d9eed50ab0ee3dc9a6fd3874332a83a002783` | `019a0734453b1e6ca87daae7c90a9c066188faac961d45eebe8bc2e331bd61f6` |
+
+## NOMAD 소장 OQMD와 Materials Project
+
+NOMAD의 공개 문헌 분류에서 OQMD 623,129건, Materials Project 282,648건을 확인했다. [공개 API](https://nomad-lab.eu/prod/v1/api/v1/extensions/docs)에서 데이터베이스 이름과 공개 순서만 지정했다. 각 출처의 첫 100건에서 검색 메타데이터에 원래 격자 정보가 있는 경우가 각각 96건과 0건이었다. 두 출처에서 처음 24건의 원본 보관 자료도 조회했다. OPTIMADE에 격자·원소 자리·위치 필드가 있는 경우가 22건과 23건이었다. 좌표의 유효성을 확인하기 전의 편의 표본이다. 같은 시기 OQMD의 별도 공개 API에서 추가로 시도한 목록의 처음·중간·끝 페이지는 시간 초과 또는 HTTP 502·503으로 수집하지 못했다.
+
+### 미리 정한 수집 및 비교 기준
+
+- [메타데이터 수집](../pxrd/expand/nomad.py)은 NOMAD의 `external_db` 필드에서 두 출처를 각각 고정해 공개 ID 오름차순으로 진행한다. 5,000건 단위의 페이지 순서, 원래 총수 및 출처를 검증한다. 기존 AFLOW 수집 명령과 메타데이터 필드는 유지한다. 대회나 PXRDBench의 구조·목록을 수집하지 않는다.
+- [로컬 선별](../pxrd/expand/archived.py)에서는 원자 1~120개, 원소 6종 이하이며 화학식과 원자 수가 일관된 계산 기록을 대상으로 한다. 관측 원소 집합에 포함되는지 로컬에서 확인한다. 기존 N에서 같은 출처의 대표 행 중 기약 조성이 같고 원자당 부피의 자연로그 차이가 0.00001 이내인 경우 건너뛴다. 이 선별은 계산 비용을 줄이기 위한 근사다. 부피가 같고 배치가 다른 구조를 놓칠 수 있고, 다른 출처로 중복 제거된 구조를 다시 받을 수 있다.
+- 격자 정보가 없는 기록의 부피는 좌표를 받아서 판단한다. [좌표 요청](../pxrd/lattice/acquire.py)에는 공개 ID와 공개 DB 이름만 보내고 각 시료의 원소·신호·식별자·정답을 보내지 않는다. OPTIMADE의 Å 단위 격자와 직교 좌표를 쓴다. 계산 파일 경로와 원자 수를 대조한다. OQMD의 일부 자리 이름은 `Na_pv`나 `Er_3`처럼 퍼텐셜 이름을 포함한다. 알려진 접미사를 제거한 뒤 독립적인 원소별 기약 원자 수와 일치해야 한다. 입력 격자와 보관 좌표 양쪽에서 부피가 제공되면 로그 차이가 0.0001 이하여야 한다.
+- 유효한 자료를 출처별로 따로 보존한다. 부피 선별을 재확인하고 장식된 단위셀의 서명이 같은 경우에는 가장 앞선 공개 ID를 유지한다. 별도 자료를 NOQ와 NMP로 부르며 [보조 검색](../scripts/shard_study.sh)의 기존 초기 격자 조건을 쓴다. N, H, J의 기존 대표 행과 색인은 그대로 둔다.
+- 두 자료는 서로 독립적으로 원본 포함과 초기 AFLOW-1 제외의 기존 합성 조정 1,181/1,200과 391/600 이상을 요구한다. 통과하는 출처만 별도 점검 1,190/1,200과 358/600 이상을 요구한다. 모두 통과한 출처에 한해 N FBV의 기존 생성 후보를 보존하고 개발용 입력만으로 예측한다. 이전과 두 시료 이상 다른 출력만 동결 뒤 공식 채점한다.
+- [OQMD](https://oqmd.org/), [Materials Project](https://materialsproject.org/)와 [NOMAD](https://nomad-lab.eu/)의 원자료, 인용 요구와 이용 조건을 함께 확인해야 한다. 원본 계산 자료는 로컬에 둔다.
+
+```bash
+# 기본 DB 경로에서 N 및 대회 입력이 준비된 상태로 실행한다.
+python -m pxrd.expand.nomad nomad/oqmd --source OQMD
+python -m pxrd.expand.nomad nomad/mp --source "Materials Project"
+for source in oqmd mp; do
+    python -m pxrd.expand.archived "$source" prepare
+    python -m pxrd.expand.archived "$source" download
+    python -m pxrd.expand.archived "$source" stage
+    python -m pxrd.expand.precompute --workers 1 "nomad_$source"
+done
+cd precision
+for source in nomad_oqmd nomad_mp; do
+    for bank in full cross; do
+        bash "$repo/scripts/shard_study.sh" tune "$bank" "$source" 1
+    done
+done
+```

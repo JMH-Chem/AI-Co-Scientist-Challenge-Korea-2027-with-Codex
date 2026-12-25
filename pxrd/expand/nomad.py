@@ -1,4 +1,4 @@
-"""Fetch public AFLOW metadata from NOMAD, then selected public structure records.
+"""Fetch public electronic structure metadata from NOMAD, then selected public structure records.
 
 No observation, validation ID, chemistry, CIF or credentials enter the requests.
 Use the public entries API with a single cursor and a restartable on-disk cache.
@@ -82,7 +82,21 @@ def validate(page, after, expected):
     return cursor, info["total"]
 
 
-def download(root, size=5000, stop=None):
+EXTERNAL = ("AFLOW", "OQMD", "Materials Project")
+
+
+def verify_source(page, source):
+    if source not in EXTERNAL or any(
+        row.get("external_db", "AFLOW") != source for row in page["data"]
+    ):
+        raise ValueError("different NOMAD provenance in cache or response")
+
+
+def download(root, size=5000, stop=None, source="AFLOW"):
+    if source not in EXTERNAL or not 1 <= size <= 5000:
+        raise ValueError("invalid NOMAD source or page size")
+    # Preserve the original AFLOW query and the exact bytes of its snapshots.
+    fields = META if source == "AFLOW" else [*META, "external_db"]
     root.mkdir(exist_ok=True, parents=True)
     start = time.monotonic()
     after = expected = None
@@ -92,17 +106,19 @@ def download(root, size=5000, stop=None):
             path = root / f"meta-{page_no:05}.json.gz"
             if path.exists():
                 page = read(path)
+                verify_source(page, source)
                 after, expected = validate(page, after, expected)
             else:
                 query = {
                     "owner": "public",
-                    "query": {"external_db": "AFLOW"},
+                    "query": {"external_db": source},
                     "pagination": {"page_size": size, "order_by": "entry_id", "order": "asc"},
-                    "required": {"include": META},
+                    "required": {"include": fields},
                 }
                 if after:
                     query["pagination"]["page_after_value"] = after
                 page = request(client, query)
+                verify_source(page, source)
                 after, expected = validate(page, after, expected)
                 save(path, page)
                 # Throttle even when the server responds from a fast cache.
@@ -122,5 +138,6 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--size", type=int, default=5000)
     parser.add_argument("--pages", type=int)
+    parser.add_argument("--source", choices=EXTERNAL, default="AFLOW")
     args = parser.parse_args()
-    download(args.root, args.size, args.pages)
+    download(args.root, args.size, args.pages, args.source)
