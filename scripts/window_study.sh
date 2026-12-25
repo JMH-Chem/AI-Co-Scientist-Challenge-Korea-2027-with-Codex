@@ -2,19 +2,31 @@
 # Run after the corresponding frozen SUB records. Only synthetic runs read truth.
 set -euo pipefail
 part=${1:?tune, test or predict}
-bank=${2:?full, miss, af, n, extended or j}
+bank=${2:?full, miss, cross, af, n, extended or j}
 jobs=${3:-1}
+stage_name=${4:-window}
+extra=()
+case "$stage_name" in
+    window) fraction=0.60 ;;
+    spread) fraction=0.25;extra=(--spread) ;;
+    *) exit 2 ;;
+esac
 case "$part" in
     tune|test)
         case "$bank" in
             full) shift_kind=none ;;
             miss) shift_kind=single ;;
+            cross) shift_kind=source ;;
             *) exit 2 ;;
         esac
         key="$part-$bank"
         inputs="split/$part"
         fit="$part-metric-$bank.jsonl"
         sub="substitute-$key"
+        if [[ "$bank" == cross ]]; then
+            inputs="../afdb/cross/$part"
+            fit="cross-$part-scale.jsonl"
+        fi
         ;;
     predict)
         case "$bank" in af|n|extended|j) ;; *) exit 2 ;; esac
@@ -28,23 +40,36 @@ case "$part" in
         ;;
     *) exit 2 ;;
 esac
-out="window-$key"
+out="$stage_name-$key"
+primary="$sub/final.jsonl"
+if [[ "$stage_name" == spread ]]; then
+    sha256sum --quiet --check "window-$key/frozen.sha256"
+    primary="window-$key/final.jsonl"
+    if [[ "$part" == predict ]]; then
+        sha256sum --quiet --check "runs/${bank}window.sha256"
+    fi
+fi
 sha256sum --quiet --check "$sub/frozen.sha256"
 mkdir "$out"
 branches=("cubic-$key.jsonl" "axial-$key.jsonl" "public-$key.jsonl" "$sub/raw.jsonl")
-sha256sum "$fit" "$sub/final.jsonl" "${branches[@]}" > "$out/frozen.sha256"
-python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$sub/final.jsonl" \
-    "$out/final.jsonl" "${branches[@]}"
+sha256sum "$fit" "$primary" "${branches[@]}" > "$out/frozen.sha256"
+python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$primary" \
+    "$out/final.jsonl" "${branches[@]}" "${extra[@]}"
 sha256sum "$out/final.jsonl" >> "$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
 if [[ "$part" == predict ]]; then
-    tag="${bank}window"
+    tag="${bank}$stage_name"
     python -W ignore -m pxrd.prototypes.freeze "$out/final.jsonl" --tag "$tag" \
-        --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced --fraction 0.60
+        --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced --fraction "$fraction"
     sha256sum --check --quiet "runs/$tag.sha256"
     sha256sum "runs/$tag.sha256"
 else
-    python -W ignore -m pxrd.prototypes.check "$inputs.json" "$out/final.jsonl" \
-        --shift "$shift_kind" --workers "$jobs" >"$out/summary.json"
+    manifest=$(realpath "$inputs.json")
+    proposals="$PWD/$out/final.jsonl"
+    (
+        if [[ "$bank" == cross ]]; then cd ../afdb; fi
+        python -W ignore -m pxrd.prototypes.check "$manifest" "$proposals" \
+            --shift "$shift_kind" --workers "$jobs" "${extra[@]}"
+    ) >"$out/summary.json"
 fi

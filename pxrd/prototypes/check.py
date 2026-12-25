@@ -51,7 +51,12 @@ def check(row):
             raise ValueError("omitted row in alternative public co-phases")
         accept = bool(consistent(target, model))
         n["proposed"] += 1
-    for name, fraction in (("loose", 0.60), ("strict", 0.90), ("tight", 0.97)):
+    levels = [("loose", 0.60), ("strict", 0.90), ("tight", 0.97)]
+    if len(source) > 1 and source[1]:
+        from pxrd.prototypes.window import SPREAD
+
+        levels.append(("spread", SPREAD))
+    for name, fraction in levels:
         changed = choose(fit, fraction)
         depth = len(model["parents"]) + 1 if changed else len(picks)
         n[name + "_changed"] += int(changed)
@@ -78,7 +83,7 @@ def main(args):
         hidden = [None] * len(truth)
     evidence = records(args.evidence, ids) if args.evidence else {}
     cases = (
-        (t, proposals[sid], missing, args.shift == "source", evidence.get(sid))
+        (t, proposals[sid], missing, args.shift == "source", evidence.get(sid), args.spread)
         for t, sid, missing in zip(truth, ids, hidden)
     )
     stats = {str(k): Counter() for k in [1, 2, 3, 4, "all"]}
@@ -96,4 +101,5 @@ if __name__ == "__main__":
     p.add_argument("--shift", choices=("single", "source", "none"), required=True)
     p.add_argument("--evidence", type=Path)
     p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--spread", action="store_true")
     main(p.parse_args())
