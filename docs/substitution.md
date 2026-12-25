@@ -610,3 +610,15 @@ bash "$repo/scripts/substitute_predict.sh" n partners 1 ../precision/donor-mask.
 ```bash
 bash "$repo/scripts/substitute_predict.sh" n co_phases 1 ../precision/donor-mask.bin partners
 ```
+
+### N의 ANCHOR·PARTNERS·CO 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `851aca0bfc9a4d58d9e78df3e1421fc91d68b02f2f86cec72bdc0529d7676b47`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| ANCHOR | N SUB | 4 | 채점 | `53249a234006fb873f84b6e25e4105cb9d0ab9fa3e29e81ea944700a270bb936` |
+| PARTNERS | N ANCHOR | 3 | 채점 | `9e45b99cd65c784c864e2f0077d974dcf3761a2a00be356e9920e269a0747908` |
+| CO | N PARTNERS | 7 | 채점 | `a010b0238eff6c6ec17cc4096d25381149773f53dc13ab7bc02c122a726a7ec2` |
+
+N SUB에서 시작해 앞 단계의 생성 결정을 보존했다. ANCHOR 37건, PARTNERS 40건, CO 47건에서 생성 후보가 포함됐다. 제출 상 수의 합계는 3,986·3,986·4,000개다. 앞 단계 대비 ANCHOR와 PARTNERS에서는 각각 4건과 3건의 구조만 달라졌다. CO에서는 제출물이 달라진 7건 전부에서 상 수가 달라졌다. [ANCHORWINDOW](pool.md#n-anchorwindow의-공식-개발용-결과)는 이전 WINDOW를 보존하는 별도의 비교다.
