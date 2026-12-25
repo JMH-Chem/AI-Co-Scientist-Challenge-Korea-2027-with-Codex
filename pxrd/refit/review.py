@@ -32,6 +32,7 @@ VARIANTS = (
     "ablation",
     "fourier",
     "root",
+    "fisher",
     "edit",
 )
 

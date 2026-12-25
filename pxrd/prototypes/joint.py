@@ -128,7 +128,7 @@ def assert_same_support(previous, replacement):
         raise ValueError("reindexing changed the co-phases or elements")
 
 
-def reindex(y, db, log, elements, base, *, generator, integrate=False):
+def reindex(y, db, log, elements, base, *, generator, integrate=False, simultaneous=False):
     """Change only a poorly explained generated phase from the frozen baseline.
 
     Re-index from the input after conditioning on the incumbent co-phases.
@@ -163,6 +163,10 @@ def reindex(y, db, log, elements, base, *, generator, integrate=False):
     finalists = list(challengers(trials(), public))
     if not finalists:
         return base, stats
+    if simultaneous:
+        from pxrd.prototypes import fisher
+
+        return fisher.select(y, db, log, base, level, public, finalists, old, fit, scan, stats)
     proposal, details = window.propose(y, db, level, public, finalists, protect_window=True)
     stats.update(details)
     label, candidate = adequacy.decision(log, public, proposal)
@@ -262,13 +266,18 @@ def main(args):
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.root:
+    if args.root or args.fisher:
+        from functools import partial
+
         from pxrd.prototypes import ortho, variants
 
+        rect, extra = args.root or args.fisher
         cells.initialize(args.library)
-        ortho.initialize(args.root[0])
-        family = variants.square_root((cells, ortho, *variants.libraries(args.root[1])))
-        solver = reindex
+        ortho.initialize(rect)
+        family = (cells, ortho, *variants.libraries(extra))
+        if args.root:
+            family = variants.square_root(family)
+        solver = partial(reindex, simultaneous=bool(args.fisher))
     elif args.ablation:
         from pxrd.prototypes import ablation
 
@@ -324,6 +333,9 @@ if __name__ == "__main__":
     metrics = p.add_mutually_exclusive_group()
     metrics.add_argument(
         "--root", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="signed square root screen"
+    )
+    metrics.add_argument(
+        "--fisher", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="joint refinement"
     )
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")

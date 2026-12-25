@@ -50,6 +50,7 @@ class LineupTest(unittest.TestCase):
             "ABLATION",
             "FOURIER",
             "ROOT",
+            "FISHER",
         ):
             self.assertNotIn(method, PRIMARY)
             self.assertEqual(RUNS[method], (method.lower(), ""))

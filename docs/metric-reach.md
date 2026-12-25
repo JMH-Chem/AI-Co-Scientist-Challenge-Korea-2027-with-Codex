@@ -93,3 +93,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 root || exit 1
 done
 ```
+
+### ROOT의 원본 포함 조정
+
+원본 포함 1,200건 중 2건을 다시 열어 39개 후보를 비교하고 12개를 확인했다. 공개 구조 대비 두 대안이 남았지만 절대 적합 상한을 통과하지 못해 최종 교체는 없었다. 1~4상 594·197·195·195건, 전체 1,181건을 유지했다. 동결 목록 SHA-256은 `5808c7279491c53e939c13b58b492a90c8b91fb5122b5e5ee63f271c76ea16db`이다.

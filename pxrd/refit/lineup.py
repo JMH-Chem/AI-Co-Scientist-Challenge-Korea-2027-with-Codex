@@ -53,6 +53,7 @@ RUNS.update(
     ABLATION=("ablation", ""),
     FOURIER=("fourier", ""),
     ROOT=("root", ""),
+    FISHER=("fisher", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),
