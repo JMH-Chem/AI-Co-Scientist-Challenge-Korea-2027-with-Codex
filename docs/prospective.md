@@ -46,3 +46,25 @@ sha256sum prospective/{draw.sha256,frozen.json}
 |---|---|
 | 원본 목록·표지·시료 정보·회절 패턴 파일의 해시 목록 | `8957312856db118b988f525da8ce9912278b146ca70b4c30be3638f8c1d57fa8` |
 | 600×8,501 회절 패턴 배열의 실제 바이트 | `cd394b411876d211af8d02a01e5a74144c2a845dea619c97580d075e0e029628` |
+
+## 새 600건에 대한 예측 동결
+
+N·J·K의 5개 방법에 같은 입력을 넣어 15개 제출 구성을 만들었다. [동결 검사](../pxrd/refit/transfer.py)는 추론 산출물과 제출한 혼합물 및 개별 CIF의 파일 목록을 확인한다. 각 파일의 SHA-256이 동결 당시 기록과 일치하는지 대조했다. 이 단계에서는 합성 원본 목록과 분류 표지, 개별 판정을 열지 않았다. 각 방법의 검증 목록 해시를 담은 `frozen.json`의 SHA-256은 `7f8e686f05fd5f655504bdae7eae0cc7eb0cf56bada005f06542dd5874076622`다. 이 목록과 처음 고정한 `draw.sha256`이 모두 일치할 때만 평가한다.
+
+| DB | 방법 | 동결 목록 SHA-256 |
+|---|---|---|
+| N | P | `dcd30a479a6407e6fdea8c274cb52fa2adf69dab129e23044f3f42b58207deca` |
+| N | FB | `76a006752a0c1d6bf1585daa6b616e9c5fbde3dc2b09718bd7ee5bb82dfab0c6` |
+| N | FBCA | `c2833a6679e0f80c1ccd3b2c3f11ed8486f13785d887219ca404948c9a467d08` |
+| N | SUB | `d11938305898cdb93de3dd347b7992ddb108b52a13483dfbde200390155f77c3` |
+| N | WINDOW | `c388920b387954e3fd9da6c33ce96c4f43484e4622cf83ee16bb032dab45a2d5` |
+| J | P | `8f94226a84e80f271cf1c9eed0292e503a722c6fe4483e440faf30c110c34611` |
+| J | FB | `6bd1babcfc5347b69e8628ec1c558bfc7218358a2e9029bd23043428358536bb` |
+| J | FBCA | `77183c2be21b8a346f418d1c4b98b4405e20c626d25b465c94b538562d926106` |
+| J | SUB | `89e3904a192c5039ce39f2b0bae68e3da5ff4233df743cb44e98b47d44816e66` |
+| J | WINDOW | `51901cd75b1dce829d44d0cf27052ea4091b9801991276d8352622961b6808cd` |
+| K | P | `9fa141e9f59820c725b6064e223acf9d8b9befe625334236817d69db064f05e3` |
+| K | FB | `86b37b068847a6030228c612e783c22a5e44788beb3612de504edca6f9ac29bd` |
+| K | FBCA | `2859a15958262e94b244ca966bad5d017ea7f924437290aafb2d093d759a5436` |
+| K | SUB | `94f022836ab79bf82c818250ce721a6e5b3364513bbf9c482d1f68072d022e84` |
+| K | WINDOW | `e74994098bd976d3ff272f3c181bb56a315f745e8ffe88e2fc6534a4c2c1d51f` |
