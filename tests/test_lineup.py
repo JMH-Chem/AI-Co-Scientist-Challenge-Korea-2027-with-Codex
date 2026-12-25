@@ -19,6 +19,8 @@ class LineupTest(unittest.TestCase):
         with patch("pxrd.refit.lineup.exports", side_effect=mock_export):
             self.assertEqual(tuple(plan(args)), tuple("n-" + m for m in PRIMARY))
             self.assertNotIn("SUB", PRIMARY)
+            self.assertNotIn("DIVERSE", PRIMARY)
+            self.assertNotIn("DIVERSEWINDOW", PRIMARY)
             args.tag = "j"
             self.assertEqual(tuple(plan(args)), ("j-P", "j-FBCA"))
             args.tag = "k"

@@ -337,3 +337,38 @@ python -m pxrd.prototypes.outcome "$dev/reference" f-af.jsonl f-audit.json aff_c
 | 좌표 보정 | `98318097ac5e6631283252b658419a380c51324378eb4b67ac171f71b1c2c94d` |
 
 [다른 출처의 구조](#다른-출처에서-추출한-익명-구조) 15만 개 중 106,237개가 원자 수와 원소 수 등 선택 기준을 만족했다. 13,179개 집단에서 입방 71종, 두 축 346종, 직교 200종, 경사 212종을 남겼다. 총 829종의 파일 SHA-256은 `fe38afe6696f9645ddad6e5f38ebff66cfdbca0915e51c9dae94a0348e21b3a7`이다.
+
+## 다른 공개 출처의 원형 829종을 사용한 DIVERSE
+
+[추가 원형](#다른-출처에서-추출한-익명-구조)의 합성 조정 결과다. 원본을 포함하면 두 방법 모두 1,181/1,200건을 맞혔고 추가로 채택한 구조가 없었다.
+
+| 원본 한 개 제외 | 1상 | 2상 | 3상 | 4상 | 정답 / 1,200 | 생성물 채택 |
+|---|---:|---:|---:|---:|---:|---:|
+| FCAV | 209 | 63 | 46 | 48 | 366 | 132 |
+| DIVERSE | 239 | 71 | 50 | 51 | 411 | 216 |
+
+추가한 84건에서 정답이 46건 늘고 기존 정답을 1건 잃었다. 동결 목록의 SHA-256은 원본 포함 `f433144c226383f67fe5a074646121cc1cbb78163375391ab44baa1ec6a37a81`, 한 건 제외 `642bf619c7204a055be6e3d0e45ded26795c7f1fb509e5fe3dd298f1886e2288`이다. 사전에 정한 비감소와 순증을 충족해 별도 점검을 시작했다. 점검에서 각각 1,190건 이상과 330건 초과인 경우에 N과 J의 FBV에서 공개 후보 부분에 기존 FB를 유지하고 구조 생성 부분에 DIVERSE를 사용한다. 원소 치환 후보와 섞지 않는다.
+
+## WINDOW를 유지하면서 외부 원형을 더하는 비교
+
+위 합성 조정 결과를 본 뒤 추가로 설계한 가설이다. DIVERSE와 WINDOW의 이득이 겹칠 수 있어 단순히 더하지 않는다. [DIVERSEWINDOW](../scripts/diverse_window.sh)는 WINDOW에서 이미 채택한 60% 조건의 구조와 공존 상을 전부 유지한다. 생성물을 채택하지 않은 경우에만 위 829종으로 새로 찾은 제안에 [같은 구간 제외 검사](substitution.md#window의-합성-조정)를 적용한다. 내부 좌표 벌점과 가장 기여가 큰 2° 구간 제외 후 요구하는 개선량은 그대로다. 제안이 출발한 공개 조합, 기기 적합, 사전 파일과 해시를 확인한다.
+
+- 합성 조정에서 WINDOW 대비 원본 포함 1,181/1,200건 이상과 원본 한 개 제외 552/1,200건 초과를 모두 요구한다. 그 뒤 AFLOW-1 출처를 통째로 숨긴 조정에서도 410/600건 이상이어야 별도 점검으로 넘긴다. 제안만 먼저 만들 때는 합성 정답을 읽지 않는다.
+- 별도 점검에서 같은 순서로 각각 1,190건 이상, 537건 초과, 383건 이상을 요구한다. 추가 방법의 조정을 마치기 전에 그 방법의 별도 점검 결과를 열지 않는다. 두 방법의 직접 비교를 위해 DIVERSE 자체도 점검을 통과해야 한다.
+- 통과한 비교를 N과 J 양쪽에 적용한다. 각각의 기존 예측과 시료별 CIF 집합이 최소 두 건 달라진 제출물만 공식 채점한다. 조정·점검 자료를 공유한 방법 간 결과는 독립적인 반복으로 세지 않는다.
+
+```bash
+# precision 폴더에서 DIVERSE의 두 조건을 먼저 고정한다.
+part=tune
+for bank in full miss; do
+    bash "$repo/scripts/diverse_study.sh" "$part" "$bank" sites 2
+    bash "$repo/scripts/diverse_window.sh" "$part" "$bank" 1 window
+done
+# 앞의 두 조건을 충족한 뒤 출처 제외 조건을 검사한다.
+bash "$repo/scripts/diverse_window.sh" "$part" cross 2 prepare
+bash "$repo/scripts/diverse_window.sh" "$part" cross 1 window
+# 각 방법이 통과한 조건에 따라 part=test로 반복한다.
+# 별도 점검까지 통과한 방법만 ndb와 jdb에서 각각 실행한다.
+bash "$repo/scripts/diverse_window.sh" predict n 2 strict
+bash "$repo/scripts/diverse_window.sh" predict n 1 window
+```

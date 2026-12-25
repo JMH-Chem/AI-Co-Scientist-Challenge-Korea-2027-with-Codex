@@ -35,6 +35,8 @@ RUNS = {
 PRIMARY = tuple(RUNS)
 RUNS.update(
     FBV=("fbv", ""),
+    DIVERSE=("diverse", ""),
+    DIVERSEWINDOW=("diversewindow", ""),
     SUB=("substitution", ""),
     EXCHANGE=("exchange", ""),
     ANCHOR=("anchor", ""),
