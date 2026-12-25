@@ -52,3 +52,20 @@ python -m pxrd.refit.novelty novelty --freeze
 (cd xdb && python -W ignore -m pxrd.refit.novelty ../novelty \
     --score "$draw_sha" "$freeze_sha" --workers 1 > ../novelty/score.json)
 ```
+
+## 새 합성 600건의 입력 동결
+
+[코드와 비교 조건을 고정한 커밋](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/2c48b06) 이후 X에서 추출했다. J와 X의 DB 및 색인 파일 해시를 모두 확인했다. 후보 추출 중 spglib가 일부 구조의 정확한 대칭 위치를 정하지 못했다는 경고가 있었다. 익명 유형을 구하지 못한 행은 추출 코드에서 제외한다. 모든 사례를 생성한 뒤 1,500개 원본의 기약 조성이 서로 다르고, 이전 15개 목록의 39,709개 조성과 하나도 겹치지 않음을 다시 확인했다.
+
+| 추출한 상 | 원본 수 | 익명 유형 수 | 유형당 최대 | 원본 출처별 수 |
+|---|---:|---:|---:|---|
+| 공통 | 1,100 | 336 | 24 | Alexandria PBEsol 943, MP26C 153, Alexandria SCAN 4 |
+| 조성만 존재 | 200 | 50 | 24 | VNO 126, VCO 73, MC3D PBEsol 1판 1 |
+| 조성도 부재 | 200 | 54 | 24 | VNO 126, VCO 71, NOQ 2, MC3D PBEsol 1판 1 |
+
+세 묶음에서 상 수별 각 50건을 확인했다. 상대 높이가 0.1 미만인 상이 있는 시료는 공통 90건, 조성만 존재 82건, 조성도 부재 82건이다. 가린 상 자체가 그 조건에 든 경우는 뒤 두 묶음에서 25건과 35건이다.
+
+| 확인한 대상 | SHA-256 |
+|---|---|
+| 원본·세기·시료·곡선 표지 5개 파일의 목록 `draw.sha256` | `b05c4416c8292b4bc1600481d7fb655a01ba8571b5133807aa358f1dd850ba61` |
+| 600×8,501 회절 패턴 배열의 실제 바이트 | `3d7c38937ba03f21990fb3a602bfb4913ad957f2693e96eecd06ac5f247fae58` |
