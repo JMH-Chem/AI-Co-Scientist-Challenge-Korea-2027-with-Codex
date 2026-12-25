@@ -98,3 +98,7 @@ bash "$repo/scripts/substitute_predict.sh" n ordered 1
 | ANRL | N SUB | 18 | 채점 | `e858c57b2df5ba79d03f05af782f58a994bb6eab352eeff2eaf8066f21072411` |
 
 총 2,000건에서 상 3,986개를 제출하도록 예측했다. 51건에서 생성 구조가 포함됐다. N SUB와 상 수는 모두 같았고 18건의 제출 CIF가 달라져 이 상태를 동결한 뒤 공식 채점한다.
+
+## N ANRL의 공식 개발용 비교
+
+[동결한 제출물](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/796a272)을 대회 개발용 공식 패키지로 채점했다. N ANRL은 **1,745/2,000건(87.25%)**으로 1·2·3·4상 정답이 939·298·261·247건이었다. 18건에서 파일이 바뀌었지만 N SUB와 2,000건의 정오가 전부 같았다. N FB 대비 6건을 새로 맞히고 잃은 정답은 없었다. N WINDOW와 대조하면 0건을 얻고 2건을 잃었다. 동점인 N SUB에서 원형을 더 늘릴 근거를 얻지 못했다. 전체 채점 JSON의 SHA-256은 `1875bb0a42949f23dd746ee97ac5b2bc98ac7e4d7a83d5fc4425bb75c2eb9335`다.
