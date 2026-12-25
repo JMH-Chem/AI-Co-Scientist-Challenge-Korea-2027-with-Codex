@@ -20,6 +20,26 @@ J VARIANTS의 ZIP을 별도 폴더에 풀어 채점했다. 전체 결과는 원�
 | J VARIANTS의 개발용 채점과 ZIP 독립 재채점 | `6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a` |
 | N VARIANTS의 ZIP | `75b2a9aecee5aabeeaea3689df9ece41e6773ca4467783536900181608063a1c` |
 
+위 명령으로도 1상 947건, 2상 302건, 3상 263건, 4상 253건을 재확인했다. pymatgen의 CIF 좌표 반올림 경고 18개가 있었고 판정은 2,000건 모두 같았다.
+
+입력에서부터 예측하려면 아래 [J REINDEX의 환경과 네 보관본](#j-reindex-빠른-확인)에 [추가 원형 보관본](#선택-실험용-보충분) 하나를 더 준비한다. `check-variants`로 다섯 보관본의 SHA-256을 확인했다. `variants`는 `all`이 검증한 J REINDEX의 출력에서 [추가 원형 비교](../scripts/replay_variants.sh)까지 이어 간다. 이미 `all`을 완료했다면 별도 새 경로에서 전부 다시 시작할 필요 없이 같은 추론 환경으로 그 다음 단계만 실행할 수도 있다.
+
+```bash
+bash "$repo/scripts/replay_j_study.sh" check-variants "$archive_dir"
+bash "$repo/scripts/replay_j_study.sh" variants "$archive_dir" "$dev/inputs" "$root/isolated-j-var" 2
+# 추론을 마친 뒤 아래 명령으로 ZIP과 결과를 검증한다.
+bash "$repo/scripts/grade_j_reindex.sh" "$root/isolated-j-var/proof/bank/jvariants.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-replayed-j-var" variants
+```
+
+[REINDEX](#j-reindex-재현)까지 완료한 별도 N 또는 J 작업 경로에서는 다음 명령을 사용한다. 진단과 정답을 분리하고 아래 설명에 따라 환경 변수를 설정한 상태여야 한다. 이 단계는 기존 동결 목록과 CIF를 다시 검증한 후 두 추가 결과의 해시가 각각 등록된 목록과 ZIP에 맞아야 성공한다. 이 환경에서는 압축 해제와 DB 결합부터 위의 전체 명령을 한 번에 다시 돌리지 않았다.
+
+```bash
+# proof 폴더에 bank와 precision이 있다. bank로 들어가기 전에 추가 파일 하나만 푼다.
+tar --zstd -xkf "$archive_dir/pxrd-variants-templates.tar.zst" -C "$proof" precision/variants.json
+(cd "$proof/bank" && bash "$repo/scripts/replay_variants.sh" j 2)  # N이라면 j 대신 n
+```
+
 ## J REINDEX 빠른 확인
 
 [2,000건 중 1,762건을 복원한 제출물](axial-index.md#j의-reindex-공식-개발용-채점)의 점수만 다시 확인할 때는 ZIP과 대회 개발용 패키지 및 패키지에 맞춘 채점 환경만 필요하다. 예측 DB를 읽지 않는다. [채점 스크립트](../scripts/grade_j_reindex.sh)가 등록한 ZIP과 대회 해시 목록, 패키지 안의 개별 파일을 검증한다. 빈 경로를 새로 만들고 ZIP을 풀어 대회 채점기를 실행한 뒤 결과 JSON 전체의 해시가 같을 때만 점수를 출력한다. 이미 존재하는 출력 경로를 지정할 수 없다.

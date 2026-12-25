@@ -38,6 +38,8 @@ class RegisteredReplayTest(unittest.TestCase):
                 (inputs / name).write_text("unregistered")
             for args in (
                 ["check", root],
+                ["check-variants", root],
+                ["variants", root, inputs, "new", "2"],
                 ["build", root, inputs, "new", "1"],
                 ["all", root, inputs, "new", "0"],
                 ["all", root, inputs, "new", "2"],
@@ -46,6 +48,28 @@ class RegisteredReplayTest(unittest.TestCase):
                 status = subprocess.run(["bash", REPLAY, *args], cwd=root, capture_output=True)
                 self.assertNotEqual(status.returncode, 0)
                 self.assertEqual(list(root.iterdir()), [inputs])
+
+    def test_variants_requires_registered_inputs_and_new_outputs(self):
+        script = ROOT / "scripts/replay_variants.sh"
+        for args in (("x", "1"), ("n", "0"), ("j", "1"), ("j", "2", "3")):
+            with tempfile.TemporaryDirectory() as tmp:
+                result = subprocess.run(["bash", script, *args], cwd=tmp, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(list(Path(tmp).iterdir()))
+        for item in (
+            "pxrd-challenge/reference",
+            "variants-j",
+            "runs/jvariants.sha256",
+            "jvariants.zip",
+        ):
+            with self.subTest(item=item), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / item
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to(Path(tmp) / "missing")
+                result = subprocess.run(["bash", script, "j", "2"], cwd=tmp, capture_output=True)
+                self.assertEqual(result.returncode, 2)
+                self.assertIn(item.encode(), result.stderr)
+                self.assertTrue(path.is_symlink())
 
     def test_never_unzip_an_unregistered_submission(self):
         with tempfile.TemporaryDirectory() as tmp:
