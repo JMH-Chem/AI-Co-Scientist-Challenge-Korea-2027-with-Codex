@@ -137,7 +137,10 @@ def select(groups, limits=LIMITS):
     return models
 
 
-def collect(path, *, axial=False):
+def collect(path, *, axial=False, monoclinic=False):
+    if axial and monoclinic:
+        raise ValueError("choose a single symmetry scope")
+    minimum, maximum = (3, 15) if monoclinic else (16, 230)
     with path.open("rb") as src:
         if path.stat().st_size != SIZE or hashlib.file_digest(src, "sha256").hexdigest() != EDITION:
             raise ValueError("expected the pinned archive of anonymous Alexandria prototypes")
@@ -161,7 +164,7 @@ def collect(path, *, axial=False):
                 continue
             if (
                 arity > 4
-                or not 16 <= sg <= 230
+                or not minimum <= sg <= maximum
                 or sum(stoich) > 24
                 or (axial and not 75 <= sg <= 194)
             ):
