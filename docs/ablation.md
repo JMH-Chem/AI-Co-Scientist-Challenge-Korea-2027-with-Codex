@@ -43,3 +43,15 @@ done
 bash "$repo/scripts/joint_study.sh" tune cross 1 ablation \
     3789d08a401df36f4aee394af1616e7d7cef1adf9c5025a9031400d7c65dcebe
 ```
+
+## 출처 제외 조정과 별도 점검 결정
+
+[중단 당시 고정한 입력 목록과 예측](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/3594b5c)을 검증했다. 첫 기준 97건 중 재적합 후 82건, 제거할 상을 선택한 경우 51건이었다. 188회 요청으로 878개를 계산해 164개를 선별하고 45개를 확인했다. 교체 없이 기존 445/600건(250·65·66·64건)을 유지했다. 최종 동결 목록은 `71526ad3c457200cfde728fb639d8fd1493c3bca85cfc2452f7099d69b33a909`이다.
+
+세 합성 조정 조건을 만족해 별도 합성 점검을 수행한다. 출처 제외 조건은 이 방법의 우월성을 보여주지 않는다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" test "$bank" 2 ablation || exit 1
+done
+```
