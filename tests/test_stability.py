@@ -1,5 +1,6 @@
 """Stratified resampling must preserve pairs and never publish sample records."""
 
+import hashlib
 import itertools
 import json
 import tempfile
@@ -8,8 +9,8 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.refit.report import GROUPS, render, summary
-from pxrd.refit.stability import exact, interval, paired
+from pxrd.refit.report import GROUPS, registry, render, summary
+from pxrd.refit.stability import exact, holm, interval, paired
 
 
 class TestStability(unittest.TestCase):
@@ -31,6 +32,45 @@ class TestStability(unittest.TestCase):
         self.assertEqual(exact(8, 0), 0.0078125)
         self.assertEqual(exact(0, 0), 1.0)
         self.assertEqual(exact(1000, 1000), 1.0)
+
+    def test_holm(self):
+        self.assertEqual(holm([]), [])
+        values = (0.03, 0.001, 0.03, 0.07, 0.81, 0.9)
+        np.testing.assert_allclose(holm(iter(values)), [0.15, 0.006, 0.15, 0.21, 1.0, 1.0])
+        for value in (1.2, -0.2, np.nan):
+            with self.assertRaises(ValueError):
+                holm([value])
+
+    def test_includes_all_unordered_pairs(self):
+        index = {k: ["one"] for k in range(9)}
+        all_ids = set(index)
+        ok = [all_ids, set(), all_ids]
+        matrix = paired(index, (9,), all_ids, [[9], [0], [9]], ok)
+        self.assertEqual(matrix[2][0][3:], [1.0, 1.0])
+        self.assertEqual(matrix[1][0][3:], [1 / 256, 3 / 256])
+        self.assertEqual(matrix[1][0][3:], matrix[2][1][3:])
+
+    def test_registry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            manifest = folder / "scores.tsv"
+            digest = hashlib.sha256(b"{}").hexdigest()
+            lines = []
+            for k in ("a", "b"):
+                (folder / f"{k}-results.json").write_bytes(b"{}")
+                lines.append(f"{digest}\t{k}-results.json\t{k.upper()}")
+            manifest.write_text("\n".join(lines))
+            self.assertEqual(registry(manifest, folder)[1], ("B", folder / "b-results.json"))
+            for bad in (
+                lines[1],
+                lines[0].replace("a-results", "../a-results"),
+                lines[0].replace("a-results", "b-results"),
+                lines[0][:-1] + "B",
+                "0" * 64 + lines[0][64:],
+            ):
+                manifest.write_text("\n".join((bad, lines[1])))
+                with self.assertRaises(ValueError):
+                    registry(manifest, folder)
 
     def test_hit_counts_must_agree(self):
         samples = dict(a=[1], b=[2], c=[3, 4])

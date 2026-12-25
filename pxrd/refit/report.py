@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 
 GROUPS = (1000, 334, 333, 333)
@@ -23,6 +24,34 @@ def read(path):
     if not isinstance(value, dict):
         raise ValueError("expected an object")
     return value
+
+
+def registry(manifest, root=Path(".")):
+    """Check a complete list of local scores before producing any comparisons."""
+    items = []
+    seen_names, seen_files = set(), set()
+    for line in manifest.read_text(encoding="utf-8").splitlines():
+        digest, filename, name = line.split("\t")
+        if (
+            not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or not re.fullmatch(r"(?:[a-z0-9_-]+/)*[a-z0-9_-]+-results\.json", filename)
+            or not name.strip()
+            or name != name.strip()
+            or filename in seen_files
+            or name in seen_names
+        ):
+            raise ValueError("invalid or repeated score record")
+        path = root / filename
+        if not path.resolve(strict=True).is_relative_to(root.resolve()):
+            raise ValueError("official score outside the experiment folder")
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"official score changed: {filename}")
+        items.append((name, path))
+        seen_files.add(filename)
+        seen_names.add(name)
+    if len(items) < 2:
+        raise ValueError("compare at least two runs")
+    return items
 
 
 def count(value, limit):
@@ -138,7 +167,9 @@ def render(model):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--arm", nargs=2, metavar=("NAME", "SCORE"), action="append", required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--arm", nargs=2, metavar=("NAME", "SCORE"), action="append")
+    inputs.add_argument("--registry", type=Path, help="TSV of SHA-256, local score path and label")
     parser.add_argument("--errors", nargs=2, metavar=("NAME", "AUDIT"), action="append", default=[])
     parser.add_argument(
         "--review", nargs=2, metavar=("NAME", "REVIEW"), action="append", default=[]
@@ -147,6 +178,7 @@ if __name__ == "__main__":
         "--phase-index", type=Path, help="after scoring only, read phase counts from target.json"
     )
     args = parser.parse_args()
-    html = render(summary(args.arm, args.errors, args.review, args.phase_index))
+    arms = registry(args.registry) if args.registry is not None else args.arm
+    html = render(summary(arms, args.errors, args.review, args.phase_index))
     with args.output.open("x", encoding="utf-8") as handle:
         handle.write(html)

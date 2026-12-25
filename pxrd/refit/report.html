@@ -68,6 +68,7 @@ footer{padding:4px 3px 14px}
 <header><div>PXRD　/　DEVELOPMENT</div><h1>공개 구조 검색과 혼합물 복원</h1>
 <p>개발용 2,000건에 공식 채점기를 로컬로 실행한 결과입니다. 시료의 모든 상이 일치하면 1건을 맞힌 것으로 셉니다.</p></header>
 <div class="grid" id="cards"></div>
+<p id="ties" hidden></p>
 <section>
 <h2>두 방법의 정답 변화</h2>
 <div class="controls">
@@ -83,8 +84,9 @@ footer{padding:4px 3px 14px}
 <summary>상 수별 손익과 차이의 불확실성</summary>
 <div class="scroll"><table><thead><tr><th>실제 상 수</th><th>둘 다 정답</th><th>추가 정답</th><th>기존 정답 손실</th><th>둘 다 오답</th></tr></thead><tbody id="transitions"></tbody></table></div>
 <div class="paired" id="estimate" aria-live="polite"></div>
+<p id="multiple"></p>
 <p id="changeNote"></p>
-<p>상 수별 표본 크기를 고정한 채 같은 시료의 두 판정을 함께 복원 추출한 분포의 가운데 95%입니다. 정확 McNemar 검정은 정오가 바뀐 시료에서 두 방향의 수를 비교합니다. 여러 시도를 한 뒤 좋은 결과를 선택한 효과나 자료 출처 간 차이는 반영하지 못합니다. 본선 성적의 예측 구간으로 사용할 수 없습니다.</p>
+<p>구간은 상 수별 표본 크기를 고정한 채 같은 시료의 두 판정을 함께 복원 추출한 분포의 가운데 95%입니다. 정확 McNemar 검정은 정오가 바뀐 시료에서 두 방향의 수를 비교합니다. Holm 보정은 이 표 안의 여러 비교만 고려합니다. 자료를 반복해 보며 방법을 설계한 영향과 출처 차이는 남습니다. 본선 성적의 예측 구간으로 사용할 수 없습니다.</p>
 </details></section>
 <section id="audit" hidden><h2 id="auditTitle"></h2><div class="errors" id="strip" aria-hidden="true"></div>
 <div class="errorlabels" id="legend"></div><p>시료마다 처음 실패한 단계 한 곳에만 집계했습니다. 필요한 구조가 DB에 없어도 새 후보를 생성해 정답을 얻은 시료는 제외됩니다.</p></section>
@@ -100,8 +102,10 @@ footer{padding:4px 3px 14px}
 <p id="phaseNote"></p></details>
 </section>
 <section><details open><summary>단계별 정답 수</summary>
+<label>방법 찾기 <input id="query" type="search" placeholder="예를 들어 WINDOW"></label>
+<small id="matches" aria-live="polite"></small>
 <div class="scroll"><table><thead><tr><th>방법</th><th>1상</th><th>2상</th><th>3상</th><th>4상</th><th>전체</th><th>복원율</th></tr></thead><tbody id="scores"></tbody></table></div>
-<small>기존 398만 구조 DB로 A~W80을 비교했습니다. AF는 CFID-AFLOW-1을 추가한 DB입니다. N은 NOMAD AFLOW, Alexandria PBEsol·SCAN과 MP 스냅샷을 더했습니다. H는 과거 OQMD, JARVIS와 COD를, J는 H에 AFLOW의 다른 계산 단계와 추가 격자를 더했습니다. K는 N에 MateriaViva의 AFLOW 공개 구조를 더했습니다.</small>
+<small>기존 398만 구조 DB로 A~W80을 비교했습니다. AF는 CFID-AFLOW-1을 추가한 DB입니다. N은 NOMAD AFLOW, Alexandria PBEsol·SCAN과 MP 스냅샷을 더했습니다. H는 과거 OQMD, JARVIS와 COD를, J는 H에 AFLOW의 다른 계산 단계와 추가 격자를 더했습니다. K는 N에 MateriaViva의 AFLOW 공개 구조를 더했습니다. L은 K와 J를 합쳤고 X는 L에 추가 3차원 공개 구조를 넣는 조건입니다.</small>
 </details></section>
 <footer>같은 개발용 자료를 여러 번 비교한 탐색 결과입니다. 본선 성적은 아직 측정하지 않았습니다. 합성 자료의 템플릿 식별 최고 기록 76.53%는 다른 지표여서 표에서 제외했습니다.</footer>
 </main>
@@ -120,7 +124,13 @@ const node=(parent,type,txt='',css='')=>{
 const card=(label,stat,note)=>{
  const box=node(el('cards'),'div','','card');node(box,'small',label);node(box,'b',stat);node(box,'small',note);
 };
-card('개발용 최고 기록 · '+labels[bestId],percent(totals[bestId]),fmt(totals[bestId])+' / 2,000건');
+const leaders=labels.filter((_,i)=>totals[i]===totals[bestId]);
+if(leaders.length>1){
+ el('ties').hidden=false;
+ el('ties').style.marginBottom='16px';
+ el('ties').textContent='공동 최고 '+leaders.length+'개 방법　'+leaders.join('　/　');
+}
+card(leaders.length>1?'개발용 공동 최고 기록':'개발용 최고 기록 · '+labels[bestId],percent(totals[bestId]),fmt(totals[bestId])+' / 2,000건');
 card('목표',percent(1450),'1,450 / 2,000건');
 card('최고 기록과 목표 차이',signed(((totals[bestId]-1450)/20).toFixed(2))+'%p',signed(totals[bestId]-1450)+'건');
 const base=el('baseline'),method=el('candidate');
@@ -130,6 +140,18 @@ labels.forEach((s,i)=>{
  [s,...results[i].map(fmt),fmt(totals[i]),percent(totals[i])].forEach(x=>node(r,'td',x));
 });
 method.value=bestId;
+function filterRows(){
+ const normalize=text=>text.toUpperCase().replace(/[\s·]+/g,' ').trim();
+ const term=normalize(el('query').value);
+ let count=0;
+ [...el('scores').rows].forEach((r,i)=>{
+  r.hidden=!normalize(labels[i]).includes(term);
+  count+=Number(!r.hidden);
+ });
+ el('matches').textContent='　전체 '+labels.length+'개 중 '+count+'개';
+}
+el('query').oninput=filterRows;
+filterRows();
 function reviewAt(b){
  const group=review[b];
  el('review').hidden=!group;
@@ -169,7 +191,7 @@ el('budget').oninput=()=>reviewAt(Number(method.value));
 function stabilityAt(a,b){
  el('stability').hidden=!stability;
  if(!stability)return;
- let [gain,loss,bounds,p]=a===b?[[0,0,0,0],[0,0,0,0],[0,0],1]:stability[Math.max(a,b)][Math.min(a,b)];
+ let [gain,loss,bounds,p,holm]=a===b?[[0,0,0,0],[0,0,0,0],[0,0],1,1]:stability[Math.max(a,b)][Math.min(a,b)];
  if(b<a){[gain,loss]=[loss,gain];bounds=[-bounds[1],-bounds[0]]}
  const rows=el('transitions');rows.replaceChildren();
  const hits=results[a].map((n,i)=>n-loss[i]);
@@ -182,7 +204,10 @@ function stabilityAt(a,b){
  const pct=d=>signed((100*d/total).toFixed(2));
  const changes=sum(gain)+sum(loss);
  const stats=el('estimate');stats.replaceChildren();
- const test=p<0.001?'< 0.001':p.toFixed(3);
+ const probability=value=>value<0.001?'< 0.001':value.toFixed(3);
+ const test=probability(p);
+ const pairs=labels.length*(labels.length-1)/2;
+ el('multiple').textContent=changes?'표에 포함된 '+fmt(pairs)+'쌍의 비교에 대한 Holm 보정 p값  '+probability(holm):'';
  const values=[fmt(changes)+'건',bounds.map(pct).join(' ~ ')+'%p',changes?test:'해당 없음'];
  ['정오가 달라진 시료','재표집 95% 구간','양측 검정 p값'].forEach((s,i)=>{
   const cell=node(stats,'div',s);node(cell,'b',values[i]);

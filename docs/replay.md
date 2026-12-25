@@ -317,3 +317,22 @@ J의 첫 P 검색도 분리 실행에서 2,000건의 출력이 모두 기존 `j.
 | J | `m-j-pred.jsonl` | 동일 | `64a5f4ccaaa7a9dad04691874eb449cafd2a989ce9eb7dada7aa200de65518ca` |
 
 N에서 이 단계의 좌표 조정 전후 파일은 서로도 같다. 최종 제출물 재현은 ZIP 및 전체 동결 목록을 대조한 뒤에만 판단한다.
+
+## 여러 실험의 공식 채점 파일 확인
+
+[공식 결과 목록](official-scores.tsv)은 파일별 SHA-256, 실험 폴더 안의 상대 경로, 표시 이름을 탭으로 구분한다. 예측, 원자료, 시료 ID, 시료별 정오는 포함하지 않았다. [비교 보고서](../pxrd/refit/report.py)는 파일 누락, 해시 불일치, 실행 이름·경로 중복과 실험 폴더를 벗어나는 경로가 있으면 중단한다. 처음 80개 실행에 대한 [다중 비교](review.md#개발용-반복-비교의-영향)는 다음 명령으로 확인할 수 있다. 모든 처리는 공식 채점이 끝난 뒤에 수행한다.
+
+```bash
+cd "$root"
+head -n80 "$repo/docs/official-scores.tsv" > scores-80.tsv
+echo '07cacb5c779e7b6abd6c0a8b05621a33b5203afe9ba2d35f19a4f3ecc0f8c9a6  scores-80.tsv' | sha256sum -c -
+python -m pxrd.refit.report comparison-80.html --registry scores-80.tsv \
+    --phase-index "$dev/reference/target.json" \
+    --errors 'N · WINDOW' ndb/window-errors.json \
+    --errors 'H · WINDOW' hdb/window-errors.json \
+    --errors 'J · WINDOW' jdb/window-errors.json \
+    --errors 'K · WINDOW' kdb/window-errors.json \
+    --review 'J · WINDOW' jdb/review.json
+```
+
+전체 실험은 `--registry "$repo/docs/official-scores.tsv"`와 새 출력 파일명을 지정한다. 일부만 가지고 있으면 위의 개별 `--arm` 방식으로 비교한다. `--phase-index`를 생략하면 상별 손익 및 재표집 구간, p값을 계산하지 않는다. 오답 분석 경로도 선택 사항이다.

@@ -17,6 +17,19 @@ def exact(gain, loss):
     return min(1.0, (2 * numerator) / (1 << n))
 
 
+def holm(probabilities):
+    """Holm adjustment over the displayed family, returned in input order."""
+    values = list(probabilities)
+    if any(not 0 <= p <= 1 for p in values):
+        raise ValueError("invalid probability")
+    result = [0.0] * len(values)
+    highest = 0.0
+    for rank, i in enumerate(sorted(range(len(values)), key=values.__getitem__)):
+        highest = max(highest, (len(values) - rank) * values[i])
+        result[i] = min(1.0, highest)
+    return result
+
+
 @lru_cache(maxsize=4096)
 def interval(triples):
     """Central 95% bootstrap interval for the net change in number correct.
@@ -76,4 +89,9 @@ def paired(index, groups, ids, phases, correct):
             bounds = interval(tuple(zip(groups, gain, loss)))
             row.append([gain, loss, bounds, exact(sum(gain), sum(loss))])
         result.append(row)
+    # Count every unordered pair once, including arms with identical verdicts.
+    pairs = [record for row in result for record in row]
+    adjusted = holm(record[3] for record in pairs)
+    for record, probability in zip(pairs, adjusted, strict=True):
+        record.append(probability)
     return result
