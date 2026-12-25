@@ -456,3 +456,7 @@ bash "$repo/scripts/substitute_predict.sh" n vacancy 1
 | 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
 |---|---|---:|---|---|
 | SPREAD | N WINDOW | 36 | 채점 | `01e8dbb3761ae8a96dcc6469c7b7d2b379502923c208bae7d1d559127768a00a` |
+
+### 새 공개 DB에서도 같은 조건으로 확인
+
+J의 WINDOW 기본 결과를 확인한 뒤, N의 SPREAD를 채점하기 전에 J에도 동일한 SPREAD를 적용하기로 했다. 격자·적합·원형 빈도·제외 각도와 개선율 조건은 바꾸지 않는다. [POOL·POOLSPREAD](pool.md)와 [SMOOTH·SMOOTHWINDOW](weak-selection.md)도 각각의 합성 조정과 별도 점검을 모두 통과하면 N 및 J에 같은 결정을 적용한다. J에서 `scripts/pool_study.sh predict j 1 prepare` 및 `compare`를 쓰고 배경 실험에서는 `scripts/smooth_predict.sh ../precision/frequency.json 1 j`를 쓴다. N에서 정답이 늘었는지로 J 실행 여부를 정하지 않는다. 개발용 자료와 두 DB의 상당 부분을 공유하므로 두 결과의 차이는 탐색적 민감도 비교로 본다. 출처와 관측을 새로 뽑은 [600건 점검](prospective.md)의 방법은 그대로 고정한다.

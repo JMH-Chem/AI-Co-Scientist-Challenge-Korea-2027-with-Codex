@@ -3,7 +3,7 @@
 # compare them with the earlier proposal families, never with synthetic labels.
 set -euo pipefail
 part=${1:?tune, test or predict}
-bank=${2:?full, miss, cross or n}
+bank=${2:?full, miss, cross, n or j}
 jobs=${3:-1}
 task=${4:-compare}
 case "$part" in
@@ -25,7 +25,7 @@ case "$part" in
             *) exit 2 ;;
         esac ;;
     predict)
-        [[ "$bank" == n ]] || exit 2
+        case "$bank" in n|j) ;; *) exit 2 ;; esac
         for stage in rm fb fcav fbv substitution window; do
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
