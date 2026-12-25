@@ -77,7 +77,7 @@ def review_model(data, phases, score_path):
     return dict(bins=rows, matrix=matrix)
 
 
-def summary(arms, errors, reviews=()):
+def summary(arms, errors, reviews=(), phase_index=None):
     if len(arms) < 2:
         raise ValueError("compare at least two runs")
     labels, results, correct = [], [], []
@@ -113,7 +113,13 @@ def summary(arms, errors, reviews=()):
         if idx in review:
             raise ValueError("duplicate review")
         review[idx] = review_model(read(path), results[idx], arms[idx][1])
+    stability = None
+    if phase_index is not None:
+        from pxrd.refit.stability import paired
+
+        stability = paired(read(phase_index), GROUPS, ids, results, correct)
     return dict(
+        stability=stability,
         labels=labels,
         groups=GROUPS,
         results=results,
@@ -137,7 +143,10 @@ if __name__ == "__main__":
     parser.add_argument(
         "--review", nargs=2, metavar=("NAME", "REVIEW"), action="append", default=[]
     )
+    parser.add_argument(
+        "--phase-index", type=Path, help="after scoring only, read phase counts from target.json"
+    )
     args = parser.parse_args()
-    html = render(summary(args.arm, args.errors, args.review))
+    html = render(summary(args.arm, args.errors, args.review, args.phase_index))
     with args.output.open("x", encoding="utf-8") as handle:
         handle.write(html)
