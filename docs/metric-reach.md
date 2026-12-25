@@ -115,3 +115,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 root || exit 1
 done
 ```
+
+### ROOT 원본 포함 별도 점검
+
+1,200개 모두 기존 생성 상을 재검토할 필요가 없는 조건이었다. 기존 1,190건(600·200·196·194건)을 그대로 유지했다. 동결 목록은 `a6288fbab4eb35df5576f8b1af3eff162eb93b995d09c6e429ee9e98c50732d0`이다. 이 조건만으로 점수식 간 차이를 판단할 수 없다.
