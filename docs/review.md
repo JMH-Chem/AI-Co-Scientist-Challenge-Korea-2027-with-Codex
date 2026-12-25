@@ -405,3 +405,23 @@ python -m pxrd.refit.batch omissions-earlier.tsv \
     --candidate n MARGINAL 9199b5fcaa114851e18c7b8c1ad63da263dad56941e9819d571d2b2894f7fd7e > omissions-plan.json
 sha256sum omissions-plan.json
 ```
+
+### ABLATION의 개발용 예측 대조
+
+[공개 상 하나의 제거 검사](ablation.md)를 J와 N의 2,000건에 적용했다. 두 예측에서 기존 VARIANTS와 달라진 것은 각각 한 건씩이고 상 수 변경은 없었다. 사전 기준에 따라 두 방법 모두 별도 개발용 채점을 보류했다. 교체된 시료가 맞았는지 확인하지 않았으며 공식 점수 집계에는 추가하지 않는다.
+
+[등록 목록](official-scores.tsv)의 앞 107개 예측과 아래 순서에서 허용된 이전 예측을 [함께 대조](../pxrd/refit/batch.py)했다. 공통 계획 SHA-256은 `ea3830c285ca717c3bfc94beb4e2f5d5b0eb42df324b4d2831a535c40d6dbbf3`이다.
+
+| 방법 | 가장 가까운 예측 | 변경한 시료 | 상 수 변경 | 처리 | 제출 동결 목록 SHA-256 |
+|---|---|---:|---:|---|---|
+| J ABLATION | J · VARIANTS | 1 | 0 | 보류 | `5132e165d897cbec28dc6cb6d79ff360ca3c1096c6a2a0a739c1c810e33b2256` |
+| N ABLATION | N · VARIANTS | 1 | 0 | 보류 | `ed8b2adcf18ab6cb9282e78f049cef2e8069eda34f5244ba2f2fe8e257f43763` |
+
+```bash
+head -n107 "$repo/docs/official-scores.tsv" > ablation-earlier.tsv
+python -m pxrd.refit.batch ablation-earlier.tsv \
+    428711d66947da6ace12ac944628b1b3c39df46af4ade1b7b4a9221d873905e0 \
+    --candidate j ABLATION 5132e165d897cbec28dc6cb6d79ff360ca3c1096c6a2a0a739c1c810e33b2256 \
+    --candidate n ABLATION ed8b2adcf18ab6cb9282e78f049cef2e8069eda34f5244ba2f2fe8e257f43763 > ablation-plan.json
+sha256sum ablation-plan.json
+```
