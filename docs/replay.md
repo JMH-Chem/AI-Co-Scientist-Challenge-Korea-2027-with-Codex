@@ -484,3 +484,15 @@ cmp nreindex-results.json nreindex-unpacked.json
 | 공식 결과 JSON 및 ZIP 독립 재채점 JSON | `1bdb7b78e5b88ac95c05a7149fc669bef92dcc90ed367a58c247b9c964067c3c` |
 
 최초 출력에서 4,008개 상을 제출했고 고유한 CIF 파일은 4,004개였다. ZIP을 새 경로에서 풀어 패키지 해시를 다시 확인하고 채점한 결과 전체 JSON이 같았다. 초기 검색부터 다시 예측해 출력이 같은지 확인하는 검증은 ZIP 재채점과 별도로 기록한다.
+
+## 전체 공식 결과의 공개용 표 만들기
+
+[공개용 비교표](development.md)는 [등록 목록](official-scores.tsv) 순서대로 해시를 검증하고 결과를 읽어 생성한다. 파일명은 최초 실험의 작업 폴더 기준이다. 사용한 결과를 모두 보유했을 때 아래처럼 새 파일로 만든다. 실제 상 수는 정답 파일마다 목록 길이만 사용한다. 추론이 모두 끝난 뒤에만 실행한다.
+
+```bash
+# 전체 결과 JSON이 있는 실험 폴더
+python -m pxrd.refit.ledger "$repo/docs/official-scores.tsv" "$dev/reference/target.json" comparison.md
+cmp comparison.md "$repo/docs/development.md"
+```
+
+[코드](../pxrd/refit/ledger.py)는 같은 시료에 대한 방법별 손익과 [기존 통계 검증](review.md#같은-시료에서의-손익과-차이의-불확실성)을 사용한다. 모든 정오가 같은 방법은 한쪽이 맞히고 다른 쪽이 틀린 시료가 양방향 모두 0건이다. 총점만 같아도 정오가 다른 경우는 별개로 표시한다. 각 방법의 해시가 달라졌거나 시료가 누락된 경우 공개용 표를 만들지 않는다.
