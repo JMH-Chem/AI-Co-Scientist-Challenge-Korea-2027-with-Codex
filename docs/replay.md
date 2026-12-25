@@ -404,3 +404,51 @@ grep -cE 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$proof/reconsider.log" || tr
 ```
 
 예측 단계는 결과 파일이나 이전 조합의 정오를 받지 않는다. PROTECTED에서 추가한 7개 제안의 동결 목록, 기존 공개·생성 조합과의 비교, 최종 제출 ZIP까지 확인하고 `reconsider-<bank>/replay.sha256`에 남긴다. 사후 대조할 때는 별도 실험에서 만든 `runs/<bank>reconsider.sha256`과 제출 ZIP을 직접 비교한다. 최초 실행과 재실행 사이에 같은 내용을 가리키는 경로 문자열이 다른 경우, 경로를 해시 입력으로 쓰는 중간 목록은 달라질 수 있다.
+
+## N REINDEX 재현
+
+개발용 공식 채점기의 **1,757/2,000**은 [N REINDEX](axial-index.md#n의-reindex-공식-개발용-채점) 제출물로 확인했다. [환경](#환경)을 만들고 [자료 복원](#자료-복원)의 두 보관본을 `base`와 `additions`에 푼 뒤 아래 순서대로 진행한다. 이 예시는 기존 예측 파일도 정답도 없는 경로에서 시작한다. 세 예측 단계와 채점을 분리했다. 같은 경로에서 WINDOW와 RECONSIDER를 이미 재현했으면 해당 단계는 반복하지 않는다.
+
+세 번째 보관본 `pxrd-reindex-templates.tar.zst`는 [출처와 변경 내역](reindex-sources.md), 고정 마스크, [원형 4종](reindex-inputs.sha256)을 포함한다. 원형 추출 과정을 완료한 실험 경로에서는 [보관 스크립트](../scripts/package_reindex.sh)로 다시 만들 수 있다. GNU tar와 zstd의 버전에 따라 압축 파일 해시가 달라질 수 있어, 사용 시에는 압축을 푼 파일마다 저장소에 고정한 해시도 점검한다. 이 자료에는 채점 결과나 시료별 관측이 없다.
+
+```bash
+# root, repo, dev는 환경 단락에서 정한 절대 경로다. 빈 proof를 사용한다.
+set -euo pipefail
+cd "$root"
+proof="$root/n-proof"
+templates=/absolute/path/to/pxrd-reindex-templates.tar.zst
+mkdir "$proof"
+tar --zstd -xf "$templates" -C "$proof"
+(cd "$proof" && sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256")
+bash "$repo/scripts/replay_bank.sh" base additions "$proof/bank" n share
+cd "$proof/bank"
+bash "$repo/scripts/replay_window.sh" "$root/additions" "$dev/inputs" n "$proof/precision/donor-mask.bin" 2
+bash "$repo/scripts/replay_reconsider.sh" n 9e0df93919fd7fe8cfe38e9bda7104ef7a97581e95683852d6165d693423fefc 2
+bash "$repo/scripts/replay_reindex.sh" n ef8ca576f4f1816f7e5e460bffd17a2104a109fa4c7ad45be225b7d90c3d2379 2
+sha256sum --quiet --check reindex-n/replay.sha256
+sha256sum runs/nreindex.sha256 nreindex.zip
+```
+
+[마지막 단계](../scripts/replay_reindex.sh)는 두 입력 파일, 병합 DB, 다섯 자료, RECONSIDER 목록과 실제로 읽는 예측 파일을 확인한다. 채점용 참조, 기존 산출물이나 끊어진 출력 링크가 있으면 시작하지 않는다. [격자와 배치 계산](../scripts/joint_study.sh)에서 사방정계 기능까지 빌드한 모듈이 필요하다. J를 사용하는 경우 회절선 파일이 네 조각이어야 이 재현 스크립트의 DB 검증을 통과한다. [N, H, J 순서의 병합](nomad.md)을 사용한다.
+
+```bash
+# 위와 같은 폴더에서 예측을 동결한 뒤 실행한다.
+env -u PYTHONPATH -u PYTHONSAFEPATH bash "$repo/scripts/score_frozen.sh" \
+    "$dev" "$root/score/bin/python" runs/nreindex.sha256 nreindex
+# 제출 ZIP에서 독립적으로 재채점한다. 기존 파일을 덮어쓰지 않는다.
+mkdir submitted
+"$root/score/bin/python" -m zipfile -e nreindex.zip submitted
+env -u PYTHONPATH -u PYTHONSAFEPATH "$root/score/bin/python" "$dev/score_submission.py" \
+    "$PWD/submitted" > nreindex-unpacked.json
+cmp nreindex-results.json nreindex-unpacked.json
+```
+
+| 검증 대상 | SHA-256 |
+|---|---|
+| 원형·제외 마스크 보관본 | `f4dd695c6104b1c640cdc57b3bd5a6d458e8825eeb23fc087a8acbff916eb5e1` |
+| N의 DB 목록 | `b8034e8e37ee3221475c4b14d78bf1ad620bf6c191d3c89ba5cde037234a7fb4` |
+| REINDEX의 제출 동결 목록 | `1fa4bda16237e5976339a1231826cc5737200877bd00214c758a755f2c15b488` |
+| 제출 ZIP | `b3b1940dadb717908ccf378efac388b74d4a5295fb94f1e04b0cbf7da4ea8481` |
+| 공식 결과 JSON 및 ZIP 독립 재채점 JSON | `1bdb7b78e5b88ac95c05a7149fc669bef92dcc90ed367a58c247b9c964067c3c` |
+
+최초 출력에서 4,008개 상을 제출했고 고유한 CIF 파일은 4,004개였다. ZIP을 새 경로에서 풀어 패키지 해시를 다시 확인하고 채점한 결과 전체 JSON이 같았다. 초기 검색부터 다시 예측해 출력이 같은지 확인하는 검증은 ZIP 재채점과 별도로 기록한다.

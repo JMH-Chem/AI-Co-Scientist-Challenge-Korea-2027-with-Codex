@@ -6,7 +6,7 @@
 
 ## 공개 구조 4,597,832개에서 생성 격자를 다시 찾은 N REINDEX
 
-[공식 결과와 방법별 손익](docs/axial-index.md#n의-reindex-공식-개발용-채점) · [생성 후보 재검사](docs/pool.md) · [예측 재현](docs/replay.md#reconsider의-독립-재실행) · [채점 파일 해시](docs/official-scores.tsv)
+[공식 결과와 방법별 손익](docs/axial-index.md#n의-reindex-공식-개발용-채점) · [생성 후보 재검사](docs/pool.md) · [예측부터 ZIP 재채점까지](docs/replay.md#n-reindex-재현) · [채점 파일 해시](docs/official-scores.tsv)
 
 RECONSIDER가 생성한 상이 관측 곡선과 잘 맞지 않는 75건에서 공존 상과 원소 집합을 고정했다. 피크 위치로 격자를 다시 계산하고 여러 원소 배치를 비교했다. 기존 생성물과 공개 후보 양쪽보다 충분히 잘 맞은 16건에서 구조를 바꿔 완전 정답 8건을 얻었고 잃은 정답은 없었다. 이전 최고 J WINDOW와 비교하면 13건을 맞히고 6건을 잃어 7건 늘었다.
 
