@@ -28,3 +28,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 fisher || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+1,200건에서 두 건을 다시 열었다. 33개 대안 중 12개가 초기 선별을 통과했고 5개를 비교했다. 최종 교체는 없었다. 1~4상에서 각각 594·197·195·195건, 전체 1,181건으로 유지했다. 동결 목록 SHA-256은 `9225701021980731050b0b9925ffa0b1f80c03cca4edbbcd06780ef48c9ae0c0`이다.
