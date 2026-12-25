@@ -51,6 +51,8 @@ RUNS.update(
     NXML=("nomad_extra", ""),
     ANRL=("anrl", ""),
     SPREAD=("spread", ""),
+    POOL=("pool", ""),
+    POOLSPREAD=("poolspread", ""),
     NOQ=("nomad_oqmd", ""),
     NMP=("nomad_mp", ""),
     VAF=("viva_aflow", ""),

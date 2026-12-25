@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Independently generate raw candidates from the same frozen SUB and jointly
+# compare them with the earlier proposal families, never with synthetic labels.
+set -euo pipefail
+part=${1:?tune, test or predict}
+bank=${2:?full, miss, cross or n}
+jobs=${3:-1}
+task=${4:-compare}
+case "$part" in
+    tune|test)
+        key="$part-$bank"
+        inputs="split/$part"
+        fit="$part-metric-$bank.jsonl"
+        picks="m-$part/$bank.jsonl"
+        masks=.
+        sub="substitute-$key"
+        case "$bank" in
+            full) shift_kind=none ;;
+            miss) shift_kind=single ;;
+            cross)
+                inputs="../afdb/cross/$part"
+                fit="cross-$part-scale.jsonl"
+                picks="cross-$part-q.jsonl"
+                shift_kind=source ;;
+            *) exit 2 ;;
+        esac ;;
+    predict)
+        [[ "$bank" == n ]] || exit 2
+        for stage in rm fb fcav fbv substitution window; do
+            sha256sum --check --quiet "runs/$bank$stage.sha256"
+        done
+        key="$bank"
+        inputs=pxrd-challenge/inputs
+        fit="rm-$key.jsonl"
+        picks="rm-$key-final.jsonl"
+        masks=../precision
+        sub="substitution-$key" ;;
+    *) exit 2 ;;
+esac
+primary="$sub/final.jsonl"
+control="window-$key"
+sha256sum --check --quiet "$sub/frozen.sha256"
+families=(exchange anchor partners co_phases orbit vacancy anrl)
+extra=()
+raw="pool-raw-$key"
+mkdir -p "$raw"
+for family in "${families[@]}"; do
+    donors="$masks/donor-mask.bin"
+    expected=2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718
+    if [[ "$family" == anrl ]]; then
+        donors="$masks/anrl.json"
+        expected=57111dd924f608fe0498efadf4bf7fa1b87301d66ddf64bc6dff2953c7254015
+    fi
+    if [[ "$part" != predict ]]; then donors=${donors#./}; fi
+    printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
+    cache="$family-$key"
+    path="$raw/$family.jsonl"
+    manifest="$raw/$family.sha256"
+    # A previous independent experiment is reusable only when it was run
+    # from exactly SUB. Never take an arm whose parent was sequential.
+    if [[ -f "$cache/frozen.sha256" ]] && grep -Fqx "$(sha256sum "$primary")" "$cache/frozen.sha256" &&
+       [[ ! -e "$manifest" && ! -e "$path" ]]; then
+        path="$cache/raw.jsonl"
+        manifest="$cache/frozen.sha256"
+    fi
+    if [[ "$family" == "$task" || "$task" == prepare ]]; then
+        if [[ ! -e "$manifest" ]]; then
+            python -W ignore -m pxrd.prototypes.complete "$inputs" "$fit" "$picks" "$path" \
+                --donors "$donors" --family "$family" --preserve "$primary" --workers "$jobs"
+            sha256sum "$fit" "$picks" "$primary" "$donors" "$path" >"$manifest"
+        fi
+    elif [[ "$task" != compare && "$task" != spread ]]; then
+        continue
+    fi
+    sha256sum --check --quiet "$manifest"
+    for name in "$fit" "$picks" "$primary" "$donors" "$path"; do
+        grep -Fqx "$(sha256sum "$name")" "$manifest"
+    done
+    extra+=("$path")
+    if [[ "$family" == "$task" ]]; then exit 0; fi
+done
+[[ ${#extra[@]} == 7 ]] || exit 2
+if [[ "$task" == prepare ]]; then exit 0; fi
+stage=pool
+fraction=0.60
+flags=()
+if [[ "$task" == spread ]]; then
+    stage=poolspread
+    fraction=0.25
+    flags=(--spread)
+    sha256sum --check --quiet "pool-$key/frozen.sha256"
+    primary="pool-$key/final.jsonl"
+    control="spread-$key"
+    if [[ "$part" == predict ]]; then
+        for suffix in pool spread; do sha256sum --check --quiet "runs/$bank$suffix.sha256"; done
+    fi
+fi
+sha256sum --check --quiet "$control/frozen.sha256"
+out="$stage-$key"
+mkdir "$out"
+branches=("cubic-$key.jsonl" "axial-$key.jsonl" "public-$key.jsonl" "$sub/raw.jsonl" "${extra[@]}")
+sha256sum "$fit" "$picks" "$primary" "$control/final.jsonl" "${branches[@]}" > "$out/frozen.sha256"
+python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$primary" "$out/final.jsonl" \
+    "${branches[@]}" "${flags[@]}"
+sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
+sha256sum --check --quiet "$out/frozen.sha256"
+sha256sum "$out/frozen.sha256"
+if [[ "$part" == predict ]]; then
+    tag="$bank$stage"
+    python -W ignore -m pxrd.prototypes.freeze "$out/final.jsonl" --tag "$tag" --evidence "$fit" \
+        --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced --fraction "$fraction"
+    sha256sum --check --quiet "runs/$tag.sha256"
+    sha256sum "runs/$tag.sha256"
+else
+    manifest=$(realpath "$inputs.json")
+    previous=$(realpath "$control/final.jsonl")
+    pooled=$(realpath "$out/final.jsonl")
+    evidence=$(realpath "$fit")
+    (
+        if [[ "$bank" == cross ]]; then cd ../afdb; fi
+        python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$pooled" "$evidence" \
+            --shift "$shift_kind" --workers "$jobs" "${flags[@]}"
+    ) > "$out/summary.json"
+fi
