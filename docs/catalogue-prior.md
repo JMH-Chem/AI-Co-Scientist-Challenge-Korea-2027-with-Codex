@@ -43,3 +43,5 @@ for bank in split separate faint simplex cohort; do
   bash "$repo/scripts/density_study.sh" "$bank" "$part" 1
 done
 ```
+
+상대 높이 제한 자료에서 [상대량 보정](intensity.md)의 동결된 비교 특징이 이미 있으면 그 목록과 입력 적합의 해시를 검증해 재사용한다. 다른 기기 모형 비교에만 필요한 경우 `bash "$repo/scripts/density_study.sh" simplex test 1 features`처럼 끝에 `features`를 지정할 수 있다. 이때 출처 보정이나 합성 점검의 정답 대조를 실행하지 않는다.
