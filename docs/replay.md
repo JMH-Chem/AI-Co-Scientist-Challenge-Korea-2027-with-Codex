@@ -366,6 +366,38 @@ J의 F 단계도 두 출력이 기존 실행과 각각 일치했다. `f-j.jsonl`
 
 각 2,000건에 대한 입방 및 두 축 원형의 계산 결과가 기존 실행과 바이트 단위로 일치했다. `cubic-j.jsonl` SHA-256은 `f59af472b8e0b031a7969708bd904c9092b5367fb2c0ecaa6199cd54d1b0e0f8`, `axial-j.jsonl`은 `6924dc446a1a853b7260daaf6c234e049aa1467125b9eac49559c9d103d92d4a`다.
 
+### J WINDOW의 분리 재현 완료
+
+기록한 J DB에서 시작한 별도 추론 경로의 결과가 2,000건 전부 같았다. P, 마지막 격자 보정, F, FB의 선택 기록, 원자 위치 보정, SUB와 WINDOW의 최종 조합, 동결 목록과 제출 ZIP을 원래 파일과 바이트 대조했다. [J WINDOW의 제출 ZIP과 동결 목록](#j-window-재현)의 해시가 같았고 동결 목록 안의 모든 파일도 검증했다. 실행 시간은 다른 실험과 병행해 약 14시간 17분이었다. CPython 접근 로그는 초기화 44회, 거부 및 설정 오류 0회다. 이로부터 외부 명령과 네이티브 코드의 모든 파일 접근까지 알 수는 없다.
+
+| 대조한 중간 파일 | SHA-256 |
+|---|---|
+| `balance-j.jsonl` | `29f9b4ed5f7fcf02684669ab3872f363217bb71b00a6eb44be039d123b9b2f4a` |
+| `sites-j.jsonl` | `9c1121dfce357c66f02c47771910d6da3be836587700d8f6707282d739414282` |
+| `substitution-j/final.jsonl` | `47594fe88d50b2a05291de56e6fb4458ad0a263a526873093da9f941c070d874` |
+| `window-j/final.jsonl` | `77831cfc86da4a46de1c7012be18297948962d87ad019f40a11313698cc57d06` |
+
+J WINDOW부터 그 이후의 RECONSIDER와 REINDEX까지 같은 DB 목록으로 재현하는 경우에는 [자료 복원](#자료-복원) 뒤 아래 명령으로 초기에 사용한 병합 순서와 회절선 파일 분할을 유지한다. `base`와 `additions`는 앞에서 푼 기본 및 연구용 자료이고 J 보충분도 `additions`에 푼 상태다. 중간 폴더와 연결한 색인 파일은 보존한다.
+
+```bash
+cd "$root"
+proof="$root/j-proof"
+mkdir "$proof"
+bash "$repo/scripts/replay_bank.sh" base additions "$proof/ndb" n share
+(
+    cd additions || exit 2
+    sha256sum --check --quiet j-additions.sha256
+    python -m pxrd.expand.append "$proof/hdb" oqmd21 jarvis25 cod_exp --base "$proof/ndb" --share-lines
+    python -m pxrd.expand.integrity "$proof/hdb" --base "$proof/ndb"
+    python -m pxrd.expand.append "$proof/bank" nomad_stages nomad_xml nomad_second --base "$proof/hdb" --share-lines
+    python -m pxrd.expand.integrity "$proof/bank" --base "$proof/hdb"
+)
+sha256sum "$proof"/{ndb,hdb,bank}/union.sha256
+# N, H, J의 DB 목록 해시를 확인한 후 proof/bank에서 J WINDOW 예측을 실행한다.
+```
+
+중간 H의 목록 SHA-256은 `91a8263ccee7c78b1fd6ee21ac8c99ed079bb5cf5495d32453088e4eaf2f0609`이다. 이번 추론 대조는 이전에 병합·검증한 DB 파일로 시작했다. 위 명령으로 세 DB를 처음부터 다시 만들었을 때의 수치와 구분한다.
+
 ## 마친 합성 실험의 중간 파일 보관
 
 이번 작업 폴더에서는 X와 [새 합성 실험](novelty.md)의 저장 공간을 확보하기 위해 `precision/faint`, `precision/cohort`, `precision/simplex`의 생성 회절 곡선과 P·R·F 적합 JSONL 총 28개를 압축했다. 파일별 해시와 압축을 풀어서 읽은 각 바이트를 두 차례 비교한 후 압축본으로 보관했다. 원본 합계 850,212,991바이트, 보관본 245,124,499바이트다. 이 파일들은 앞서 발표한 점수 재검사나 새 예측에 필요하지 않다. 해당 약한 상 실험의 중간 계산을 이어갈 때만 실험 경로에서 복원한다. 상대 경로에 원래 파일이 있으면 덮어쓰지 않는다.
