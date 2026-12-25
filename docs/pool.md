@@ -415,3 +415,20 @@ RECONSIDER는 PROTECTED에서 시작했다. 기존 생성물 중 편차가 큰 5
 | PROTECTED | N ANCHORWINDOW | 38 | 채점 | `f417829d35756a2c1945d310d13e4a09a45c10749ba152c3555897a4f08f5315` |
 | ADEQUATE | N WINDOW | 12 | 채점 | `0db06f5058eeabc7c26bd4f6a72c47606d886f5f166fd9ac50e405da80f64f15` |
 | RECONSIDER | N PROTECTED | 5 | 채점 | `ef8ca576f4f1816f7e5e460bffd17a2104a109fa4c7ad45be225b7d90c3d2379` |
+
+### INTERSTITIAL의 한 원본 제외 조정
+
+1,200건 중 2건에서 새 상을 받아들였다. 1~4상의 정답 수는 339·84·68·61건으로 합계 552건이었다. WINDOW와 시료별 정오가 같아 [한 원본 제외 조건](#interstitial--비어-있는-대칭-궤도에-새-원소-넣기)의 552건 초과를 충족하지 못했다. 조정의 세 자료를 모두 기록하되 별도 점검과 개발용 비교로 넘어가지 않는다. 동결 목록 SHA-256은 `38ad1c1441d4e6184bd27a6479f61b6724855462d71f0d09ad913bf016801faa`다.
+
+### N의 PROTECTED·ADEQUATE·RECONSIDER 공식 개발용 채점
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 완전 복원율 | WINDOW 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| WINDOW | 939 | 299 | 261 | 248 | 1747 | 87.35% | 0 / 0 |
+| PROTECTED | 939 | 299 | 261 | 249 | 1748 | 87.40% | 3 / 2 |
+| ADEQUATE | 938 | 299 | 261 | 248 | 1746 | 87.30% | 0 / 1 |
+| RECONSIDER | 939 | 299 | 261 | 250 | 1749 | 87.45% | 4 / 2 |
+
+[세 방법과 기준의 사전 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/87a1f98) 후 공식 채점기를 별도 환경에서 실행했다. [공식 결과 목록](official-scores.tsv)에 새로 세 개를 추가했다. RECONSIDER에서 PROTECTED와 다른 5건 중 1건은 완전 정답을 새로 얻었고 잃은 정답은 없었다. N WINDOW 대비 순증 2건은 4상에서 나왔다. ADEQUATE는 합성 출처 제외에서 얻은 이득을 여기서 재현하지 못했다.
+
+이미 채점한 J WINDOW 1,750건과 비교하면 N RECONSIDER에서 5건을 더 맞히고 6건을 잃었다. 두 경우에는 공개 DB와 생성 방법이 함께 달라졌다. 두 결과가 서로 다른 시료를 맞혔다는 사실만으로 점수 합산이나 예측 선별을 할 수 없다.
