@@ -6,7 +6,7 @@
 
 ## 공개 구조 4,639,427개와 원자 배치 후보를 결합한 J VARIANTS
 
-[VARIANTS의 공식 결과](docs/axial-index.md#j의-variants-공식-개발용-채점) · [공동 채점 계획](docs/review.md#edit와-variants의-공동-채점-계획) · [제출 ZIP 재채점과 재현 명령](docs/replay.md#j-variants-빠른-확인) · [첫 실패 단계와 상별 대응](docs/axial-index.md#j-variants의-오답과-상별-대응) · [오답 검토](docs/review.md#네-방법의-검토-집단별-결과) · [공개 구조의 유무에 따른 합성 검증](docs/novelty.md)
+[VARIANTS의 공식 결과](docs/axial-index.md#j의-variants-공식-개발용-채점) · [공동 채점 계획](docs/review.md#edit와-variants의-공동-채점-계획) · [제출 ZIP 재채점과 재현 명령](docs/replay.md#j-variants-빠른-확인) · [첫 실패 단계와 상별 대응](docs/axial-index.md#j-variants의-오답과-상별-대응) · [오답 검토](docs/review.md#네-방법의-검토-집단별-결과) · [제출 CIF의 피크 기여와 2° 구간별 분석](docs/profile-evidence.md) · [공개 구조의 유무에 따른 합성 검증](docs/novelty.md)
 
 공개 구조로 잘 설명되지 않은 시료에서 공존 상과 원소 집합을 유지하고 피크 위치로 격자와 원자 배치를 다시 찾았다. J RECONSIDER에서 생성 구조의 적합 편차가 큰 73건을 검토해 19건의 예측을 바꿨다. 10건을 추가로 완전히 복원했고 잃은 정답은 없었다. 이어서 Alexandria에서 기존 대표와 다른 원자 배치 16,177개를 추출해 잔차가 큰 54건에서 비교했다. 5건을 교체해 3건을 더 맞혔다.
 
