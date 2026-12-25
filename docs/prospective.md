@@ -139,3 +139,16 @@ python -m pxrd.refit.transfer_pool prospective --freeze
 ## 새 원본에서의 별도 검증
 
 VAF의 새 서명 중에도 이전 DB에 허용차 안에서 동치인 구조가 있을 수 있다. 이후 [조성만 있거나 조성부터 없는 자료의 점검](novelty.md)에서는 두 문제를 분리한다. 이 문서의 채점 기준과 결과는 유지한다.
+
+## VAF 600건의 생성 방법 추가 비교 전 동결
+
+[사전 계획](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/a8230e6)에 따라 J WINDOW와 추가 세 방법의 예측을 묶었다. 기존과 같은 600건을 사용했다. CPython 파일 접근 감시가 14회 활성화됐고 제한 위반이나 설정 오류는 기록되지 않았다. 이 감시는 네이티브 코드나 셸의 모든 접근을 추적할 수 없다.
+
+| 방법 | 동결 목록 SHA-256 |
+|---|---|
+| WINDOW | `51901cd75b1dce829d44d0cf27052ea4091b9801991276d8352622961b6808cd` |
+| PROTECTED | `9f113ae8fa39e4b984a625e2d8280dca0566df782a1c8a4de964e8581693b7da` |
+| ADEQUATE | `d4d974bc94d80b23a3306f75ac4481bab609f70d103018038e83d23a279e7ff0` |
+| RECONSIDER | `25f8c84ef784cba7e1b3748aa38a7678aea6a5bd8ab831c1efbd703e2ad0e228` |
+
+`pool-frozen.json` SHA-256은 `94663c5ce88b6efe74a20118e26fda02d5ce32b705814960fb5b9f1788ba7a64`이다. 새 세 방법의 결과를 열기 전에 이 목록을 고정했다.
