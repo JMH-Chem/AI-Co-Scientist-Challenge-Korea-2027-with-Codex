@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PXRD · 제출 구조의 회절선 검토</title>
+<style>
+:root{font-family:Pretendard,"Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#17273b;background:#f3f5f6;line-height:1.55;word-break:keep-all;font-variant-numeric:tabular-nums;--blue:#1557a1;--teal:#087a70;--amber:#ab4a13;--grey:#57687c;--edge:#d7dfe6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+main{max-width:1200px;margin:auto;padding:32px 28px 45px}
+header,section,.actions,.top,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header,.top,.actions{justify-content:space-between}
+header{margin-bottom:20px;align-items:end}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3.3vw,35px);font-weight:760;letter-spacing:-1.3px;margin:4px 0}
+h2{font-size:16px;font-weight:700}
+p{font-size:14px;color:var(--grey)}
+small{font-size:12px;color:var(--grey)}
+.kicker{font:700 12px ui-monospace,monospace;letter-spacing:1.4px;color:var(--blue)}
+button,select{background:white;color:inherit;font:inherit;font-size:14px;padding:8px 12px;border:1px solid #b7c6d3;border-radius:7px;cursor:pointer;min-height:40px}
+button:hover,select:hover{background:#edf4fc}
+button[aria-pressed=true]{border-color:#17519a;background:#e8f1fc;color:#103f79;box-shadow:inset 0 0 0 .5px #17519a}
+button:focus-visible,select:focus-visible{outline:3px solid #52b7f5;outline-offset:3px}
+select{max-width:100%;font-weight:600}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;max-width:100%}
+.box{padding:18px 20px;background:white;border:1px solid var(--edge);border-radius:12px;box-shadow:0 3px 6px #25344c05}
+.source{font-size:13px;margin:9px 0;color:var(--grey)}
+#phases{gap:8px}
+#phases button{font-size:14px;font-weight:650;overflow-wrap:anywhere;max-width:100%}
+#phases span{font-size:12px;font-weight:450;color:var(--grey);margin-left:7px}
+#phases button[aria-pressed=true]{color:#075f57;background:#ddf4ee;border-color:var(--teal);box-shadow:inset 0 0 0 .5px var(--teal)}
+#phases button[aria-pressed=true] span{color:#165e55}
+.metrics{background:#f5f8fa;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:15px 0;border-radius:8px}
+.metric{padding:13px 16px;min-width:0}
+.metric strong{display:block;font-size:clamp(17px,2vw,23px);line-height:1.4;color:#102640;letter-spacing:-.45px;overflow-wrap:anywhere}
+.metric .help{font-size:12px;color:var(--grey)}
+.metric b{font-size:13px;font-weight:520;color:var(--grey)}
+#effect{color:var(--teal)}
+.actions{gap:8px;margin:6px 0 10px}
+.actions .row{gap:6px}
+.actions button{font-size:13px;min-height:36px;padding:6px 10px}
+#plot{width:100%;height:425px;display:block;touch-action:pan-y;cursor:crosshair}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;align-items:center;justify-content:center}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.line{display:inline-block;width:19px;height:0;border-top:2px solid currentColor}
+#values{text-align:center;font:500 13px/1.6 ui-monospace,monospace;min-height:1.7em;color:#455b72;overflow-wrap:anywhere}
+.caption{font-size:13px;margin-top:9px;border-top:1px solid var(--edge);padding-top:11px}
+.notes{margin:16px 0 8px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.notes p{font-size:13px}
+.notes h2{margin-bottom:6px}
+footer{font-size:12px;color:var(--grey);overflow-wrap:anywhere}
+code{font-family:ui-monospace,monospace}
+@media(max-width:740px){
+ main{padding:16px 11px 30px}header{margin-bottom:12px}
+ .box{padding:13px 11px;border-radius:9px}
+ .metrics{grid-template-columns:1fr 1fr;margin:12px 0}
+ .metric{padding:10px}
+ .notes{grid-template-columns:1fr;gap:10px}
+ .row{gap:6px}
+ .top{align-items:start}
+ #phases span{margin-left:5px}
+ #phases button{padding:8px;font-size:13px}
+ .actions button{padding:6px 8px}
+ #plot{height:360px}
+ #values{min-height:3.3em;font-size:12px}
+ .legend{justify-content:flex-start;gap:3px 12px}
+ h2{font-size:15px}
+ .source{font-size:12px}
+ select,label{width:100%}
+}
+</style>
+<main>
+<header>
+<div><div class="kicker">PXRD &nbsp; / &nbsp; DEVELOPMENT</div>
+<h1>제출 구조의 회절선 검토</h1>
+<p>선택한 상을 빼면 어느 피크에서 관측과의 차이가 커지는지 살펴봅니다.</p>
+</div>
+<label>동일 조건 집단의 중앙값 예시
+<select id="which" aria-label="관측 예시 선택"></select></label>
+</header>
+<div class="box">
+<div class="top"><h2>기여도를 확인할 상</h2><small id="model"></small></div>
+<div class="source" id="description"></div>
+<section id="phases" aria-label="제출한 상 선택"></section>
+<div class="metrics" aria-live="polite">
+<div class="metric"><b>선택한 상의 상대 높이</b><strong id="height"></strong><div class="help">가장 높은 상을 100%로 설정</div></div>
+<div class="metric"><b>제거 후 이탈도 증가 ΔD</b><strong id="effect"></strong><div class="help">양수면 해당 상이 설명에 기여</div></div>
+<div class="metric"><b>가장 유리한 2° 구간</b><strong id="span"></strong><div id="peak" class="help"></div></div>
+<div class="metric"><b>이 구간 밖의 ΔD 합</b><strong id="outside"></strong><div class="help">음수면 상을 포함할 때 악화</div></div>
+</div>
+<div class="actions"><div class="row">
+<button id="all" type="button">전체 범위</button>
+<button id="window" type="button">기여 구간 확대</button>
+<button id="tall" type="button">최대 피크 확대</button>
+</div><div class="row">
+<button id="sqrt" type="button" aria-pressed="false">제곱근 축</button>
+<button id="omit" type="button" aria-pressed="true">제거 곡선</button>
+</div></div>
+<div class="legend">
+<span><i class="line" style="color:#253953"></i>관측</span>
+<span><i class="line" style="color:#2372ce"></i>전체 적합</span>
+<span><i class="line" style="color:#028476;border-width:4px"></i>선택한 상</span>
+<span><i class="line" style="color:#808b9d;border-top-style:dotted"></i>배경</span>
+<span id="omitKey"><i class="line" style="color:#c5511e;border-top-style:dashed"></i>제거 후 재적합</span>
+</div>
+<canvas id="plot" role="img" aria-label="회절각에 따른 관측과 적합 및 잔차를 비교한 회절 곡선"></canvas>
+<div id="values"></div>
+<p class="caption" id="about"></p>
+</div>
+<div class="notes">
+<div class="box"><h2>그래프 읽기</h2><p>옅은 초록 음영은 해당 상을 포함했을 때 이탈도가 가장 많이 줄어드는 2° 구간입니다. 초록 곡선은 배경을 제외한 개별 상의 기여도입니다. 아래 잔차는 관측에서 전체 적합값을 뺀 값입니다. 각 상을 제거할 때 기기 설정을 유지하고 남은 진폭과 배경을 다시 맞췄습니다.</p></div>
+<div class="box"><h2>제출 후 별도 분석</h2><p id="selection"></p></div>
+</div>
+<footer>개발용 제출 ZIP의 SHA-256 &nbsp; <code id="archive"></code></footer>
+</main>
+<script id="data" type="application/json">__OBSERVATIONS__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('data').textContent), examples=data.examples;
+const canvas=$('plot'),ctx=canvas.getContext('2d'),last=8500;
+let ex,summary,curves,idx=0,lo=0,hi=last,root=false,omit=true,mode='all',selection=null,mark=null,box;
+const num=(v,places=1)=>v.toLocaleString('ko-KR',{maximumFractionDigits:places,minimumFractionDigits:places});
+const gain=v=>(v>0?'+':'')+num(v);
+const axis=i=>5+i/100;
+const value=x=>Math.abs(x)<.00005?'0':x.toFixed(Math.abs(x)<.1?4:3);
+const set=(id,v)=>{$(id).textContent=v};
+const press=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
+const line=(x1,y1,x2,y2,color,width=1)=>{
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()
+};
+function sampleName(e) {
+ const r=e.summary;
+ return r.depth+'상 · '+(r.generated?'생성 포함':'공개 구조')+(r.depth===1?'':r.relative<.1?' · 약한 상 포함':' · 상대 높이 10% 이상');
+}
+examples.forEach((e,j)=>$('which').add(new Option(sampleName(e)+' ('+e.n+'건)',j)));
+function change(j){
+ ex=examples[j];summary=ex.summary;curves=ex.curves;
+ const h=summary.response;
+ set('model',(h.split?'이중선':'단일선')+'  ·  반치폭 '+num(h.width,3)+'°  ·  이탈도 / 관측점 '+num(summary.scaled,3));
+ set('description','처음에는 제거했을 때 이탈도 증가가 가장 작은 상을 선택합니다.');
+ const menu=$('phases'); menu.replaceChildren();
+ ex.labels.forEach((v,k)=>{
+  const b=document.createElement('button');b.textContent=(k+1)+' · '+v.formula;
+  const t=document.createElement('span');t.textContent=v.generated?'생성':'공개';b.append(t);
+  b.type='button';b.onclick=()=>phase(k);menu.append(b);
+ });
+ set('about',sampleName(ex)+' 조건에 해당하는 '+num(ex.n,0)+'건 중 이탈도가 중앙인 예시입니다. '+(summary.covered?'제출 구조가 입력 원소를 모두 포함합니다.':'제출 구조가 모든 입력 원소를 포함하지 못했습니다.')+(summary.active?'':' 일부 진폭이 0에 가깝습니다.'));
+ mode='all';phase(summary.weak);
+}
+function phase(k){
+ idx=k;
+ [...$('phases').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===k)));
+ const r=summary.drops[k], a=axis(r.start);
+ const height=Math.max(...summary.amplitudes);
+ set('height',height>0?num(100*summary.amplitudes[k]/height,2)+'%':'계산 불가');
+ set('effect',gain(r.delta));set('outside',gain(r.outside));
+ set('span',num(a,2)+'–'+num(Math.min(90,a+2),2)+'°');set('peak','구간 안의 ΔD 합 '+gain(r.peak));
+ zoom(mode==='custom'?'all':mode);
+}
+function zoom(choice) {
+ mode=choice;mark=null;selection=null;
+ if (choice==='all'){lo=0;hi=last}
+ if (choice==='window'){const p=summary.drops[idx].start;lo=Math.max(0,p-110);hi=Math.min(last,p+310)}
+ if (choice==='tall'){const arr=curves[3+idx],p=arr.indexOf(Math.max(...arr));lo=Math.max(0,p-180);hi=Math.min(last,p+180)}
+ for (const id of ['all','window','tall'])press(id,choice===id);
+ draw();
+}
+function extent(a,abs=false){
+ let max=0;for(let i=lo;i<=hi;i++)max=Math.max(max,abs?Math.abs(a[i]):a[i]);return max
+}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);
+ if(!w||!h)return;
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const left=w<500?48:65,right=w-16,top=28,lower=h-42,mid=Math.round(h*.63),rt=mid+35,base=(rt+lower)/2;
+ box={left,right};
+ const x=i=>left+(i-lo)*(right-left)/(hi-lo);
+ const yObs=curves[0],fit=curves[1],bg=curves[2],component=curves[3+idx],reduced=curves[3+summary.depth+idx];
+ const residual=yObs.map((v,i)=>v-fit[i]);
+ const max=Math.max(1e-6,extent(yObs),extent(fit),omit?extent(reduced):0)*1.08;
+ const transform=v=>root?Math.sqrt(Math.max(0,v/max)):v/max;
+ const y=v=>mid-(mid-top)*transform(v);
+ const range=Math.max(1e-6,extent(residual,true)*1.07);
+ const yr=v=>base-v*(lower-rt)/2/range;
+ const text=(s,a,b,align='left',color='#516277',bold=false)=>{
+  ctx.fillStyle=color;ctx.textAlign=align;ctx.font=(bold?'600 ':'')+(w<500?'10.5':'12')+'px system-ui,sans-serif';
+  ctx.fillText(s,a,b)
+ };
+ const start=summary.drops[idx].start;
+ ctx.fillStyle='#e4f4ed';const u=Math.max(left,x(start)),v=Math.min(right,x(start+200));
+ if(v>u){ctx.fillRect(u,top,v-u,mid-top);ctx.fillRect(u,rt,v-u,lower-rt)}
+ for(let j=0;j<=4;j++){
+  const valueY=mid-j*(mid-top)/4;
+  line(left,valueY,right,valueY,'#dbe3eb');
+  text(value(max*Math.pow(j/4,root?2:1)),left-7,valueY+4,'right');
+ }
+ for(const r of [range,0,-range]){
+  line(left,yr(r),right,yr(r),r===0?'#94a5b6':'#dbe3eb');
+  text(value(r),left-7,yr(r)+3,'right');
+ }
+ const step=[.05,.1,.2,.5,1,2,5,10,20,25].find(a=>a>=(hi-lo)/100/(w<500?5:10))||25;
+ for(let a=Math.ceil(axis(lo)/step)*step;a<=axis(hi)+1e-8;a+=step){
+  const pos=x((a-5)*100);line(pos,top,pos,mid,'#e6ebf0');line(pos,rt,pos,lower,'#e6ebf0');
+  text(a.toFixed(step<.1?2:step<1?1:0),pos,lower+17,'center')
+ }
+ text(root?'상대 강도 · 제곱근 축':'상대 강도',left,16,'left','#33475d',true);
+ text('잔차',left,rt-11,'left','#33475d',true);
+ text('2θ (°)',(left+right)/2,h-4,'center','#33475d',true);
+ const trace=(values,scale,color,width,dash=[])=>{
+   ctx.beginPath();ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=width;
+   ctx.moveTo(x(lo),scale(values[lo]));
+   for(let i=lo+1;i<=hi;i++)ctx.lineTo(x(i),scale(values[i]));
+   ctx.stroke();ctx.setLineDash([])
+ };
+ trace(yObs,y,'#253953',1.1);trace(fit,y,'#2372ce',1.55);
+ trace(bg,y,'#79899f',1.2,[2,3]);trace(component,y,'#028476',1.9);
+ if(omit)trace(reduced,y,'#c5511e',1.35,[5,4]);
+ trace(residual,yr,'#455d7a',1);
+ if(selection!==null&&mark!==null){
+  ctx.fillStyle='#21488820';ctx.fillRect(x(selection),top,x(mark)-x(selection),lower-top)
+ }
+ if(mark!==null){
+   line(x(mark),top,x(mark),lower,'#17273b',.8);
+   set('values',axis(mark).toFixed(2)+'°   관측 '+value(yObs[mark])+'   적합 '+value(fit[mark])+'   선택한 상 '+value(component[mark])+(omit?'   제거 후 '+value(reduced[mark]):'')+'   잔차 '+value(residual[mark]))
+ }else{
+   set('values','곡선 위에서 값을 확인하거나 가로로 드래그해 확대하세요.')
+ }
+}
+function indexAt(e){
+ const pos=e.clientX-canvas.getBoundingClientRect().left;
+ return Math.max(lo,Math.min(hi,Math.round(lo+(hi-lo)*(pos-box.left)/(box.right-box.left))))
+}
+canvas.onpointerdown=e=>{selection=mark=indexAt(e);canvas.setPointerCapture(e.pointerId);draw()};
+canvas.onpointermove=e=>{mark=indexAt(e);draw()};
+canvas.onpointerup=e=>{
+ const t=indexAt(e),begin=selection;selection=null;
+ if(begin!==null&&Math.abs(t-begin)>=20){lo=Math.min(t,begin);hi=Math.max(t,begin);zoom('custom')}else{mark=t;draw()}
+};
+canvas.onpointerleave=()=>{if(selection===null){mark=null;draw()}};
+canvas.onpointercancel=()=>{selection=null;mark=null;draw()};
+$('which').onchange=()=>change(+$('which').value);
+for(const id of ['all','window','tall'])$(id).onclick=()=>zoom(id);
+$('sqrt').onclick=()=>{root=!root;press('sqrt',root);draw()};
+$('omit').onclick=()=>{omit=!omit;press('omit',omit);$('omitKey').hidden=!omit;draw()};
+set('archive',data.archive);
+set('selection','제출한 CIF를 사용해 '+num(data.total,0)+'건의 곡선을 다시 계산했습니다. 상 수와 생성 여부, 상대 높이 10% 미만인 상의 유무로 나눈 '+examples.length+'개 집단에서 예시를 골랐습니다. 상대 높이는 중량분율과 다릅니다. 곡선이 잘 맞아도 구조가 틀릴 수 있습니다.');
+const first=Math.max(0,examples.findIndex(e=>e.group==='3-public-faint'));
+$('which').value=first;change(first);window.addEventListener('resize',draw);
+</script>
+</html>

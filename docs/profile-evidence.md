@@ -12,3 +12,23 @@ J VARIANTS의 공식 개발용 정답 1,765건과 오답 집계를 이미 확인
 4. 관측에 맞춘 상대 피크 높이가 0.1보다 낮은 상이 있는 다상 예측과 나머지를 구분한다. 이와 별개로 오차가 큰 경우(이탈도/8,501 > 1.25), 다상에서 한 상을 뺐을 때 ΔD 최솟값이 300 미만인 경우, 그 상의 가장 유리한 2°를 뺀 나머지의 ΔD 합이 120 미만인 경우를 기록한다. [기존 검토 기준](review.md#판정-원칙)과 이전 WINDOW 검사를 참고한 탐색용 기준이다. 이 구분들은 서로 겹친다.
 5. 원점수와 비교하기 전에 이 계산과 집계 기준을 동결한다. 대표 그림은 제출 상 수, 생성 여부, 상대 높이 조건을 조합한 층에서 이탈도가 중앙인 시료 하나씩 선택한다. 짝수일 때 작은 쪽 중앙값을 사용하고 동점은 관측 순서로 처리한다. 그림에는 관측과 모형, 상별 기여, 배경, 잔차 및 제거 효과를 표시한다. 정답을 보고 예시를 선택하지 않는다. 개발용 시료별 정오나 정답 구조는 그림에 넣지 않는다.
 6. 동결 후 공식 정오와 대조하고 각 집단의 시료와 오답 수를 공개한다. 모든 선택은 제출을 완료한 뒤 시행한 사후 분석이다. 정답 구조를 잘못 골라도 비슷한 곡선이 나올 수 있고, 강한 상이 모형과 약간 다르면 작은 상이 가려질 수 있다. 피크 높이 비를 중량분율로 해석할 수 없다.
+
+## 재현 방법
+
+[기존 CPU 확장 환경](replay.md#환경)을 사용한다. `dev`는 대회 패키지 경로이고 `bundle`은 동결된 J VARIANTS ZIP의 경로다. [계산 모듈](../pxrd/refit/curves.py)은 원본 입력 해시, ZIP 해시, 내부 경로, 시료 일치, 각 상의 원소를 검사한다. 계산 결과에 개별 시료 정보가 있으므로 Git 밖에서 작업한다.
+
+```bash
+zip_sha=18b8e6d6340b7d9f9284a2b89e2e31da2ce63b267a8d7e475432c2480a3ad50b
+python -W ignore -m pxrd.refit.curves "$dev/inputs" "$bundle" "$zip_sha" jvariants.json --workers 1
+frozen=$(sha256sum jvariants.json | cut -c1-64)
+python -m pxrd.refit.curve_report jvariants.json "$frozen" --summary
+python -W ignore -m pxrd.refit.curve_report jvariants.json "$frozen" \
+    --figures "$dev/inputs" "$bundle" pxrd-curves.html
+# 위의 결과를 동결한 뒤에만 채점 결과를 지정한다.
+score_sha=6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a
+python -m pxrd.refit.curve_report jvariants.json "$frozen" --compare "$official" "$score_sha"
+```
+
+[그림 생성](../pxrd/refit/curve_report.py)은 동결된 각 예시를 ZIP에서 다시 계산하고 앞서 저장한 수치와 전부 같을 때만 [독립 HTML](../pxrd/refit/curves.html)을 작성한다. 시료 ID와 정오를 포함하지 않는다. 이 파일에는 선택된 대회 관측 곡선과 예측된 화학식이 들어가므로 대회 자료의 이용 범위에서만 취급해야 한다. 그림의 강도 값은 소수점 일곱 자리로 반올림했다.
+
+한 상을 뺐을 때 예측 평균을 b, 원래 모형의 평균을 a, 관측값을 y, 추정 계수 척도를 C라고 하자. 각 지점의 이탈도 변화량은 `2 C [b − a + y log(a/b)]`로 구한다. 전체 변화량과 8,501점의 기여 합이 같은지 검증한다. 200개 연속 관측점의 합이 최대인 구간을 찾아 그 밖의 변화량을 낸다. 구간을 고른 뒤 같은 자료로 본 값이라 별도 검증 근거로는 쓰지 않는다.
