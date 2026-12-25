@@ -124,3 +124,23 @@ done
 python -W ignore -m pxrd.refit.nearby_audit "$tag" "$dev/reference" \
     --frozen "$features_sha" --fb "$fb_sha" --window "$window_sha" > nearby-audit.json
 ```
+
+### J의 근접 후보 동결
+
+기존 FB 선택을 2,000건 모두 재현했다. 한계 분류에 사용할 SHA-256을 다음과 같이 고정했다.
+
+| 입력 | SHA-256 |
+|---|---|
+| 관측 특징 동결 목록 | `7103c4faa1c6bbde91640ba2e20e62588ec923e108c652dec6e6872795cb9240` |
+| FB 공식 개발용 채점 | `28c2a47bf8d106868490858f4a169d56c4b8311169fec1047a30e51090da8c00` |
+| WINDOW 공식 개발용 채점 | `590bfc469fcaadc4ace6434e62c669fec954438cb6d4ee3c7e57d0c1991f6f7c` |
+
+### N의 근접 후보 동결
+
+기존 FB 선택을 2,000건 모두 재현했다. 한계 분류에 사용할 SHA-256을 다음과 같이 고정했다.
+
+| 입력 | SHA-256 |
+|---|---|
+| 관측 특징 동결 목록 | `b6bcb8cf54477afcb69b53b16fb3f9a3b344472e9385db2c0326385b972b9bf4` |
+| FB 공식 개발용 채점 | `fcd9ec609f59f645a34ddb16d7104c8d3377e8d3753fbeb678769d493aca9a9a` |
+| WINDOW 공식 개발용 채점 | `249fdb5ae19f956c05720b310e7455c474d9f17723d0622d88d12ddcf66a9e9b` |
