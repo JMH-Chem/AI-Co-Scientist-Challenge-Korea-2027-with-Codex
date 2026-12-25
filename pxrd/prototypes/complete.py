@@ -90,7 +90,18 @@ def encode(fit, model, a, parent):
     }
 
 
-def propose(y, elements, prev, picks, db, finder=search, accepted=None, revisit=False):
+def propose(
+    y,
+    elements,
+    prev,
+    picks,
+    db,
+    finder=search,
+    accepted=None,
+    revisit=False,
+    *,
+    preserve_fraction=0.90,
+):
     old = prev["levels"][len(picks) - 1]
     if list(picks) != list(old["rows"]) or not picks or len(picks) > 4:
         raise ValueError("expected the chosen public fit")
@@ -98,7 +109,7 @@ def propose(y, elements, prev, picks, db, finder=search, accepted=None, revisit=
     if accepted is not None:
         if accepted["original"] != list(picks) or accepted["dev"] != old["dev"]:
             raise ValueError("cannot carry over a different public fit")
-        if choose(accepted, 0.90):
+        if choose(accepted, preserve_fraction):
             # This file records only the NEW proposals, before confirmation.
             return record
     if not worthwhile(old):
@@ -146,11 +157,13 @@ def worker(i):
         finder,
         prior_choices.get(sid),
         revisit,
+        preserve_fraction=preserve_fraction,
     )
 
 
 def main(args):
     global ids, elements, y, logs, candidates, method, finder, prior_choices, revisit
+    global preserve_fraction
     ids, elements, y = run.read(args.inputs)
     logs = read(args.fits)
     candidates = read(args.predictions)
@@ -163,8 +176,11 @@ def main(args):
         raise ValueError("pass public shard paths only for the shards family")
     method = args.method
     revisit = args.family == "co_phases"
+    preserve_fraction = 0.60 if args.family == "alex" else 0.90
     analogues = ("substitution", "exchange", "anchor", "partners", "co_phases", "orbit", "vacancy")
-    if (args.family in ("public", "anrl", "ordered", *analogues)) != (args.donors is not None):
+    if (args.family in ("public", "anrl", "ordered", "alex", *analogues)) != (
+        args.donors is not None
+    ):
         raise ValueError("donor argument does not match proposal family")
     if args.family in analogues:
         from pxrd.prototypes import substitute
@@ -201,10 +217,10 @@ def main(args):
             from pxrd.prototypes import shard_metric
 
             finder = shard_metric.search
-    elif args.family in ("anrl", "ordered"):
+    elif args.family in ("anrl", "ordered", "alex"):
         from pxrd.prototypes import screen
 
-        screen.initialize(args.donors, ordered=args.family == "ordered")
+        screen.initialize(args.donors, ordered=args.family == "ordered", alex=args.family == "alex")
         finder = screen.search
     elif args.family == "public":
         from pxrd.prototypes import decorate
@@ -250,6 +266,7 @@ if __name__ == "__main__":
             "axial",
             "public",
             "anrl",
+            "alex",
             "ordered",
             "substitution",
             "exchange",

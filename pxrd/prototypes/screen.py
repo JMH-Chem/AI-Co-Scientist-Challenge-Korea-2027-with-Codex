@@ -116,11 +116,21 @@ def prepare(motifs):
     return {k: Group.build(v) for k, v in sorted(groups.items())}
 
 
-def initialize(path, *, ordered=False):
+def initialize(path, *, ordered=False, alex=False):
     global groups
     doc = json.loads(path.read_bytes())
     info = doc["summary"]
-    if ordered:
+    if alex:
+        from pxrd.prototypes import alexandria
+
+        if (
+            ordered
+            or info["source"] != alexandria.SOURCE
+            or info["edition"] != alexandria.EDITION
+            or info["limits"] != alexandria.LIMITS
+        ):
+            raise ValueError("expected the anonymous Alexandria prototypes")
+    elif ordered:
         from pxrd.prototypes import ordering
 
         if info["source"] != ordering.SOURCE or info["limits"] != ordering.LIMITS:
