@@ -43,3 +43,5 @@ for bank in full miss cross; do
     bash "$repo/scripts/pool_study.sh" tune "$bank" 1 protect
 done
 ```
+
+PROTECTED의 원본 포함 조정은 1,181/1,200건이었다. 기존 WINDOW 생성 후보를 교체하지 않았고 5건 추가 채택에서 새 정답과 손실 모두 0건이었다. 동결 목록 SHA-256은 `f71ba1109129620d699124d6399efde0404c466790dbf4951ca104cd62e9e9ea`이다.

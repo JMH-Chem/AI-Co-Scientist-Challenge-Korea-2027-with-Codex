@@ -48,6 +48,7 @@ RUNS.update(
     ORBIT=("orbit", ""),
     VACANCY=("vacancy", ""),
     MPRELAX=("mp_relax", ""),
+    MP25=("mp25c", ""),
     NXML=("nomad_extra", ""),
     ANRL=("anrl", ""),
     ORDERED=("ordered", ""),

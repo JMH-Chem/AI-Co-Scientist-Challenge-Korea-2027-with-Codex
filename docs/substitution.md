@@ -472,3 +472,7 @@ J의 WINDOW 기본 결과를 확인한 뒤, N의 SPREAD를 채점하기 전에 J
 | 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
 |---|---|---:|---|---|
 | SPREAD | J WINDOW | 35 | 채점 | `7af914d6e06783e1a8163502186c07062201d4844d66789378ba6b3bcdfaefd4` |
+
+### J SPREAD의 공식 개발용 채점
+
+[예측을 고정](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/38eb643)한 뒤 채점했다. 83건에서 생성 후보를 쓰던 WINDOW보다 35건이 더 바뀌었다. 1상 939건, 2상 301건, 3상 261건, 4상 249건으로 총 1,750/2,000건(87.50%)이다. 기존 J WINDOW와 시료별 정오가 모두 같았고 결과 JSON 해시도 `590bfc469fcaadc4ace6434e62c669fec954438cb6d4ee3c7e57d0c1991f6f7c`로 같았다. 점수와 원소 조건이 같을 때는 추가 변경을 피하는 WINDOW를 계속 쓴다. 두 DB에서 0건의 순증을 두 독립 시험으로 해석할 수 없다.

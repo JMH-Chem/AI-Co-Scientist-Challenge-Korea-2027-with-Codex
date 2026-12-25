@@ -1,0 +1,287 @@
+[
+  {
+    "counts": {
+      "other_license": 10174,
+      "retained": 66,
+      "surveyed": 10240
+    },
+    "etag": "35f7c05daf038460ee8c2bc5deb6c67f-2",
+    "key": "collections/2025-09-25/summary/0fce2b94-606d-4878-acd4-c4aeedb427de.jsonl.gz",
+    "projected": "7335c1289b8ebcf5ae0f49a35eceaaf89fe2fb9df8109bab6257baacf0e071ee",
+    "sha256": "2181ed48938de896dcbd4e584edcb701619111920cabc3a45f78b8774a6641d0",
+    "size": 15687436
+  },
+  {
+    "counts": {
+      "deprecated": 92,
+      "retained": 10062,
+      "surveyed": 10240,
+      "unsupported": 86
+    },
+    "etag": "05d6a6e0e543dc191319d6f60a9856cf-3",
+    "key": "collections/2025-09-25/summary/1ff6d2a6-34d1-427b-a30b-3ebba2f6443b.jsonl.gz",
+    "projected": "c7b8eaad442fc9433066ebac58eb740ac35cbb8abc52edb63b93a62e077d3585",
+    "sha256": "576fee4d4c909ee2a2924a5b84bd7896fbfa27ab7847871a9a589b37b6bee33b",
+    "size": 23525147
+  },
+  {
+    "counts": {
+      "deprecated": 2,
+      "other_license": 10107,
+      "retained": 129,
+      "surveyed": 10240,
+      "unsupported": 2
+    },
+    "etag": "76a7801a2336745eee774b7e349bd680-2",
+    "key": "collections/2025-09-25/summary/24ed725f-fdea-4e9c-aa39-08ea66c40f28.jsonl.gz",
+    "projected": "c2a4375dfdaeacee56e82ef41c8fb239801b23185db00b4ccd848fd5479ee348",
+    "sha256": "d1df59784e408a541ab6e116e76ca609390eed21807579fad81e27cb3a9c4147",
+    "size": 12412327
+  },
+  {
+    "counts": {
+      "deprecated": 223,
+      "retained": 9372,
+      "surveyed": 10240,
+      "unsupported": 645
+    },
+    "etag": "e99ba074a7fc46bff50901fd7df1513f-4",
+    "key": "collections/2025-09-25/summary/2598860f-f612-4eb0-a089-cca12edab6f9.jsonl.gz",
+    "projected": "51fe4c1d76196adbb5395c36ddb0119451462515cbefea221ca8fd2067f18a55",
+    "sha256": "35b68675e46c8a3480dcb5bb4fa2fc6df496555c9aad53b265c872c344f3382b",
+    "size": 30990740
+  },
+  {
+    "counts": {
+      "deprecated": 442,
+      "other_license": 1,
+      "retained": 9688,
+      "surveyed": 10240,
+      "unsupported": 109
+    },
+    "etag": "5c3fb8539b64545eeb683c56a3031156-3",
+    "key": "collections/2025-09-25/summary/34627426-2aab-4f0a-9a9d-5e557edb7fb7.jsonl.gz",
+    "projected": "afa9d3c930066d195c28c5a6b94bbfa4a41377854f07084ab61fadfec9830bd5",
+    "sha256": "80a6cb9a8c0df7719fd178677d963982f10b4a3a263b2b1b7c265c3a92eb258d",
+    "size": 21264581
+  },
+  {
+    "counts": {
+      "deprecated": 132,
+      "retained": 9904,
+      "surveyed": 10240,
+      "unsupported": 204
+    },
+    "etag": "bcdf37e861f137fe6e1c68508edd2493-4",
+    "key": "collections/2025-09-25/summary/4b85b83b-2fbf-491e-a3a3-0ef48425215b.jsonl.gz",
+    "projected": "fc44b0c62d85fcb2347a7d3c16c8d1d5a214612f8d69ddb4f215ce4a50ca6555",
+    "sha256": "cbd989bc06b4854c027f5a4e77ce87434f6424008d7e8b7f01165b6fdf92930d",
+    "size": 28840386
+  },
+  {
+    "counts": {
+      "deprecated": 139,
+      "retained": 10033,
+      "surveyed": 10240,
+      "unsupported": 68
+    },
+    "etag": "53fb54d8548d5ced6163b4407f27a302-3",
+    "key": "collections/2025-09-25/summary/698d8f94-f1e6-42cf-aab4-759989054200.jsonl.gz",
+    "projected": "653b47b01c0f9552ab48ded520b990f4f614de655c8d918df895e648c98c78b9",
+    "sha256": "400a0f1b4217954975d2e1139b83a4ed2d86a804d540f4ebfbed8ee4ae22a70f",
+    "size": 24315732
+  },
+  {
+    "counts": {
+      "deprecated": 6,
+      "other_license": 7,
+      "retained": 10208,
+      "surveyed": 10240,
+      "unsupported": 19
+    },
+    "etag": "94e5b63f5e21f018917a03375091bf54-2",
+    "key": "collections/2025-09-25/summary/8103d906-5807-4aaf-b497-bd10f9023452.jsonl.gz",
+    "projected": "d755af3830e6ee2783c73b286899ee1305d09752130d25ac33aab27be32a3faa",
+    "sha256": "c0a20b472877ee892762b78b66180ea4aa5cf36616cf45d7d4eafc8fd39837d0",
+    "size": 13333552
+  },
+  {
+    "counts": {
+      "deprecated": 200,
+      "other_license": 11,
+      "retained": 9882,
+      "surveyed": 10240,
+      "unsupported": 147
+    },
+    "etag": "9c9ec087c32385c8a942c943559612f4-2",
+    "key": "collections/2025-09-25/summary/8e2f347e-4bcb-4bbe-a492-35ed9acad6cc.jsonl.gz",
+    "projected": "6f273cb1ddd6a9095ba521819b85e29aa74cbf4f27dc446dfc053d32af446164",
+    "sha256": "234db8e38a4872e6e84112ea95293c7eac5a508655d3a79d106f6b2da9aa642f",
+    "size": 15886023
+  },
+  {
+    "counts": {
+      "deprecated": 126,
+      "other_license": 13,
+      "retained": 9919,
+      "surveyed": 10240,
+      "unsupported": 182
+    },
+    "etag": "378393e8143d511fa979b87a2f23e156-2",
+    "key": "collections/2025-09-25/summary/8f153627-0aa5-48ba-923b-dfce7fb8fd74.jsonl.gz",
+    "projected": "c437381371cbebecac0dc4be52370fe6489033e1e41ed0ba01906b703946a8a7",
+    "sha256": "80f13e6ec7faac4bd9a59168bc69ec7ceee574f1afcc0cd01b2a28e732431609",
+    "size": 13101956
+  },
+  {
+    "counts": {
+      "deprecated": 154,
+      "retained": 5614,
+      "surveyed": 5779,
+      "unsupported": 11
+    },
+    "etag": "4991cd9f6340ec5387734bcb32c9a908",
+    "key": "collections/2025-09-25/summary/96c9746e-2c50-42ec-ae63-e30a0b1b30e4.jsonl.gz",
+    "projected": "0a609184926b3e9ca0c48ff17eda1982716efc455cba2753ead4bde17ac241c0",
+    "sha256": "571574dfe025d7cf3d343e453237ecadcd2f89599a4918fdfe4b21d5199d9608",
+    "size": 7386859
+  },
+  {
+    "counts": {
+      "deprecated": 4736,
+      "other_license": 4,
+      "retained": 5480,
+      "surveyed": 10240,
+      "unsupported": 20
+    },
+    "etag": "e03d3cde0ecc8e873337dad79157bb6f-2",
+    "key": "collections/2025-09-25/summary/971e0ac3-31f4-4ae1-993b-6c4445866cfd.jsonl.gz",
+    "projected": "275a3234a30a37ee919d3bd4b6dd6ea6b45971d3ef746522047f89262008062d",
+    "sha256": "e226ec6fa3f4c0262a99b5a1385e8dd1e4f7fc879c2795eb246b83e2cc379109",
+    "size": 13726518
+  },
+  {
+    "counts": {
+      "deprecated": 527,
+      "other_license": 39,
+      "retained": 8975,
+      "surveyed": 10240,
+      "unsupported": 699
+    },
+    "etag": "71c39bdac5c5dd47f8c224e4df7ce224-4",
+    "key": "collections/2025-09-25/summary/9d4adc91-534b-4399-a569-08825c9180b3.jsonl.gz",
+    "projected": "0059bb1f8cc4f249c141ab19fbc7d2e7109cad6172af2d749cd2a6bea82575ed",
+    "sha256": "7121bf8075a2fc973e3ef2a7a6bb3bac888d938d8422d22c1ccf641fa7bbbc16",
+    "size": 30046037
+  },
+  {
+    "counts": {
+      "deprecated": 248,
+      "other_license": 23,
+      "retained": 9939,
+      "surveyed": 10240,
+      "unsupported": 30
+    },
+    "etag": "65a8a9796ab1f159a49c321ba3234806-3",
+    "key": "collections/2025-09-25/summary/9d5a6032-db7c-49c1-b390-a3e4c81a6bd3.jsonl.gz",
+    "projected": "4eb759820470e679182dd86853c6b60b2a32ede66553d954cc50c92395bfc132",
+    "sha256": "c9fef8204dba3930138b5bc1a4051c84c03de977edbe9792213ecd18b154d9b4",
+    "size": 17662346
+  },
+  {
+    "counts": {
+      "deprecated": 151,
+      "other_license": 1,
+      "retained": 8415,
+      "surveyed": 10240,
+      "unsupported": 1673
+    },
+    "etag": "35d102e7f7ef8e03da74547cb65a7a07-7",
+    "key": "collections/2025-09-25/summary/a0ce9adc-1d07-4408-9da0-4be60bf6645d.jsonl.gz",
+    "projected": "393c7c5783d2fcad2e46235a8abed7ed160d22e887462ad2069c606d17fb0d5d",
+    "sha256": "a2bf8a5124cf417ac36e8250647b008e59ecf21b3ee796448f9c1f5f4353c2fb",
+    "size": 50721994
+  },
+  {
+    "counts": {
+      "other_license": 10207,
+      "retained": 33,
+      "surveyed": 10240
+    },
+    "etag": "2e2481fbe55ad906cf191daf3f89b3db-2",
+    "key": "collections/2025-09-25/summary/a8a9e006-d0a5-42ba-8fa1-af9a4abb6102.jsonl.gz",
+    "projected": "e4f50e6f8049c862de49aafc1daaca7b893483664c01a40bdc412e335f000bd2",
+    "sha256": "7adefa9b9c3b36322cd893979c8e814bd0a97d20c59a75680d4d71f9dffbc0df",
+    "size": 8449571
+  },
+  {
+    "counts": {
+      "deprecated": 277,
+      "other_license": 1,
+      "retained": 9961,
+      "surveyed": 10240,
+      "unsupported": 1
+    },
+    "etag": "57ee3a7653e394786760f0899cb69932-2",
+    "key": "collections/2025-09-25/summary/a969bcbb-4dcd-470c-8967-52f0233e3eab.jsonl.gz",
+    "projected": "4e1fe309481e30c7f15a870d81a4b6cdde99e256a056a177977241bafab6373f",
+    "sha256": "828502fe951ac7db43c4361192fd80b2ab904fbedb76fc31e54cbcd127a32812",
+    "size": 15688625
+  },
+  {
+    "counts": {
+      "deprecated": 1921,
+      "other_license": 7281,
+      "retained": 1032,
+      "surveyed": 10240,
+      "unsupported": 6
+    },
+    "etag": "394dca84c6de21689b8d99cf964462d9-2",
+    "key": "collections/2025-09-25/summary/aad49c3c-1e61-425a-8fb9-e267e1aeca30.jsonl.gz",
+    "projected": "b2fbaaa96ea27d1b46023f4d7977143932bcf5b6a8c5530165ca19493aaa9222",
+    "sha256": "6b6cf926841320b5441314651aaf678816711506bbe3bf9774cef5872c29065a",
+    "size": 14597114
+  },
+  {
+    "counts": {
+      "deprecated": 17,
+      "other_license": 7642,
+      "retained": 2572,
+      "surveyed": 10240,
+      "unsupported": 9
+    },
+    "etag": "1c65608d4e628e16d8b82c3b4014b2dc-2",
+    "key": "collections/2025-09-25/summary/c8898d30-80c2-474b-a0e2-4365cdc009aa.jsonl.gz",
+    "projected": "4aa616ac9efd771e9e3b6188be7fdc11dee47cdc2152d53d5bb21c9b8331c210",
+    "sha256": "4834910739c9fb12b2b513c7bdb1f197c04096553ba59a94b3b70e6c217e27e9",
+    "size": 16120430
+  },
+  {
+    "counts": {
+      "deprecated": 272,
+      "other_license": 26,
+      "retained": 9849,
+      "surveyed": 10240,
+      "unsupported": 93
+    },
+    "etag": "fb3ab0d10eda53de283a1035680260de-3",
+    "key": "collections/2025-09-25/summary/d9d57e00-23b5-4b35-b003-9b4dfaad2549.jsonl.gz",
+    "projected": "cc1e8d52856730f2defd0c6f07f3df3023428e0df2806487eb6a03cf02ce10ec",
+    "sha256": "d6c00138a10668407466242fc68f2580ce8b4afaca75b40db6475f8c16ed0628",
+    "size": 16840778
+  },
+  {
+    "counts": {
+      "deprecated": 427,
+      "other_license": 71,
+      "retained": 9611,
+      "surveyed": 10240,
+      "unsupported": 131
+    },
+    "etag": "50935c3b2223c625a8b6c83b06dcc390-3",
+    "key": "collections/2025-09-25/summary/fdd1f1b6-110b-4253-9c99-93d8d1248e77.jsonl.gz",
+    "projected": "a205b4d19f5c81021e9e6e5aa4a2ef1252dc5c0d008b2a12ab436ed82ed82893",
+    "sha256": "d48a3dd23a86a8b92f27af59098f81f44f320b51983745831ece56aec2f53414",
+    "size": 18516239
+  }
+]

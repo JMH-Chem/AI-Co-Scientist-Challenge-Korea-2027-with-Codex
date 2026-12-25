@@ -487,3 +487,24 @@ K의 개발용 P부터 WINDOW까지는 입력을 그대로 두고 N의 방법을
 ### VCELL의 별도 합성 점검
 
 원본 포함에서 VAF와 같은 1,190/1,200건을 유지했다. AFLOW-1 제외에서 11건을 추가 채택해 VAF 393건에서 VCELL 396/600건으로 정답이 늘었다. 추가 정답은 단일상에서 2건, 두 상에서 1건이며 손실은 없었다. [사전 조건](#vaf의-격자-보정-및-생성-구조와의-비교)을 충족해 개발용 N에서 VCELL을 비교한다. 동결 목록 SHA-256은 각각 `b16f5bc79ab085258085784a43deac7805d535b1e9ed8fc6fabb3d1c7e35e19b`, `3adf739ca04e7fda638f5cbe25f93e4c6955e871e892cfb6c67001231bcb9e0f`다.
+
+## Materials Project의 과거 대표 좌표
+
+Materials Project 공개 [AWS 자료](https://registry.opendata.aws/materials-project/)의 2025-09-25 판과 N에서 채택한 2026-09-28 판을 비교한다. [과거 자료 처리 코드](../pxrd/expand/mp_history.py)는 2025년판의 `collections/2025-09-25/summary/` JSONL 압축 파일 21개(409,114,391바이트)를 공개 목록 순서대로 읽는다. A. Jain 외, *APL Materials* 1, 011002 (2013), [DOI](https://doi.org/10.1063/1.4812323).
+
+1. 요청마다 공개 객체명과 해당 ETag만 사용한다. [파일별 목록](../pxrd/expand/mp_history.json)에서 크기·ETag·SHA-256을 확인한다. 판본에서 폐기되지 않았고 `builder_meta.license`가 BY-C인 구조만 남긴다. 이 조건에 맞지 않으면 구조를 변환하지 않는다.
+2. 완전 점유, 셀당 최대 120원자, 최대 6원소를 요구한다. 공개 재료 ID, 원자 순서·분율 좌표와 격자·부피만 추출해 압축 해제한 내용의 SHA-256을 확인한다. 입력 원소 필터는 내려받은 뒤 적용한다. 부피 일치와 좌표를 확인하고 N의 MP 2026 대표들과 [같은 서명](expanded-db.md#필터와-중복의-정의) 및 중복 서명을 뺀다. 같은 ID의 좌표가 달라지거나 다른 출처에 이미 존재하는 구조도 있을 수 있다.
+3. 남는 후보가 있으면 별도 자료 **MP25**로 사용한다. 합성 원본 포함 및 AFLOW-1 출처 제외에서 조정 1,181건·391건, 별도 점검 1,190건·358건 이상의 기존 기준을 적용한다. 모두 만족할 때만 N의 FBV 결정을 보존하고 추가 자료로 잔차를 검색한다. 예측이 기존 채점한 결과와 두 건 이상 달라질 때만 채점한다. 이 과정을 최초 N·H·J·K DB와 분리하며 공개 자료와 시료별 결과는 저장소에서 제외한다.
+
+```bash
+# MP 2026 파일이 있는 기존 경로에서
+python -m pxrd.expand.mp_history
+python -m pxrd.expand.import_db mp25c
+python -m pxrd.expand.precompute --workers 1 mp25c
+cd precision
+for bank in full cross; do
+    bash "$repo/scripts/shard_study.sh" tune "$bank" mp25c 1
+done
+```
+
+공개 목록의 SHA-256은 `565e249866d36f2b3038d1a6cec3657c85299601ad3c52ae333fba8041e29073`이다. 210,579건을 읽어 폐기된 10,092건, 다른 이용 조건 45,608건, 크기·원소·점유율 조건 미달 4,135건을 제외했다. 입력 원소 선별 전 좌표는 150,744건이다.

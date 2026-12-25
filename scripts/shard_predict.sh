@@ -2,13 +2,13 @@
 # Apply exactly one validated, independent source to a frozen FBV run.
 set -euo pipefail
 bank=${1:?af, n, extended or j}
-extra=${2:?layers, gnome, mc3d, mp_relax, nomad_extra, nomad_oqmd, nomad_mp, lemat_oqmd or viva_aflow}
+extra=${2:?layers, gnome, mc3d, mp25c, mp_relax, nomad_extra, nomad_oqmd, nomad_mp, lemat_oqmd or viva_aflow}
 workers=${3:-1}
 mode=${4:-raw}
 case "$bank" in af|n|extended|j) ;; *) exit 2;; esac
 case "$extra" in
     layers) sources=(../staging/alex_1d ../staging/alex_2d) ;;
-    mp_relax|nomad_extra|nomad_oqmd|nomad_mp|lemat_oqmd|viva_aflow) sources=("../staging/$extra") ;;
+    mp25c|mp_relax|nomad_extra|nomad_oqmd|nomad_mp|lemat_oqmd|viva_aflow) sources=("../staging/$extra") ;;
     gnome) sources=(../staging/gnome) ;;
     mc3d) sources=(../staging/mc3d_pbe_v1 ../staging/mc3d_pbesol_v1 ../staging/mc3d_pbesol_v2) ;;
     *) exit 2;;
