@@ -75,3 +75,24 @@ bash "$repo/scripts/priority_study.sh" predict n 1
 ### PRIORITY 평가 제외
 
 [결합 순서를 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/acc1bea)한 뒤 DIVERSEWINDOW가 [출처 전체 제외 조정](extension.md#diversewindow의-출처-전체-제외-조정-및-중단)에서 410건에서 407건으로 줄었다. 두 구성 방식이 모두 통과해야 한다는 기준에 따라 PRIORITY의 정답 대조와 개발용 채점을 진행하지 않는다. PROTECTED의 개별 기준은 유지한다.
+
+## 절대 잔차까지 확인하는 ADEQUATE
+
+[두 원소 치환](substitution.md#exchange에서-출처-전체를-제외한-진단)과 [다른 출처의 원형](extension.md#diversewindow의-출처-전체-제외-조정-및-중단)은 한 원본만 가릴 때와 출처를 통째로 가릴 때 개선 방향이 달랐다. 이전 적합의 오차가 매우 크면 오차를 대부분 줄여도 회절 신호를 충분히 설명하지 못할 수 있다. PROTECTED의 원본 한 개 제외 조정에서 새로 선택한 161건의 재적합 비용을 8,501로 나눈 값은 내부 좌표 벌점을 더하기 전 중앙값 1.045, 90백분위수 3.692, 최댓값 86.161이다. 이 관찰과 앞선 비교 결과에서 착안한 **추가 탐색**이다. 이 수치로 새 결정의 정오를 판단할 수 없다.
+
+- [ADEQUATE](../pxrd/prototypes/adequacy.py)는 PROTECTED의 11종 원시 후보로 다시 시작한다. DIVERSE, 초격자 또는 우선순위 결합 실험은 포함하지 않는다. PROTECTED의 평가가 불허된 분할에서는 중간 제안에 대한 정오를 열지 않는다.
+- 기존 WINDOW 결정은 모두 유지한다. 새 제안은 PROTECTED와 동일하게 구간 제거 후의 개선량, 기기 사전 비용과 격자 조건을 통과해야 한다. 최선의 새 제안에서 재적합한 포아송 이탈도와 기기 사전 비용 및 내부 좌표 벌점의 합이 **1.09 × 8,501 이하**일 때만 허용한다. 넘으면 WINDOW의 기존 결정으로 돌아간다. 1.09는 [기존 생성 검색을 시작하는 기준](../pxrd/prototypes/complete.py)의 값이다. 부가 문턱을 여러 개 시도하거나 다른 부등호에서 좋은 것만 선택하지 않는다.
+- 원본 한 개 제외 조정에서 이 비용의 분포를 관찰했다. 이 방법의 기준을 정할 때 PROTECTED의 출처 제외 정답이나 그 어떤 개발용 새 예측의 정오도 사용하지 않았다. 이미 앞선 방법에서 같은 합성 조정과 별도 점검의 일부 성적을 보았으므로 이 방법도 독립적인 일반화 추정치는 아니다.
+- 기존 WINDOW를 기준으로 원본 포함과 출처 전체 제외의 완전 복원 수가 각각 감소하지 않고 원본 하나 제외에서 순증해야 한다. 조정은 각각 1,181건 이상, 410건 이상, 552건 초과다. 같은 순서로 별도 점검은 1,190건 이상, 383건 이상, 537건 초과다. 세 조건을 모두 충족해야 다음 단계로 간다. 두 분할 모두 통과하면 N과 J에 같은 절차를 실행한다. 각 DB의 제출물은 이전 채점들과 각각 최소 두 시료에서 달라야 별도 공식 채점한다.
+- 단독 실험들의 검증 조건과 PRIORITY 제외는 바꾸지 않는다. 두 원소 치환과 출처 전체 제외의 보조 진단은 원래 정의대로 따로 기록한다.
+
+```bash
+# prepare에서 고정한 7종 개별 제안과 기존 4종을 사용한다.
+for bank in full miss cross; do
+    bash "$repo/scripts/pool_study.sh" tune "$bank" 1 adequate
+done
+# 조정에 통과한 경우만 test에서 같은 순서로 비교한다.
+# 별도 점검도 통과해야 ndb와 jdb에서 입력 전용으로 실행한다.
+bash "$repo/scripts/pool_study.sh" predict n 1 prepare
+bash "$repo/scripts/pool_study.sh" predict n 1 adequate
+```

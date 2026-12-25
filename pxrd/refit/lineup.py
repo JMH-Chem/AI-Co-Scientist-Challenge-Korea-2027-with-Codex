@@ -60,6 +60,7 @@ RUNS.update(
     POOL=("pool", ""),
     PROTECTED=("protected", ""),
     PRIORITY=("priority", ""),
+    ADEQUATE=("adequate", ""),
     POOLSPREAD=("poolspread", ""),
     NOQ=("nomad_oqmd", ""),
     NMP=("nomad_mp", ""),

@@ -16,22 +16,27 @@ from pxrd.prototypes.window import FRACTION
 from pxrd.refit.select import read
 
 
-def select(levels, baseline, protected, diverse):
-    """Do not move an acceptance of WINDOW or, next, PROTECTED."""
+def validate_decisions(levels, baseline, *extensions):
+    """Each extension must start from the identical fit and preserve WINDOW."""
     rows = baseline["original"]
     if not 1 <= len(rows) <= 4 or len(rows) != len(set(rows)) or min(rows) < 0:
         raise ValueError("invalid public rows")
     ref = levels["levels"][len(rows) - 1]
-    for proposal in (baseline, protected, diverse):
+    for proposal in (baseline, *extensions):
         if proposal["original"] != ref["rows"] or proposal["dev"] != ref["dev"]:
             raise ValueError("different public fit")
         if proposal["model"] is not None:
             if not choose(proposal, FRACTION):
                 raise ValueError("unapproved model in a final decision")
             validate(proposal["model"], rows, levels)
+    if baseline["model"] is not None and any(item != baseline for item in extensions):
+        raise ValueError("a generator changed the original WINDOW decision")
+
+
+def select(levels, baseline, protected, diverse):
+    """Do not move an acceptance of WINDOW or, next, PROTECTED."""
+    validate_decisions(levels, baseline, protected, diverse)
     if baseline["model"] is not None:
-        if protected != baseline or diverse != baseline:
-            raise ValueError("a generator changed the original WINDOW decision")
         return "window", baseline
     if protected["model"] is not None:
         return ("both" if diverse["model"] is not None else "protected"), protected

@@ -69,7 +69,7 @@ for family in "${families[@]}"; do
                 --donors "$donors" --family "$family" --preserve "$primary" --workers "$jobs"
             sha256sum "$fit" "$picks" "$primary" "$donors" "$path" >"$manifest"
         fi
-    elif [[ "$task" != compare && "$task" != spread && "$task" != protect ]]; then
+    elif [[ "$task" != compare && "$task" != spread && "$task" != protect && "$task" != adequate ]]; then
         continue
     fi
     sha256sum --check --quiet "$manifest"
@@ -84,8 +84,9 @@ if [[ "$task" == prepare ]]; then exit 0; fi
 stage=pool
 fraction=0.60
 flags=()
-if [[ "$task" == protect ]]; then
+if [[ "$task" == protect || "$task" == adequate ]]; then
     stage=protected
+    if [[ "$task" == adequate ]]; then stage=adequate; fi
     flags=(--protect-window)
     primary="$control/final.jsonl"
 fi
@@ -105,8 +106,16 @@ out="$stage-$key"
 mkdir "$out"
 branches=("cubic-$key.jsonl" "axial-$key.jsonl" "public-$key.jsonl" "$sub/raw.jsonl" "${extra[@]}")
 sha256sum "$fit" "$picks" "$primary" "$control/final.jsonl" "${branches[@]}" > "$out/frozen.sha256"
-python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$primary" "$out/final.jsonl" \
+proposal="$out/final.jsonl"
+if [[ "$task" == adequate ]]; then proposal="$out/candidates.jsonl"; fi
+python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$primary" "$proposal" \
     "${branches[@]}" "${flags[@]}"
+if [[ "$task" == adequate ]]; then
+    # Recompute the proposal from input data even if a comparison arm was
+    # ineligible for evaluation. Only the filtered choices go to paired.
+    python -W ignore -m pxrd.prototypes.adequacy "$fit" "$primary" "$proposal" "$out/final.jsonl"
+    sha256sum "$proposal" >>"$out/frozen.sha256"
+fi
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
