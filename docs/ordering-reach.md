@@ -28,3 +28,19 @@ sha256sum ordering-seal.json
 # 동결값을 기록한 뒤 pin에 지정한다.
 python -W ignore -m pxrd.prototypes.ordering_reach --score ordering-seal.json "$pin" > ordering-reach.json
 ```
+
+## 가린 상 대조 전 후보 동결
+
+| VARIANTS의 생성 상 | 시료 | 한 자리 | 두 자리 | 두 배 주기 |
+|---|---:|---:|---:|---:|
+| 높은 편차 | 155 | 2,485 | 52,034 | 58,559 |
+| 나머지 | 420 | 4,755 | 45,527 | 128,723 |
+| 합계 | 575 | 7,240 | 97,561 | 187,282 |
+
+한 자리 대조의 7,240개는 [FOURIER의 기하 대조](fourier.md)가 조사한 삭제 1,640개와 원소 변경 5,600개의 합과 같다. 관측과 맞지 않거나 구조적으로 중복된 배치도 이 표에 포함될 수 있다. [앞선 코드](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/357a6ad)를 포함한 CPU 시험 515개가 통과했다.
+
+| 동결 자료 | SHA-256 |
+|---|---|
+| VARIANTS 결정 | `a57d3bcaca431f5b8a53fcac4fd566d9f59fffc67abb88ded5316d76bf0bcfea` |
+| 전체 배치 순서와 바이트 | `d1918be28338c548087655babb0525be2c9184819fed1d3599afd4e4e49ee4b0` |
+| 집계와 해시 파일 | `e5fb51e2e153cf217980e206cd27b1fd728352cb051ae8ee882136903248d4fc` |
