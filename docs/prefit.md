@@ -42,3 +42,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 prefit || exit 1
 done
 ```
+
+## 원본 포함 조정
+
+이전 생성물 중 두 건에서 계산한 후보는 40개였고 12개를 선별하고 확인했다. 최종 교체는 0건이다. 1,181/1,200건(594·197·195·195건)으로 유지했다. 동결 목록 SHA-256은 `bb8e7c054dc02d40f98e068ad7ed1580697f7faa63ea98d1ace6da4e7dec5e8e`다.
