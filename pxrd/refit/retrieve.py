@@ -6,6 +6,7 @@ import numpy as np
 import pxrd_response
 from scipy.ndimage import gaussian_filter1d
 
+from pxrd.expand import segments
 from pxrd.refit.fit import Background, normalized
 from pxrd.refit.profile import SHAPES, adjoint
 from pxrd.search.beam import State, diversify, fit, leaders, predict, project_blocks
@@ -32,11 +33,11 @@ class Catalogue:
             self.symbols[r] = self.sets[i]
 
     def project(self, profiles):
-        return project_blocks(self.bank.data, self.spans, profiles.T).T.copy()
+        return segments.apply(project_blocks, self.bank.data, self.spans, profiles.T).T.copy()
 
     def norm(self, weight):
-        est = pxrd_response.reliability(
-            self.bank.data, self.spans, np.ascontiguousarray(weight, "f")
+        est = segments.apply(
+            pxrd_response.reliability, self.bank.data, self.spans, np.ascontiguousarray(weight, "f")
         )
         return np.maximum(est, 0.01)
 

@@ -7,8 +7,8 @@ training=$(realpath "${1:?training directory}")
 tag=${2:?tag}
 workers=${3:-2}
 case "$tag" in
-    n|extended|j) ;;
-    *) echo 'Specify n, extended or j' >&2; exit 2;;
+    n|extended|j|k) ;;
+    *) echo 'Specify n, extended, j or k' >&2; exit 2;;
 esac
 inputs=pxrd-challenge/inputs
 test -s "$inputs/profiles.npz"

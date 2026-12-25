@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.expand.sparse import load
+from pxrd.expand.sparse import load_refit
 from pxrd.refit import metric, run
 from pxrd.refit.fit import Scan
 from pxrd.refit.profile import Shape
@@ -134,7 +134,7 @@ def main(args):
             indices = [i for i in indices if len(truth[i]) == 1]
     elif args.first:
         raise ValueError("first-depth diagnostic requires a synthetic omission run")
-    _, _, catalogue, bank = load(elements)
+    _, _, catalogue, bank = load_refit(elements)
     start = time.monotonic()
     with args.output.open("x") as f, Pool(args.workers, initializer=run.startup) as pool:
         changed = 0

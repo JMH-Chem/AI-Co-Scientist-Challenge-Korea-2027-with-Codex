@@ -1,6 +1,7 @@
 """Sparse normalized PXRD queries and input-only chemistry candidate sets."""
 
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -22,14 +23,14 @@ class Rows:
 
     def __matmul__(self, query):
         q = gaussian_filter1d(np.asarray(query, dtype=np.float32), 5.0, mode="constant")
-        return pxrd_cpu.dots(self.bank.data, self.spans, q)
+        return segments.apply(pxrd_cpu.dots, self.bank.data, self.spans, q)
 
     def __getitem__(self, local):
         return self.bank.dense(self.idx[local])
 
 
 class SparseBank:
-    def __init__(self, *, first_rows=None):
+    def __init__(self, *, first_rows=None, mapped=False):
         raw = np.memmap("spans.bin", mode="r", dtype=INDEX)
         prefix = None
         if first_rows is not None:
@@ -37,7 +38,10 @@ class SparseBank:
                 raise ValueError("invalid public catalogue prefix")
             raw = raw[:first_rows]
             prefix = int(raw["offset"][-1]) + 6 * int(raw["size"][-1])
-        self.data = segments.load(prefix_bytes=prefix)
+        if mapped and prefix is None and len(files := segments.paths(Path("."))) > 1:
+            self.data = segments.MappedParts(files)
+        else:
+            self.data = segments.load(prefix_bytes=prefix)
         self.spans = np.column_stack([raw["offset"], raw["size"]])
         self.groups = raw["group"].copy()
         assert self.spans[-1, 0] + 6 * self.spans[-1, 1] <= len(self.data)
@@ -49,7 +53,8 @@ class SparseBank:
         idx = np.atleast_1d(idx)
         y = np.zeros((len(idx), 4251), dtype="f")
         for v, (offset, n) in zip(y, self.spans[idx]):
-            row = np.frombuffer(self.data, STICK, count=n, offset=offset)
+            data, start = segments.buffer(self.data, offset, n)
+            row = np.frombuffer(data, STICK, count=n, offset=start)
             v[row["bin"]] = row["value"]
         return gaussian_filter1d(y, 5, axis=1, mode="constant")
 
@@ -115,7 +120,11 @@ class Pool:
         return ElementSets(self.labels, bank.groups[ids], self.pairs)
 
 
-def load(elements):
-    bank = SparseBank()
+def load_refit(elements):
+    return load(elements, mapped=os.environ.get("PXRD_MAP_PARTS") == "1")
+
+
+def load(elements, *, mapped=False):
+    bank = SparseBank(mapped=mapped)
     syms = [frozenset(SYMBOL[i] for i in z) for z in json.loads(Path("chemistry.json").read_text())]
     return np.arange(1, len(bank.groups) + 1), None, Pool(bank.groups, syms, elements), bank

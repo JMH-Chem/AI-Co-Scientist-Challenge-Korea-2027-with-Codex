@@ -10,7 +10,7 @@ import numpy as np
 
 from pxrd.common import WAVELENGTH
 from pxrd.expand.precompute import init
-from pxrd.expand.sparse import load
+from pxrd.expand.sparse import load_refit
 from pxrd.library import connect
 from pxrd.refit.fit import Scan
 from pxrd.refit.rank import rerank, summarize
@@ -77,7 +77,7 @@ def main(args):
     if len(indices) < 1:
         raise ValueError("no samples")
     start = time.monotonic()
-    _, _, pool, bank = load(symbols[: len(indices)])
+    _, _, pool, bank = load_refit(symbols[: len(indices)])
     with args.output.open("x") as f, Pool(args.workers, initializer=startup) as workers:
         cpu = 0
         for n, (sid, result, seconds) in enumerate(workers.imap(worker, indices), 1):

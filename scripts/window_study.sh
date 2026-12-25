@@ -2,7 +2,7 @@
 # Run after the corresponding frozen SUB records. Only synthetic runs read truth.
 set -euo pipefail
 part=${1:?tune, test or predict}
-bank=${2:?full, miss, cross, af, n, extended or j}
+bank=${2:?full, miss, cross, af, n, extended, j or k}
 jobs=${3:-1}
 stage_name=${4:-window}
 extra=()
@@ -29,7 +29,7 @@ case "$part" in
         fi
         ;;
     predict)
-        case "$bank" in af|n|extended|j) ;; *) exit 2 ;; esac
+        case "$bank" in af|n|extended|j|k) ;; *) exit 2 ;; esac
         for stage in rm fb fcav fbv substitution; do
             sha256sum --quiet --check "runs/$bank$stage.sha256"
         done

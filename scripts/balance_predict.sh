@@ -5,8 +5,8 @@ db=${1:?DB tag}
 frequency=${2:?frozen public frequency file}
 jobs=${3:-2}
 case "$db" in
-    af|n|extended|j) ;;
-    *) echo "Expected af, n, extended or j" >&2; exit 2;;
+    af|n|extended|j|k) ;;
+    *) echo "Expected af, n, extended, j or k" >&2; exit 2;;
 esac
 expected=226aeced74b114ae5bd01fc48d64e865a421e75040b1f14ca8bbf29def09adfe
 printf '%s  %s\n' "$expected" "$frequency" | sha256sum --quiet --check -

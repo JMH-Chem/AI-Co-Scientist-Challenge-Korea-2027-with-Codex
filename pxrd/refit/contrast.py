@@ -12,7 +12,8 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.signal import fftconvolve
 
 from pxrd.common import GRID, WAVELENGTH
-from pxrd.expand.sparse import load
+from pxrd.expand import segments
+from pxrd.expand.sparse import load_refit
 from pxrd.refit import run
 from pxrd.refit.fit import Background, normalized
 from pxrd.refit.flexible import Flexible, from_record, prior
@@ -82,7 +83,7 @@ def extend(scan, cat, previous, cap=42):
         if not len(allowed):
             continue
         probes = innovations(scan, mean, shape)
-        values = project_blocks(cat.bank.data, cat.bank.spans[allowed], probes.T)
+        values = segments.apply(project_blocks, cat.bank.data, cat.bank.spans[allowed], probes.T)
         for column in values.T:
             for j in leaders(column, cap):
                 if column[j] > 0.0:
@@ -210,7 +211,7 @@ def main(options):
     records, picks = map(read, (args.fits, args.predictions))
     if records.keys() != set(ids) or picks.keys() != set(ids):
         raise ValueError("unmatched observations")
-    _, _, pool, bank = load(symbols)
+    _, _, pool, bank = load_refit(symbols)
     start = time.monotonic()
     stats = Counter()
     with (

@@ -4,25 +4,28 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 data=$(realpath "${1:?directory with staging/ and precision/}")
 inputs=$(realpath "${2:?PXRD inputs directory}")
-tag=${3:?af, n, extended or j}
+tag=${3:?af, n, extended, j or k}
 until_arm=${4:-fca}
 workers=${5:-2}
 training=$data/precision
-case "$tag" in af|n|extended|j) ;; *) exit 2;; esac
+case "$tag" in af|n|extended|j|k) ;; *) exit 2;; esac
 case "$until_arm" in fca|fcat|fcav) ;; *) exit 2;; esac
 test -s "$inputs/profiles.npz" && test -s "$inputs/samples.json" || exit 2
 test ! -e runs && test ! -e pxrd-challenge || exit 2
 sha256sum --quiet --check union.sha256
 (cd "$data" && sha256sum --quiet --check additions.sha256)
 if [[ "$tag" == j ]]; then (cd "$data" && sha256sum --quiet --check j-additions.sha256); fi
+if [[ "$tag" == k ]]; then (cd "$data" && sha256sum --quiet --check k-additions.sha256); fi
 python - "$tag" <<'PY'
 import json,sys
 from pathlib import Path
 order = ["aflow1","nomad_final","alex_ps","alex_scan","mp26c","oqmd21","jarvis25","cod_exp",
          "nomad_stages", "nomad_xml", "nomad_second"]
-n = {"af":1, "n":5, "extended":8, "j":11}[sys.argv[1]]
+tag = sys.argv[1]
+n = {"af":1, "n":5, "extended":8, "j":11, "k":6}[tag]
+expected = order[:5] + ["viva_aflow"] if tag == "k" else order[:n]
 sources = list(json.loads(Path("source_stats.json").read_bytes()))
-if sources[-n:] != order[:n] or any(label in sources[:-n] for label in order):
+if sources[-n:] != expected or any(label in sources[:-n] for label in order + ["viva_aflow"]):
     raise ValueError("wrong public catalogue for this tag")
 PY
 mkdir pxrd-challenge

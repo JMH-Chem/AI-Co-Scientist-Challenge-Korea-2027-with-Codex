@@ -92,3 +92,69 @@ def load(folder=Path("."), *, prefix_bytes=None):
         raise ValueError("unexpected diffraction length")
     data.flags.writeable = False
     return data
+
+
+class MappedParts:
+    """Map independent line files. One structure must never span two files."""
+
+    def __init__(self, files):
+        total = size(files)
+        self.parts = tuple(
+            np.memmap(path, mode="r", dtype="u1") for path in files if path.stat().st_size
+        )
+        self.ends = np.cumsum([len(part) for part in self.parts], dtype=np.int64)
+        if not total or self.ends[-1] != total:
+            raise ValueError("empty or inconsistent segments")
+        self.starts = np.r_[np.int64(0), self.ends[:-1]]
+
+    def __len__(self):
+        return int(self.ends[-1])
+
+    def locate(self, offsets, counts):
+        if (
+            np.any(offsets < 0)
+            or np.any(counts < 0)
+            or np.any(offsets % 6)
+            or np.any(offsets > len(self))
+        ):
+            raise ValueError("invalid sparse offsets")
+        # Empty rows can legally start at the end of the final part.
+        ids = np.minimum(np.searchsorted(self.ends, offsets, side="right"), len(self.parts) - 1)
+        if np.any(counts > (self.ends[ids] - offsets) // 6):
+            raise ValueError("sparse row crosses a file boundary")
+        return ids
+
+    def apply(self, kernel, spans, *probes):
+        if spans.ndim != 2 or spans.shape[1] != 2 or spans.dtype != np.int64:
+            raise ValueError("expected two int64 columns")
+        if not len(spans):
+            return kernel(self.parts[0], spans, *probes)
+        ids = self.locate(spans[:, 0], spans[:, 1])
+        output = None
+        for index, part in enumerate(self.parts):
+            rows = np.flatnonzero(ids == index)
+            if not len(rows):
+                continue
+            local = spans[rows]
+            local[:, 0] -= self.starts[index]
+            values = kernel(part, local, *probes)
+            if len(rows) == len(spans):
+                return values
+            if output is None:
+                output = np.empty((len(spans), *values.shape[1:]), dtype=values.dtype)
+            output[rows] = values
+        return output
+
+
+def apply(kernel, data, spans, *probes):
+    """Preserve candidate order, including repetitions and empty rows."""
+    if isinstance(data, MappedParts):
+        return data.apply(kernel, spans, *probes)
+    return kernel(data, spans, *probes)
+
+
+def buffer(data, offset, count):
+    if isinstance(data, MappedParts):
+        i = data.locate(offset, count)
+        return data.parts[i], offset - data.starts[i]
+    return data, offset

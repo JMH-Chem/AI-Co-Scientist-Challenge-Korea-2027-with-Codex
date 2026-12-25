@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pxrd.expand.sparse import load
+from pxrd.expand.sparse import load_refit
 from pxrd.refit import run
 from pxrd.refit.fit import Scan
 from pxrd.refit.profile import Shape
@@ -143,7 +143,7 @@ def main(args):
         ]:
             raise ValueError("test masks are for synthetic experiments only")
         excluded = omit(json.loads(manifest.read_text()))
-    _, _, pool, bank = load(elements)
+    _, _, pool, bank = load_refit(elements)
     total = sum(needs_search(q) for q in source.values())
     print("queries requiring rescue", total, flush=True)
     start = time.monotonic()

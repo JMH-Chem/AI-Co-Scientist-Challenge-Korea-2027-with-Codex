@@ -8,6 +8,7 @@ from scipy.optimize import minimize_scalar
 from scipy.signal import fftconvolve
 
 from pxrd.common import GRID, WAVELENGTH
+from pxrd.expand import segments
 from pxrd.refit.fit import normalized, positive
 from pxrd.refit.profile import kernel, render
 from pxrd.search.beam import leaders, project_blocks
@@ -43,7 +44,7 @@ def screen(bank, ids, residual, shape, cap=20):
     if not len(ids):
         return []
     x = probe(residual, shape)
-    score = project_blocks(bank.data, bank.spans[ids], x.T)
+    score = segments.apply(project_blocks, bank.data, bank.spans[ids], x.T)
     # A mild Gaussian prior avoids over-representing the outermost scales.
     score *= np.exp(-0.14 * (GRID_STRAIN / 0.03) ** 2).astype("f")
     at = score.argmax(axis=1)

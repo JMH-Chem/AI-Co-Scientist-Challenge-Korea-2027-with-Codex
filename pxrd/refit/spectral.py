@@ -10,7 +10,7 @@ from typing import NamedTuple
 import numpy as np
 
 from pxrd.common import WAVELENGTH
-from pxrd.expand.sparse import load
+from pxrd.expand.sparse import load_refit
 from pxrd.refit import run
 from pxrd.refit.fit import Scan, positive
 from pxrd.refit.profile import Shape, render
@@ -122,7 +122,7 @@ def main(args):
     source = read(args.original)
     if source.keys() != set(ids):
         raise ValueError("original predictions do not match observations")
-    _, _, pool, bank = load(elements)
+    _, _, pool, bank = load_refit(elements)
     start = time.monotonic()
     with args.output.open("x") as f, Pool(args.workers, initializer=run.startup) as procs:
         n_split = 0

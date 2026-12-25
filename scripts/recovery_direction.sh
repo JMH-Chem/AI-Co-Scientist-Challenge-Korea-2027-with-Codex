@@ -5,8 +5,8 @@ training=$(realpath "${1:?training folder}")
 tag=${2:?database tag}
 workers=${3:-2}
 case "$tag" in
-    af|n|extended|j) ;;
-    *) echo "Specify af, n, extended or j" >&2; exit 2;;
+    af|n|extended|j|k) ;;
+    *) echo "Specify af, n, extended, j or k" >&2; exit 2;;
 esac
 qargs=()
 for variant in m rm; do

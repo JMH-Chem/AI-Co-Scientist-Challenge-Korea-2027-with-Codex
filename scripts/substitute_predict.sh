@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Input-only staged proposals. The caller chooses only validated families.
 set -euo pipefail
-bank=${1:?af, n, extended or j}
+bank=${1:?af, n, extended, j or k}
 family=${2:?fbv, substitution, exchange, anchor, partners, co_phases, orbit, vacancy, anrl or ordered}
 jobs=${3:-1}
 mask=${4:-../precision/donor-mask.bin}
 previous=${5:-substitution}
-case "$bank" in af|n|extended|j) ;; *) exit 2;; esac
+case "$bank" in af|n|extended|j|k) ;; *) exit 2;; esac
 case "$family" in
     fbv|substitution)
         prior="sites-$bank.jsonl"

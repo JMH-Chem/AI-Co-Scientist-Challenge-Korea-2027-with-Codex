@@ -5,8 +5,8 @@ db=${1:?bank tag}
 family=${2:?family}
 workers=${3:-2}
 case "$db" in
-    af|n|extended|j) ;;
-    *) echo 'Specify af, n, extended or j' >&2; exit 2;;
+    af|n|extended|j|k) ;;
+    *) echo 'Specify af, n, extended, j or k' >&2; exit 2;;
 esac
 prior=("cubic-$db.jsonl")
 extra=()
