@@ -696,3 +696,30 @@ python -m pxrd.expand.integrity ldb --base kdb
 | 분할을 무시한 회절선 전체 | `07b73ea75b2b72687a12bce9eba2f8e1d9bf23496c4f439326467be7311ba91c` |
 | 회절선 위치와 원소 코드 색인 | `d4688b45cdec44927c86088b18b328566334323c0a3ae1970992a429673cd2b3` |
 | 전체 검사 JSON | `f727e72a79f7c41113a78c0eb5fe4a5d9da97ebee1d64acebe2a9771bae9c428` |
+
+## 공개 출처가 직접 표시된 추가 결정구조 검색
+
+[MateriaViva Open](https://huggingface.co/datasets/AI4QC/MateriaViva-Open/tree/1193a3f1db5bbe18065df51906de05448c39a912)의 같은 배포판에서 VAF와 다른 두 범위를 미리 정했다. 자료에 포함된 물성이나 분할, 원출처가 확인되지 않는 자료는 쓰지 않는다. 각 DB의 전체 구조 목록을 수집한 것으로 해석할 수 없다.
+
+| 기호 | 허용한 원출처 | 구조 Parquet 번호 | 읽는 파일의 합계 바이트 |
+|---|---|---|---:|
+| VNO | [NOMAD](https://nomad-lab.eu/) | 39~43 | 348,258,057 |
+| VCO | [Carolina](http://www.carolinamatdb.org/), [NIST JARVIS-QETB](https://doi.org/10.6084/m9.figshare.15127788), [ODBX CAMD](https://doi.org/10.6084/m9.figshare.19601956.v1) | 22·23·25·37·38·39 | 1,231,591,681 |
+
+- [10개 파일의 해시와 크기](../pxrd/expand/open_sources.json)를 검증한다. 39번은 양쪽에서 읽되 허용 원출처 집합이 다르다. [행 선별](../pxrd/expand/open_sources.py)은 `origin_open=true`, 원출처와 이용 조건을 제공하는 기관이 같고 CC BY 4.0이며 그 기관의 접근 번호가 있을 때만 통과시킨다. 접근 번호와 라이선스는 로컬의 각 구조에 연결해 보존한다. VAF에서 썼던 다른 DB의 동등한 구조 표시만으로는 통과하지 않는다.
+- 주어진 원소 조건을 만족하는 1~4종, 1~64원자의 명시적 완전 점유 좌표로 제한한다. [P1 읽기와 교차 확인](../pxrd/expand/viva.py)을 재사용한다. 파일별 유효한 처음 다섯 건 및 10,000건 간격으로 원자 번호, 격자와 좌표를 독립적으로 읽고 대조한다.
+- N과의 구조 서명 중복 및 기약 조성의 증가를 각각 확인한다. 동일 원출처의 다른 판본이나 계산 단계가 많아 실제로 낯선 구조의 수와 같지 않다. 특히 NOMAD에서 동일 물질을 다른 경로로 구했을 수 있다.
+- 두 묶음 모두 각자 기존 FBV의 추가 검색으로만 평가한다. [기존 추가 자료와 같은 대조](#공개-배포본에서-출처를-확인할-수-있는-aflow-구조)를 적용한다. 합성 조정은 원본 포함 1,181/1,200건 이상이고 CFID-AFLOW-1 제외 391/600건 이상이어야 한다. 이후 같은 별도 점검에서 1,190건 이상 및 358건 이상을 모두 통과한 방법만 N에 적용한다. 기존 채점 제출과 최소 두 시료 이상이 달라질 때에만 공개 동결 후 채점한다. 대회 입력은 외부 자료 요청에 보내지 않는다.
+
+```bash
+# 각 source를 vnomad 또는 vcollections로 선택한다.
+python -W ignore -m pxrd.expand.open_sources "$source"
+python -m pxrd.expand.precompute --workers 1 "$source"
+python -m pxrd.expand.survey ndb/expanded.db "staging/$source.db"
+cd precision
+for bank in full cross; do
+    bash "$repo/scripts/shard_study.sh" tune "$bank" "$source" 1
+done
+# 조정 통과 시 test로 바꾸고, 그다음 조건이 충족되면 ndb에서
+# bash "$repo/scripts/shard_predict.sh" n "$source" 1
+```

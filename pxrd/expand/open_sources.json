@@ -1,0 +1,42 @@
+{
+  "data/structures-00022.parquet": {
+    "size": 78548421,
+    "sha256": "d5b0bd2f235fe567f94c3d7093c9f6cb3d48a13317cd7db2e86dcfd00653a1ec"
+  },
+  "data/structures-00023.parquet": {
+    "size": 303793038,
+    "sha256": "681cae1df0e5e78ba11a2f76f81de8e05f09d6c091a252e147ca1b92f6aba397"
+  },
+  "data/structures-00025.parquet": {
+    "size": 187976839,
+    "sha256": "15c5aa6cd20d98602c0a503e120d2fd7d73ac166faa9022e8e34d5b071b32e69"
+  },
+  "data/structures-00037.parquet": {
+    "size": 223271818,
+    "sha256": "113310c03d24cf5da3e9d5e19e49cd1cef4cebc3cf24715037f32d63b2dafa2a"
+  },
+  "data/structures-00038.parquet": {
+    "size": 287729061,
+    "sha256": "1dfba8942ea4ef387c0afd72bf7d9db85dc92acb6be62960b588485eef83ea42"
+  },
+  "data/structures-00039.parquet": {
+    "size": 150272504,
+    "sha256": "5b6bfb4b4dd8dea1c7043374234079ee66ac5b049a43cfd89bd3df228397543b"
+  },
+  "data/structures-00040.parquet": {
+    "size": 52191551,
+    "sha256": "dfe298998d45067551137ef760652304402232e4c28afef2579e3e171a966ebd"
+  },
+  "data/structures-00041.parquet": {
+    "size": 53383367,
+    "sha256": "196c52b767258cc4a7e1919c7acb7d48a3a813a0f4665e5d970a4fce9a279031"
+  },
+  "data/structures-00042.parquet": {
+    "size": 55734584,
+    "sha256": "7923e14bc259b02e8251ccef200975c5407d9e6b8c0cb8e1ab64834c1449f60e"
+  },
+  "data/structures-00043.parquet": {
+    "size": 36676051,
+    "sha256": "19bac2b42d040363bd00be12b074e54ae4c876bbbd563ab2852f541b95b6fe1e"
+  }
+}

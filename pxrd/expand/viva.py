@@ -60,19 +60,19 @@ SITE_KEYS = [
 ]
 
 
-def download(name, folder):
+def download(name, folder, sources=SOURCES):
     for attempt in range(4):
         try:
-            return fetch(name, folder / str(attempt))
+            return fetch(name, folder / str(attempt), sources)
         except (requests.RequestException, ValueError):
             if attempt == 3:
                 raise
             time.sleep(3 * 2**attempt)
 
 
-def fetch(name, folder):
+def fetch(name, folder, sources=SOURCES):
     folder.mkdir()
-    spec = SOURCES[name]
+    spec = sources[name]
     target = folder / Path(name).name
     digest = hashlib.sha256()
     with requests.get(ROOT + name, stream=True, timeout=(25, 150)) as r:

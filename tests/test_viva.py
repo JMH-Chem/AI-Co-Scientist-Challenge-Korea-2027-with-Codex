@@ -43,3 +43,69 @@ class VivaTests(unittest.TestCase):
         ]:
             with self.assertRaises(ValueError):
                 parse(*change)
+
+    def test_direct_credit_requires_provider_origin_and_accession(self):
+        from pxrd.expand.open_sources import GROUPS, credits
+
+        providers = GROUPS["vnomad"][0]
+        row = dict(
+            origin_source="nomad",
+            origin_open=True,
+            licence="CC-BY-4.0",
+            licence_from="nomad",
+            open_source_ids=["nomad:a", "nomad:a", "other:b", "nomad: "],
+        )
+        self.assertEqual(credits(row, providers), ("CC-BY-4.0", "nomad", '["nomad:a"]'))
+        self.assertIsNone(credits(row, GROUPS["vcollections"][0]))
+        for patch in (
+            dict(origin_source="aflow"),
+            dict(origin_open=False),
+            dict(licence_from="other"),
+            dict(open_source_ids=["other:a", None]),
+            dict(licence="unknown"),
+        ):
+            self.assertIsNone(credits(dict(row, **patch), providers))
+
+    def test_chemistry_and_source_limits_are_jointly_enforced(self):
+        from collections import Counter
+
+        from pxrd.expand.open_sources import extract
+        from pxrd.library import masks
+
+        s = Structure(Lattice.cubic(5), ["K", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]])
+        row = dict(
+            origin_source="camd",
+            origin_open=True,
+            licence="CC-BY-4.0",
+            licence_from="camd",
+            open_source_ids=["camd:2"],
+            elements=["Cl", "K"],
+            n_sites=2,
+            volume=s.volume,
+            cif=str(CifWriter(s)),
+        )
+        allowed = masks([["Cl", "K"]])
+        counts = Counter()
+        out, provenance = extract(row, ("camd",), allowed, counts)
+        self.assertEqual(out[1], bytes(s.atomic_numbers))
+        self.assertEqual(provenance[1], "camd")
+        for change in (
+            dict(n_sites=65),
+            dict(elements=["Cl", "Na"]),
+            dict(volume=5),
+            dict(origin_open=False),
+        ):
+            self.assertIsNone(extract(dict(row, **change), ("camd",), allowed, counts))
+        self.assertEqual(counts, dict(rows=5, outside=2, unsupported=1, no_attribution=1))
+
+    def test_partition_integrity_and_disjoint_providers(self):
+        from pxrd.expand import open_sources, viva
+
+        groups = open_sources.GROUPS
+        self.assertFalse(set(groups["vnomad"][0]) & set(groups["vcollections"][0]))
+        selected = {i for _, ids in groups.values() for i in ids}
+        sources = open_sources.SOURCES
+        self.assertEqual({f"data/structures-{i:05d}.parquet" for i in selected}, set(sources))
+        self.assertEqual(sum(x["size"] for x in sources.values()), 1429577234)
+        for key in sources.keys() & viva.SOURCES.keys():
+            self.assertEqual(sources[key], viva.SOURCES[key])
