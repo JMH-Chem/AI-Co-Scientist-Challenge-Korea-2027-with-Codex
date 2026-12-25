@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>PXRD · 개발용 공식 채점 비교</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#132d36;background:#f5f6f3;font:15px/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:1080px;margin:auto;padding:36px 24px}
+small,footer,p{font-size:14px;color:#48626a;margin:4px 0}
+h1,h2,h3{margin:0;font-weight:750;line-height:1.3;letter-spacing:-.025em}
+h1{font-size:clamp(26px,4.8vw,39px)} h2{font-size:20px} h3{font-size:16px}
+header{padding:12px 0 22px}
+header div{font-size:13px;color:#066959;font-weight:750;letter-spacing:.13em;margin-bottom:10px}
+section{background:white;border:1px solid #d9e0df;border-radius:14px;padding:23px;margin-bottom:15px}
+.grid,.controls,.paired{display:grid;gap:16px}
+.grid,.paired{grid-template-columns:repeat(3,1fr)}
+.controls{grid-template-columns:1fr auto 1fr;align-items:end;margin-top:18px}
+.card{padding:18px 23px;background:#e2ebe9;border-radius:12px;margin:0 0 16px}
+.card:first-child{background:#123945;color:white}
+.card:first-child small{color:#d4e5e7}
+.card b{font-size:clamp(24px,4vw,36px);line-height:1.4;display:block}
+button,select{font:inherit;font-weight:650;background:#fff;color:#132d36;border:1px solid #adc3c3;padding:8px;border-radius:7px;cursor:pointer;min-height:44px}
+select{width:100%;margin-top:4px}
+label{font-size:14px;min-width:0}
+label:before,.key:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:#046858;border-radius:2px}
+label:first-child:before{background:#839aa4}
+button:hover{background:#ecf5f3}
+button:focus-visible,select:focus-visible{outline:3px solid #b15d15;outline-offset:2px}
+.paired{background:#f4f7f6;padding:12px;border-radius:9px;text-align:center;margin:14px 0;gap:0}
+.paired div+div{border-left:1px solid #d8e2df}
+.paired b{font-size:23px;line-height:1.4;display:block}
+.gain{color:#02644c}.loss{color:#a14928}
+.row{display:grid;grid-template-columns:92px 1fr 180px 94px;align-items:center;gap:12px;border-top:1px solid #e8eeee;padding:10px 0}
+.track,.errors{background:#eef2f1;border-radius:3px;overflow:hidden}
+.fill{height:12px;background:#046858}
+.track:first-child .fill{background:#839aa4}
+.track+.track{margin-top:4px}
+.numbers{text-align:right;line-height:1.32}
+.numbers span:first-child{font-size:14px;color:#48626a}
+.numbers span{display:block}
+.delta{text-align:right;font-weight:700}
+.errors{display:flex;height:20px;margin:12px 0}
+.errorlabels{display:flex;flex-wrap:wrap;gap:4px 18px}
+.key:before{background:var(--ink)}
+details summary{cursor:pointer;font-weight:700;font-size:19px}
+table{font-size:14px;width:100%;text-align:right;white-space:nowrap;border-collapse:collapse;margin:14px 0}
+th,td{padding:7px 8px;border-bottom:1px solid #e4ebea}
+th:first-child,td:first-child{text-align:left}
+th{color:#48626a;font-weight:600}
+.selected{background:#ecf5f3;color:#065847;font-weight:700}
+.scroll{overflow:auto}
+footer{padding:4px 3px 14px}
+@media(max-width:640px){main{padding:16px 11px}section{padding:16px 12px}.grid{grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.card{margin:0;padding:13px}.card:first-child{grid-column:1/-1}.controls{gap:6px}select{padding:6px 2px}small,p,footer,label,.paired{font-size:13px}.paired{padding:9px 0}.paired b{font-size:19px}.row{grid-template-columns:44px 1fr 80px;gap:5px}.row>div:first-child small{display:none}.row>div:nth-child(2){grid-column:1/-1;grid-row:2}.numbers{font-size:14px}.delta{font-size:14px}.track .fill{height:9px}}
+@media print{body{background:#fff}main{padding:0}section,.row,tr{break-inside:avoid}*{print-color-adjust:exact}button{display:none}}
+</style>
+<main>
+<header><div>PXRD　/　DEVELOPMENT</div><h1>공개 구조 검색과 혼합물 복원</h1>
+<p>개발용 2,000건에 공식 채점기를 로컬로 실행한 결과입니다. 시료의 모든 상이 일치하면 1건을 맞힌 것으로 셉니다.</p></header>
+<div class="grid" id="cards"></div>
+<section>
+<h2>두 방법의 정답 변화</h2>
+<div class="controls">
+<label>기준 방법<select id="baseline"></select></label>
+<button id="swap" aria-label="기준과 비교 방법 맞바꾸기" title="두 방법 맞바꾸기">⇄</button>
+<label>비교 방법<select id="candidate"></select></label>
+</div>
+<div aria-live="polite"><div class="paired" id="paired"></div>
+<div id="rows"></div></div>
+<small>위쪽 막대는 기준, 아래쪽은 비교 방법의 완전 복원율입니다. 모든 막대의 범위는 0~100%입니다. 정답 변화는 같은 시료의 정오를 대조해 구했습니다.</small>
+</section>
+<section id="audit" hidden><h2 id="auditTitle"></h2><div class="errors" id="strip" aria-hidden="true"></div>
+<div class="errorlabels" id="legend"></div><p>시료마다 처음 실패한 단계 한 곳에만 집계했습니다. 필요한 구조가 DB에 없어도 새 후보를 생성해 정답을 얻은 시료는 제외됩니다.</p></section>
+<section><details open><summary>단계별 정답 수</summary>
+<div class="scroll"><table><thead><tr><th>방법</th><th>1상</th><th>2상</th><th>3상</th><th>4상</th><th>전체</th><th>복원율</th></tr></thead><tbody id="scores"></tbody></table></div>
+<small>기존 398만 구조 DB로 A~W80을 비교했습니다. AF는 CFID-AFLOW-1을 추가한 DB입니다. N은 NOMAD AFLOW, Alexandria PBEsol·SCAN과 MP 스냅샷을 더했습니다. H는 과거 OQMD, JARVIS와 COD를, J는 AFLOW의 다른 계산 단계까지 더했습니다.</small>
+</details></section>
+<footer>같은 개발용 자료를 여러 번 비교한 탐색 결과입니다. 본선 성적은 아직 측정하지 않았습니다. 합성 자료의 템플릿 식별 최고 기록 76.53%는 다른 지표여서 표에서 제외했습니다.</footer>
+</main>
+<script id="data" type="application/json">@@AGGREGATES@@</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const {labels,groups,results,gained,breakdown}=JSON.parse(el('data').textContent);
+const sum=v=>v.reduce((a,b)=>a+b,0), totals=results.map(sum), total=sum(groups);
+const bestId=totals.indexOf(Math.max(...totals)), fmt=n=>n.toLocaleString('ko-KR');
+const percent=(a,b=total)=>(100*a/b).toFixed(2)+'%';
+const signed=n=>(n>0?'+':'')+n;
+const node=(parent,type,txt='',css='')=>{
+ const child=document.createElement(type);child.textContent=txt;child.className=css;parent.append(child);return child;
+};
+const card=(label,stat,note)=>{
+ const box=node(el('cards'),'div','','card');node(box,'small',label);node(box,'b',stat);node(box,'small',note);
+};
+card('개발용 최고 기록 · '+labels[bestId],percent(totals[bestId]),fmt(totals[bestId])+' / 2,000건');
+card('목표',percent(1450),'1,450 / 2,000건');
+card('최고 기록과 목표 차이',signed(((totals[bestId]-1450)/20).toFixed(2))+'%p',signed(totals[bestId]-1450)+'건');
+const base=el('baseline'),method=el('candidate');
+labels.forEach((s,i)=>{
+ for(const sel of [base,method])sel.add(new Option(s,i));
+ const r=node(el('scores'),'tr');
+ [s,...results[i].map(fmt),fmt(totals[i]),percent(totals[i])].forEach(x=>node(r,'td',x));
+});
+method.value=bestId;
+function update(){
+ const a=Number(base.value),b=Number(method.value);
+ const count=[gained[a][b],gained[b][a],totals[b]-totals[a]];
+ el('paired').replaceChildren();
+ ['추가 정답','기존 정답 손실','순증감'].forEach((s,i)=>{
+  const t=node(el('paired'),'div',s);
+  node(t,'b',(i===2?signed(count[i]):count[i])+'건',['gain','loss',''][i]);
+ });
+ el('rows').replaceChildren();
+ [total,...groups].forEach((size,i)=>{
+  const x=i?results[a][i-1]:totals[a], y=i?results[b][i-1]:totals[b], d=y-x;
+  const r=node(el('rows'),'div','','row'),tag=node(r,'div');
+  node(tag,'b',i?i+'상':'전체');node(tag,'small',' / '+fmt(size));
+  const bars=node(r,'div'), nums=node(r,'div','','numbers');
+  [x,y].forEach(val=>{
+   const t=node(bars,'div','','track');node(t,'div','','fill').style.width=percent(val,size);
+   node(nums,'span',fmt(val)+'건 · '+percent(val,size));
+  });
+  node(r,'div',signed((d*100/size).toFixed(2))+'%p','delta '+(d>0?'gain':d<0?'loss':''));
+ });
+ [...el('scores').rows].forEach((r,i)=>r.classList.toggle('selected',i===b));
+ const errors=breakdown[b];el('audit').hidden=!errors;
+ if(!errors)return;
+ el('auditTitle').textContent=labels[b]+' · 오답 '+sum(errors)+'건';
+ el('strip').replaceChildren();el('legend').replaceChildren();
+ ['DB 조합 부재','검색 탈락','상 수 선택','후보 순위'].forEach((s,i)=>{
+  const color=['#245364','#c3723d','#e7bb53','#378f80'][i];
+  const seg=node(el('strip'),'div');seg.style.background=color;
+  seg.style.width=percent(errors[i],sum(errors)||1);
+  const key=node(el('legend'),'span',s+' '+errors[i]+'건','key');
+  key.style.setProperty('--ink',color);
+ });
+}
+base.onchange=method.onchange=update;
+el('swap').onclick=()=>{[base.value,method.value]=[method.value,base.value];update()};
+update();
+</script>
+</html>

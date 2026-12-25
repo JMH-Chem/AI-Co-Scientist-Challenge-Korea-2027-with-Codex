@@ -207,3 +207,21 @@ sha256sum "$proof/bank/nwindow.zip" "$proof/bank/runs/nwindow.sha256"
 ```
 
 실행 성공과 접근 검사가 활성화된 것을 확인하고 거부 기록이 없을 때 제출 동결 목록과 ZIP을 기존 해시에 대조한다. 채점과 오답 분석은 이 환경 변수를 해제하고 별도 작업에서 진행한다.
+
+## 개발용 결과를 나란히 비교하기
+
+[비교 보고서](../pxrd/refit/report.py)는 이미 동결 및 채점한 방법의 공식 결과 JSON만 읽는다. 이름이 다른 방법을 두 가지 이상 지정한다. 전체 2,000건의 시료 집합, 시료별 정오의 합, 상 수별 분모 및 분자를 검사한 뒤 HTML에 이름과 집계만 넣는다. 동봉한 화면에서 기준과 비교 방법을 각각 고를 수 있다. 시료 식별자나 정오 목록을 화면에 포함하지 않으며 네트워크 연결도 필요 없다.
+
+```bash
+# 이전 실행 결과를 각 폴더에 보관해 둔 경우
+python -m pxrd.refit.report comparison.html \
+    --arm A physics-results.json \
+    --arm W80 retry_w80-results.json \
+    --arm 'N · SUB' ndb/nsubstitution-results.json \
+    --arm 'N · WINDOW' ndb/nwindow-results.json \
+    --errors 'N · WINDOW' ndb/window-errors.json
+```
+
+첫 실패 단계의 집계는 선택 사항이다. 채점 결과와 오답 총수를 확인하지만 총점이 같아도 시료별 정오가 다를 수 있으므로 각 방법에 맞는 사후 진단 파일을 지정한다. 이 보고서는 채점을 마친 뒤의 비교에만 사용한다.
+
+기존 A에서 N WINDOW로 변경하면 356건을 더 맞히고 6건을 잃어 350건이 순증했다. 1·2·3·4상 순증은 67·72·84·127건이다. 이 중 4상은 121/333건에서 248/333건으로 늘었다. 이 비교에는 DB 확장, 상 수 결정, 정밀 회절선과 새로운 후보 생성의 효과가 모두 포함된다.
