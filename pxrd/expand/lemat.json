@@ -1,0 +1,94 @@
+{
+  "compatible_pbe/train-00000-of-00017.parquet": {
+    "sha256": "92a92ce1f407a008ba95b3785c3d25c9d455faae945dc4871e2706e25a6e6f97",
+    "size": 186211018
+  },
+  "compatible_pbe/train-00001-of-00017.parquet": {
+    "sha256": "4ec4e49c03389c360a1726f44f42614f7fb965194a043307e393301cc1468bc3",
+    "size": 183299109
+  },
+  "compatible_pbe/train-00002-of-00017.parquet": {
+    "sha256": "b4e813740014585c4c7f8ba70b5da2ec3543399a0e9a46eb931e35abaddb02f9",
+    "size": 173320820
+  },
+  "compatible_pbe/train-00003-of-00017.parquet": {
+    "sha256": "a8310b5c2008ba3a3c851dd1d56afb037e1e016c05abae4bd56ba8028b21af1b",
+    "size": 140478719
+  },
+  "compatible_pbe/train-00004-of-00017.parquet": {
+    "sha256": "ad3819052091567503583a0bee6d833250c1bd96e913b6634efbb3a6cd8f4a29",
+    "size": 171763866
+  },
+  "compatible_pbe/train-00005-of-00017.parquet": {
+    "sha256": "bcce5f4223fc50d57b45b5b5b4d116c5f820555af7849be1ff59f30c717724d7",
+    "size": 182167126
+  },
+  "compatible_pbe/train-00006-of-00017.parquet": {
+    "sha256": "b709465be32b1f8a6814460c3a830d30809a60afc2df37f0eb625cd6629e99d5",
+    "size": 182643092
+  },
+  "compatible_pbe/train-00007-of-00017.parquet": {
+    "sha256": "79142b857f3d3b961a92a321a664b7e7fe9ebc78f431f2f512da37411a1868af",
+    "size": 182171015
+  },
+  "compatible_pbe/train-00008-of-00017.parquet": {
+    "sha256": "f389e1500427ad8be328b96c750c16d71fe4d27853c16b8098315b87526c4981",
+    "size": 183358415
+  },
+  "compatible_pbe/train-00009-of-00017.parquet": {
+    "sha256": "b706bdbfafdfd240ae08915802f93f29da5a691d6f438e40fddd93aa7f9ca3de",
+    "size": 182367132
+  },
+  "compatible_pbe/train-00010-of-00017.parquet": {
+    "sha256": "8108f20e49946ea93c86f9053f1610cee44cde278891f73efb0a91ec1c97d1ff",
+    "size": 182655993
+  },
+  "compatible_pbe/train-00011-of-00017.parquet": {
+    "sha256": "c261ca711946cc76bb58e5db5dc8afe25f343210dc6bf7a2c2bc4436034a83dc",
+    "size": 182610916
+  },
+  "compatible_pbe/train-00012-of-00017.parquet": {
+    "sha256": "a0cba714c7e238faefcc9496d6e3cb9653482525995a9e1809fb3c2a9010ea78",
+    "size": 182182771
+  },
+  "compatible_pbe/train-00013-of-00017.parquet": {
+    "sha256": "88ab6b729442e99fdf84dea0465e8014dde78d60c1122cc5a6102d0ea90c9c93",
+    "size": 181389845
+  },
+  "compatible_pbe/train-00014-of-00017.parquet": {
+    "sha256": "7461dcd66a957c84df1782598c44b5ae7d29db99e98f094721d89df79ff5d818",
+    "size": 183800398
+  },
+  "compatible_pbe/train-00015-of-00017.parquet": {
+    "sha256": "e19da10393036ec1cb8f529e4ce71a096e3e4ca118fbe8427a7299a1d90e3711",
+    "size": 183009058
+  },
+  "compatible_pbe/train-00016-of-00017.parquet": {
+    "sha256": "766092d7003d2845884252ae748728d9a1a95a1bd25ef30c7f7cc5b38d35913a",
+    "size": 184029858
+  },
+  "compatible_pbesol/train-00000-of-00002.parquet": {
+    "sha256": "19da114e22772751c0354ea9759e47ecf18594a5c1caf4c886d06693d0f61703",
+    "size": 118774520
+  },
+  "compatible_pbesol/train-00001-of-00002.parquet": {
+    "sha256": "9ee236cc0c2475fdb858a546b9b7de1a0fb739e831635a5a5e5ceed47aad2271",
+    "size": 113167766
+  },
+  "compatible_scan/train-00000-of-00002.parquet": {
+    "sha256": "968d894f3711879e46367a577b346604cb8da0a5551a349da574629d9a878ed8",
+    "size": 107454649
+  },
+  "compatible_scan/train-00001-of-00002.parquet": {
+    "sha256": "b0e8d857bf33e79875b14a7a81b7d1d0e37203180f65af9528cc83bb13073071",
+    "size": 101173773
+  },
+  "non_compatible/train-00000-of-00002.parquet": {
+    "sha256": "e07f922dc3bd0531717b3660892382313889ad5e910d0cf04312fa406d91f5d1",
+    "size": 132653234
+  },
+  "non_compatible/train-00001-of-00002.parquet": {
+    "sha256": "eeb56571be4a787c12d6890a4cb299d22087942a8877fc7a8c89efc55cb86ee2",
+    "size": 137455648
+  }
+}

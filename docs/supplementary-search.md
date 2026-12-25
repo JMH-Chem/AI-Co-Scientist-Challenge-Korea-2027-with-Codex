@@ -324,3 +324,30 @@ AFLOW-1의 셀 길이를 인위적으로 바꾼 합성 조정에서 원본 포�
 
 - 공개 메타데이터의 SHA-256은 `2bb5d4e628cad7915e2388bca814b545e8037a8959db73bc0bfd19b893a90e95`다.
 - 공개 ID별 선택 목록의 SHA-256은 `0a4d24b74c287a53df84bef84554272efc737b33ab275b36360091aa30129454`다.
+
+### MateriaViva 구조 선별
+
+출처가 AFLOW라고 명시된 1,146,355개에서 원소와 셀 조건으로 470,553개를 제외했고, 이용 조건 또는 원출처 표기를 충족하지 못한 388개를 제외했다. 남은 675,414개 중 94개를 별도 CIF 해석 결과와 대조했다. 출처 표기와 좌표를 순서대로 결합한 SHA-256은 `756941950e2e80ae8f48ffc85aa36c87ec65ab9bd9ce1a19d53d99aa90c05b90`이다.
+
+동일 지문으로 연결된 공개 자료는 NOMAD 666,502개, JARVIS-QETB 8,476개, MC3D 428개, PhononDB 5개, COD 2개 및 Carolina 1개다. 한 자료의 선별 개수를 N에 없는 구조 수로 볼 수 없다.
+
+## 독립 배포본의 OQMD 좌표 비교
+
+[LeMaterial의 LeMat-Bulk](https://huggingface.co/datasets/LeMaterial/LeMat-Bulk/tree/0dc17eea904b860ad7288141e9870f67f8e6bb2c)는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 조건으로 공개한 모음이다. [OQMD 원자료](https://oqmd.org/)의 계산 구조를 사용하며 [배포 설명](https://huggingface.co/datasets/LeMaterial/LeMat-Bulk/blob/0dc17eea904b860ad7288141e9870f67f8e6bb2c/README.md)의 표기상 OQMD 구조는 1,076,926개다.
+
+1. LMO는 [파일 23개의 크기와 SHA-256](../pxrd/expand/lemat.json)을 검증하고, 4개 분류의 총 6,725,590개 행 중 공개 ID가 `oqmd-숫자`인 구조만 사용한다. 배포본의 다른 출처와 에너지, 힘, 자성 및 예측 정보는 사용하지 않는다. 다운로드에는 공개 파일명만 사용한다.
+2. [검증 코드](../pxrd/expand/lemat.py)가 3방향 주기성, 120원자 및 6원소 이하, 원소별 완전 점유, 기약식과 원자 수의 일치를 확인한다. 직교 좌표를 격자 행 벡터 기준의 분율 좌표로 변환하고 직교 좌표로 역변환해 대조한다.
+3. N의 OQMD 대표 구조와 기약식이 같고 원자당 부피의 로그 차이가 `1e-5` 이내인 경우를 제외한다. 같은 조성과 부피의 서로 다른 다형을 놓칠 수 있고 다른 출처에 이미 포함된 자료가 남을 수 있다. 선별된 행의 자료는 로컬에서만 사용한다.
+4. 기존 NOQ와 별도의 보조 검색으로 평가한다. 단독으로 FBV에 추가해 원본 포함과 AFLOW-1 제외 조정에서 1,181건 및 391건 이상, 동일한 조건의 별도 점검에서 1,190건 및 358건 이상일 때만 N에서 예측한다. 제출물이 2건 이상 달라질 때만 공식 채점한다. 합성 원본과의 출처 중복 가능성이 있어 이 실험으로 일반화 성능을 추정하지 않는다.
+
+```bash
+python -m pxrd.expand.lemat
+python -m pxrd.expand.precompute --workers 1 lemat_oqmd
+# precision 경로에서 조정부터 시작한다.
+for bank in full cross; do
+  bash "$repo/scripts/shard_study.sh" tune "$bank" lemat_oqmd 1
+done
+# 두 조건을 모두 만족한 뒤 tune을 test로 바꾸어 실행한다.
+# 통과했을 때만 ndb에서 실행한다.
+bash "$repo/scripts/shard_predict.sh" n lemat_oqmd 1
+```
