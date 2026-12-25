@@ -38,9 +38,8 @@ def scores(co, curves):
     return pair
 
 
-def shortlist(co, trials, limit=LIMIT):
-    if not 1 <= limit <= LIMIT:
-        raise ValueError("invalid refinement budget")
+def evaluate(co, trials):
+    """Return physically admitted proposals and their two profile scores."""
     options = []
     ranked = []
     for start in range(0, len(trials), 24):
@@ -55,15 +54,25 @@ def shortlist(co, trials, limit=LIMIT):
             options.append((model, cell))
         if curves:
             ranked.append(scores(co, np.stack(curves)))
-    if not ranked:
-        return []
+    return options, np.concatenate(ranked) if ranked else np.empty((0, 2))
+
+
+def select(options, scores, limit=LIMIT):
+    if not 1 <= limit <= LIMIT:
+        raise ValueError("invalid refinement budget")
     selected = {}
-    for channel in np.concatenate(ranked).T:
+    for channel in scores.T:
         for i in np.argsort(-channel, kind="stable")[:limit]:
             if channel[i] <= 0:
                 break
             selected.setdefault(i, options[i])
     return list(selected.values())
+
+
+def shortlist(co, trials, limit=LIMIT):
+    if not 1 <= limit <= LIMIT:
+        raise ValueError("invalid refinement budget")
+    return select(*evaluate(co, trials), limit)
 
 
 def proposals(co, elements, bank, *, engine):
