@@ -421,3 +421,16 @@ for bank in split separate faint simplex cohort; do
     bash "$repo/scripts/dispersion_study.sh" "$bank" tune 1 crowding
 done
 ```
+
+### CROWDING의 합성 조정 결과
+
+| 조건 | 시료 | FB | CROWDING | 조합 변경 | 새 정답 / 손실 | 동결 목록 SHA-256 |
+|---|---:|---:|---:|---:|---:|---|
+| 일반 | 1,200 | 1,186 | 1,186 | 0 | 0 / 0 | `bb09ae8e0c07bb6ac8fef6612d11b799b32e22a5e3e1ac33eb31f93ef7c84b83` |
+| 별도 회절 | 1,200 | 1,168 | 1,167 | 3 | 0 / 1 | `09d573c291637fd4b9a98128d7876ada314ae9ac69863148d883635dd665ebfe` |
+| 미약 상 | 1,600 | 1,419 | 1,413 | 26 | 2 / 8 | `968dcdf7007ce8926bceed33909d8f73f244e4ad3d1194a82ecc797221974ccd` |
+| 상대 높이 제한 | 1,600 | 1,524 | 1,524 | 17 | 1 / 1 | `6833d948cb7f4dfe43cd8f3533584b5c0049789aeaa2d899061261d982baf121` |
+| 출처별 추출 | 1,600 | 1,501 | 1,500 | 17 | 1 / 2 | `6ef5e5db610d8577077dc3bca94f4d6608c14327b6280359bff4355d817c211f` |
+| 합계 | 7,200 | 6,798 | 6,790 | 63 | 4 / 12 | |
+
+기존 세 종류의 합계가 7건, 출처별 추출에서 1건 감소했다. 특히 미약 상에서 비슷한 후보가 반복해서 지지한 결정을 뒤집었을 때 이득보다 손실이 컸다. [사전 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/7109f49)을 통과하지 못해 별도 합성과 공식 개발용에서 추가 채점하지 않는다.
