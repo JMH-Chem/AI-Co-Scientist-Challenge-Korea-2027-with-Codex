@@ -2,7 +2,7 @@
 # Run inside precision for synthetic studies; inside ndb or jdb for prediction.
 set -euo pipefail
 part=${1:?tune, test, predict}
-bank=${2:?full, miss, cross or n, j}
+bank=${2:?full, miss, cross or n, j, x}
 jobs=${3:-1}
 case "$part" in
     tune|test)
@@ -20,7 +20,7 @@ case "$part" in
             *) exit 2 ;;
         esac ;;
     predict)
-        case "$bank" in n|j) ;; *) exit 2 ;; esac
+        case "$bank" in n|j|x) ;; *) exit 2 ;; esac
         for stage in rm fb fcav fbv substitution window; do
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done

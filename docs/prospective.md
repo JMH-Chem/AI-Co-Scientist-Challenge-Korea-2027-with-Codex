@@ -108,3 +108,30 @@ N·J·K의 5개 방법에 같은 입력을 넣어 15개 제출 구성을 만들�
 - VAF 원본을 한 개 포함한 묶음에서는 J가 150/300건(50.00%), K가 287/300건(95.67%)이다. K에는 의도적으로 원본이 모두 있다. 전체 581/600건(96.83%)은 두 묶음을 절반씩 섞은 양성 대조 점수다. 공식 개발용 J와 K가 모두 1,750/2,000건(87.50%)인 점을 고려하면 이 합성 차이를 실제 평가로 옮길 근거가 없다.
 - VAF를 읽지 않은 J에서도 P의 117건이 FB 129건, SUB 146건, WINDOW 150건으로 늘었다. 약한 상을 포함한 VAF 시료에서는 J의 FB에서 WINDOW로 1건만 늘었고, VAF 4상에서는 SUB가 맞혔던 1건을 WINDOW에서 잃었다. 초기 검색에 원본이 있을 때의 이점과 누락된 구조를 생성하는 방법의 한계를 함께 확인했다.
 - 등록한 실험 조건은 이 결과를 보고 변경하지 않는다. 별도의 [실제 개발용 결과](nomad.md#j의-공식-개발용-결과)와 [합성 원형 예비실험](retry-pilot.md)은 분모와 정답 기준이 다르다.
+
+## J의 생성 구조 재검토와 X의 추가 비교 조건
+
+앞선 15개 예측 및 그 결과를 고정한다. 처음 600건은 기존 방법을 점검한 자료이므로 이어지는 실험은 방법을 설계할 때의 완전 미관측 시험으로 볼 수 없다. [원본 하나 또는 출처를 제외한 별도 점검](pool.md#reconsider의-별도-합성-점검)에서 재검토로 얻은 개선이 VAF의 공개 구조를 사용한 혼합물에서도 나타나는지 조사한다.
+
+- 입력은 같은 600건이다. 기존 J의 WINDOW까지 동결된 예측에 11종 원시 제안을 사용하는 PROTECTED, 절대 편차도 제한한 ADEQUATE, 기존 생성 구조까지 다시 점검하는 RECONSIDER를 각각 적용한다. 공개 모구조와 익명 원형 사전은 앞서 사용한 그대로다. 신규 VAF 원본과 합성 출처 표지·정오 및 대회 정답은 추론에 사용하지 않는다.
+- 세 방법의 모든 예측을 고정한 후 [추가 평가](../pxrd/refit/transfer_pool.py)를 K에서 시행한다. 같은 CIF 대조를 사용하고 기존 J WINDOW의 공통 295/300건, VAF 포함 150/300건과 약한 상이 있는 각 하위 집단의 120/125건 및 47/123건이 그대로 재현돼야 한다. 개별 정오를 내보내지 않는다.
+- **RECONSIDER만 추가 비교의 대상**으로 지정한다. 공통 자료에서 295건 이상, VAF 포함 자료에서 150건 초과이며 약한 상 포함 두 조건에서 각각 120건과 47건 이상이어야 한다. 다른 두 방법은 어느 단계에서 변화가 있었는지 보기 위한 비교다. 주 방법이 기준을 통과하지 못하면 다른 두 방법으로 바꿔 시도하지 않는다.
+- 통과하면 [X의 6개 기본 비교](supplementary-search.md#x의-3차원-공개-자료-통합-검색-계획)를 유지하면서 **별도의 후속 실험**으로 X RECONSIDER를 한 번 추가한다. X의 WINDOW와 같은 출발점에서 제안을 새로 계산한다. 개발용 N과 J의 추가 생성 비교가 아직 끝나지 않은 상태에서 이 기준을 결정했다. 이전 예측 및 X의 기본 비교와 최소 2건 차이가 있어야 공식 채점을 등록한다. 통합 DB의 선택, 기본 비교의 점수와 우선순위를 바꾸지 않는다.
+
+```bash
+# 기존 실험 폴더에 두 입력 파일만 준비하고 합성 J에서 실행한다.
+mkdir prospective/precision
+cp precision/{donor-mask.bin,anrl.json} prospective/precision/
+(
+    cd prospective/j
+    for action in prepare protect adequate; do
+        bash "$repo/scripts/pool_study.sh" predict j 1 "$action"
+    done
+    bash "$repo/scripts/reconsider_study.sh" predict j 1
+)
+python -m pxrd.refit.transfer_pool prospective --freeze
+# pool-frozen.json의 해시 공개 후 K에서 실제 합성 원본과 대조
+(cd kdb && python -W ignore -m pxrd.refit.transfer_pool ../prospective \
+    --score "$pool_sha" --workers 1 > ../prospective/pool-check.json)
+# 네 조건을 통과했을 때만 X의 추론 후 xdb에서 predict x로 prepare, protect와 reconsider를 시행한다.
+```

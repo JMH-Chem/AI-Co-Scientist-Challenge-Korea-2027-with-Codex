@@ -3,7 +3,7 @@
 # Keep the synthetic reference outside the prediction and freezing steps.
 set -euo pipefail
 part=${1:?tune, test or predict}
-bank=${2:?full, miss, cross, n or j}
+bank=${2:?full, miss, cross, n, j or x}
 jobs=${3:-1}
 task=${4:-compare}
 case "$part" in
@@ -25,7 +25,7 @@ case "$part" in
             *) exit 2 ;;
         esac ;;
     predict)
-        case "$bank" in n|j) ;; *) exit 2 ;; esac
+        case "$bank" in n|j|x) ;; *) exit 2 ;; esac
         for stage in rm fb fcav fbv substitution window; do
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done

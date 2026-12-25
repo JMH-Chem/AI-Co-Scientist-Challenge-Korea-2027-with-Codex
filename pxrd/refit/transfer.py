@@ -153,9 +153,9 @@ def generate(folder, workers):
     print("draw", digest(folder / "draw.sha256"), "profiles", hashlib.sha256(profiles).hexdigest())
 
 
-def bank_exports(directory, tag):
+def bank_exports(directory, tag, arms=ARMS):
     files = {}
-    for arm in ARMS:
+    for arm in arms:
         suffix, ending = RUNS[arm]
         stem = tag + suffix
         name = stem + ending
@@ -196,16 +196,16 @@ def evaluate(job):
     return groups, hits
 
 
-def task_list(folder, cases, stress):
+def task_list(folder, cases, stress, *, tags=TAGS, arms=ARMS):
     if len(stress) != SIZE or any(type(v) is not bool for v in stress):
         raise ValueError("expected one simulation marker per observation")
     ids = [sid(i) for i in range(SIZE)]
     submissions = {}
-    for tag in TAGS:
+    for tag in tags:
         bank = folder / tag
         if (bank / "pxrd-challenge/inputs").resolve(strict=True) != (folder / "inputs").resolve():
             raise ValueError("submission and input paths disagree")
-        for arm in ARMS:
+        for arm in arms:
             suffix, ending = RUNS[arm]
             root = (bank / "runs" / (tag + suffix + ending)).resolve(strict=True)
             answers = json.loads((root / "predictions.json").read_bytes())
@@ -216,13 +216,17 @@ def task_list(folder, cases, stress):
         yield target, stress[i], {key: (r, d[ids[i]]) for key, (r, d) in submissions.items()}
 
 
-def score(folder, workers, expected_draw, expected_freeze):
+def verify_draw(folder, expected_draw):
     if digest(folder / "draw.sha256") != expected_draw:
         raise ValueError("unregistered simulation")
     for line in (folder / "draw.sha256").read_text().splitlines():
         sha, name = line.split("  ")
         if digest(folder / name) != sha:
             raise ValueError("simulation changed")
+
+
+def score(folder, workers, expected_draw, expected_freeze):
+    verify_draw(folder, expected_draw)
     freeze = folder / "frozen.json"
     if digest(freeze) != expected_freeze or json.loads(freeze.read_bytes()) != exports(folder):
         raise ValueError("frozen prediction changed")
