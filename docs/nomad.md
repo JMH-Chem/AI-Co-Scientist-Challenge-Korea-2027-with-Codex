@@ -390,3 +390,25 @@ python -W ignore -m pxrd.refit.volume_audit "$reference" nwindow ../nomad/transf
 | N에 부재하고 WINDOW에서도 미복원 | 210 | 65 | 2 (0) | 9 (1.75) | 25 (12.25) |
 
 가장 좁은 허용치에서 정답과 같은 조성·부피를 갖는 후보가 미복원 상 210개 중 2개였다. 이 두 후보의 구조나 검색 순위는 확인하지 않았다. 폭을 넓히면 실측치와 함께 대조군의 일치도 늘었다. 같은 NOMAD AFLOW 2차 이완 목록으로 추가 연구를 할 때 기대할 수 있는 이득에는 한계가 있다. 이 표를 최대 복원 가능 개수나 출처 추정치로 쓸 수 없다. 집계 JSON의 SHA-256은 `8d2d79683cc9f138e51e511db19818483dfb0fb354587ed728ebfa0bafdd1e68`다.
+
+## H 개발용 채점 전 예측 동결
+
+[비교 목록](../pxrd/refit/lineup.py)은 각 방법의 2,000건 전체에 대해 시료 내 CIF 바이트의 해시를 순서와 무관하게 비교했다. 이전에 채점한 결과와 이번에 먼저 등록한 비교 중 가장 가까운 방법을 표시했다. 완전히 같으면 재채점을 생략하고 한 건만 바뀌면 채점 자체를 보류한다. 구조적으로 동치여도 파일 표현이 다르면 차이가 있는 것으로 센다.
+
+전체 목록 SHA-256은 `415da6e679e7d75ec04be0f1472d3bc92a94807f81cc9a5f2617be5d5f18423d`다. [채점 스크립트](../scripts/score_lineup.sh)는 이 값과 방법별 동결 파일 목록을 확인한다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| P | N P | 7 | 채점 | `ccaedeea93497141e50b3f9a7d666576f1de32a9df9e5a7b98feff1f099ef5cf` |
+| FBCA | N FBCA | 5 | 채점 | `28c0c22744ba4f461fca4cc4a6f127679f482505c3ff6e4f4e2fc7faad7fdab4` |
+| RM | N RM | 5 | 채점 | `8c0dcdfd99a7dcd0f8057339b89e326f48d77e59c4a7e9517eb40f646e5db0b0` |
+| F | N F | 9 | 채점 | `70a22ffaebc06f476a4c024e94bea889bdf58c3fdc212392181385ec46bfcf59` |
+| FCA | N FCA | 9 | 채점 | `20ed9481feea7278363a59acbe073d84078ccc76c8aa4b85712cb87e687ccd9b` |
+| FB | N FB | 5 | 채점 | `cfe063f9dfa0b2edb97ef6833237bcc3c307c8b565e56932e7e5ae466295de9d` |
+| Q | N Q | 5 | 채점 | `387cc2fdfa658e0b459590cb32daaf3ba1350787769803009012f1c7c1c35548` |
+| RQ | N RQ | 5 | 채점 | `a581edc69034eab759aa2baac0af9e62a1714c7ac3bad0c493a88dbdcef51e55` |
+| M | N M | 5 | 채점 | `ae99f265c565325729bd8d43a7c19b440c79a4b90a1ab7b46161504b3eb653a5` |
+| C | H RM | 4 | 채점 | `1611e03d0a73c35f1e9b1bb026b726e700fd2ce2c4ea9075067b0acf1a57adf8` |
+| FC | H F | 4 | 채점 | `5b153ceea85cbfc243f854c20ecdd401cb510c256ddf43f7a6feb368b196b260` |
+| FCAT | N FCAT | 9 | 채점 | `ed0ff623245ab7768472fd67eb8c439133cacf83186552da44b1068232e06992` |
+| FCAV | H FCAT | 0 | 동일 | `80e18543e1254e19b71a4355ea1e4597d25e81495fb93a1269aa3011b3004a47` |
