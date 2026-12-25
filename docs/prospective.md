@@ -135,3 +135,7 @@ python -m pxrd.refit.transfer_pool prospective --freeze
     --score "$pool_sha" --workers 1 > ../prospective/pool-check.json)
 # 네 조건을 통과했을 때만 X의 추론 후 xdb에서 predict x로 prepare, protect와 reconsider를 시행한다.
 ```
+
+## 새 원본에서의 별도 검증
+
+VAF의 새 서명 중에도 이전 DB에 허용차 안에서 동치인 구조가 있을 수 있다. 이후 [조성만 있거나 조성부터 없는 자료의 점검](novelty.md)에서는 두 문제를 분리한다. 이 문서의 채점 기준과 결과는 유지한다.

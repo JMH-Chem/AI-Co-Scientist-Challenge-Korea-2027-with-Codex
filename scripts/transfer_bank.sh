@@ -3,8 +3,8 @@
 set -euo pipefail
 catalogue=$(realpath "${1:?existing catalogue}")
 root=$(realpath "${2:?prospective synthetic folder}")
-tag=${3:?n, j or k}
-case "$tag" in n|j|k) ;; *) exit 2 ;; esac
+tag=${3:?n, j, k or x}
+case "$tag" in n|j|k|x) ;; *) exit 2 ;; esac
 test -s "$root/inputs/profiles.npz" && test -s "$root/inputs/samples.json"
 test ! -e "$root/$tag"
 # Only immutable bank files. Links require one filesystem.

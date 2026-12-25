@@ -116,16 +116,22 @@ def generate(folder, workers):
     finally:
         db.close()
     cases = layout(old, new, rng)
-    catalogue = old | new
+    write_draw(folder, workers, cases, old | new, SEED, sid)
+
+
+def write_draw(folder, workers, cases, catalogue, seed, identifier, *, labels=None):
+    """Render the ordered cases independently of catalogue availability."""
+    if len(cases) != SIZE or (labels is not None and len(labels) != SIZE):
+        raise ValueError("expected 600 synthetic cases")
     samples = [
         dict(
-            sample_id=sid(i),
+            sample_id=identifier(i),
             elements=sorted(set().union(*(catalogue[r] for r in rows))),
             wavelength_angstrom=WAVELENGTH,
         )
         for i, rows in enumerate(cases)
     ]
-    jobs = [((SEED + 1, i), rows) for i, rows in enumerate(cases)]
+    jobs = [((seed + 1, i), rows) for i, rows in enumerate(cases)]
     with Pool(workers, initializer=independent.initialize) as pool:
         data = []
         for i, item in enumerate(pool.imap(independent.sample, jobs, chunksize=2), 1):
@@ -147,8 +153,15 @@ def generate(folder, workers):
     )
     (folder / "cases.json").write_text(json.dumps(cases))
     (folder / "stress.json").write_text(json.dumps([item["stress"] for _, item in data]))
+    files = ["cases.json", "stress.json", "inputs/samples.json", "inputs/profiles.npz"]
+    if labels is not None:
+        with (folder / "groups.json").open("x") as f:
+            json.dump(
+                [[name, info["height"]] for name, (_, info) in zip(labels, data, strict=True)], f
+            )
+        files.append("groups.json")
     with (folder / "draw.sha256").open("x") as out:
-        for filename in ("cases.json", "stress.json", "inputs/samples.json", "inputs/profiles.npz"):
+        for filename in files:
             print(digest(folder / filename), filename, sep="  ", file=out)
     print("draw", digest(folder / "draw.sha256"), "profiles", hashlib.sha256(profiles).hexdigest())
 
@@ -200,8 +213,14 @@ def task_list(folder, cases, stress, *, tags=TAGS, arms=ARMS):
     if len(stress) != SIZE or any(type(v) is not bool for v in stress):
         raise ValueError("expected one simulation marker per observation")
     ids = [sid(i) for i in range(SIZE)]
+    yield from comparison_jobs(folder, cases, stress, ids, {tag: arms for tag in tags})
+
+
+def comparison_jobs(folder, cases, markers, ids, comparisons):
+    if len(ids) != len(cases) or len(ids) != len(set(ids)) or len(markers) != len(ids):
+        raise ValueError("unmatched or repeated identifiers")
     submissions = {}
-    for tag in tags:
+    for tag, arms in comparisons.items():
         bank = folder / tag
         if (bank / "pxrd-challenge/inputs").resolve(strict=True) != (folder / "inputs").resolve():
             raise ValueError("submission and input paths disagree")
@@ -213,7 +232,7 @@ def task_list(folder, cases, stress, *, tags=TAGS, arms=ARMS):
                 raise ValueError("mismatched prediction keys")
             submissions[f"{tag}-{arm}"] = root, answers
     for i, target in enumerate(cases):
-        yield target, stress[i], {key: (r, d[ids[i]]) for key, (r, d) in submissions.items()}
+        yield target, markers[i], {key: (r, d[ids[i]]) for key, (r, d) in submissions.items()}
 
 
 def verify_draw(folder, expected_draw):
