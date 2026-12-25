@@ -152,3 +152,22 @@ VAF의 새 서명 중에도 이전 DB에 허용차 안에서 동치인 구조가
 | RECONSIDER | `25f8c84ef784cba7e1b3748aa38a7678aea6a5bd8ab831c1efbd703e2ad0e228` |
 
 `pool-frozen.json` SHA-256은 `94663c5ce88b6efe74a20118e26fda02d5ce32b705814960fb5b9f1788ba7a64`이다. 새 세 방법의 결과를 열기 전에 이 목록을 고정했다.
+
+## VAF 600건의 생성 방법 추가 비교 결과
+
+[네 예측 동결](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/2bea12c) 후 동일한 CIF 대조를 시행했다. [평가 코드](../pxrd/refit/transfer_pool.py)의 집계 SHA-256은 `7f4d41d92a99082f33594208df4a1a551c1214dbaf5cfab145ced9ff501b8171`이다.
+
+| 합성 조건 | 시료 | WINDOW | PROTECTED | ADEQUATE | RECONSIDER | RECONSIDER의 WINDOW 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|
+| 공통 | 300 | 295 | 295 | 295 | 295 | 0 / 0 |
+| 공통 중 약한 상 포함 | 125 | 120 | 120 | 120 | 120 | 0 / 0 |
+| VAF 포함 | 300 | 150 | 157 | 155 | 159 | 10 / 1 |
+| VAF 포함 중 약한 상 포함 | 123 | 47 | 48 | 48 | 48 | 1 / 0 |
+| VAF 포함 1상 | 75 | 46 | 47 | 46 | 48 | 2 / 0 |
+| VAF 포함 2상 | 75 | 41 | 43 | 42 | 44 | 4 / 1 |
+| VAF 포함 3상 | 75 | 35 | 39 | 39 | 39 | 4 / 0 |
+| VAF 포함 4상 | 75 | 28 | 28 | 28 | 28 | 0 / 0 |
+
+공통 자료는 1~4상별로 네 방법 모두 75·72·74·74건이었다. VAF 포함 300건에서는 RECONSIDER의 순증 9건 중 8건이 상대 높이 0.1 미만인 상이 없는 시료에서 나왔다. 약한 상 하위 집단에서 1건 차이만으로 개선을 확신하기 어렵다. 4상에서는 28/75건에 그쳤다. 기존 WINDOW와 같은 자료를 다시 썼으며 이 값은 공식 개발용 점수에 합산하지 않는다.
+
+[사전 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/a8230e6) 네 가지를 모두 만족해 X RECONSIDER 후속 실험을 진행한다. X의 원래 여섯 비교와 채점 순서는 유지한다.
