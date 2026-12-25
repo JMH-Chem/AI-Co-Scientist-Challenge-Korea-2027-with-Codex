@@ -34,6 +34,14 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual(alex.describe(dummy(), 2, [1, 2], 221), "composition")
         self.assertEqual(alex.reduced([2, 2, 1, 1, 2, 2]), [1, 2])
 
+    def test_out_of_scope_name_with_nine_groups(self):
+        # Two files in the pinned archive reside in folder 8 but have labels A-I.
+        formula = "ABCDE2F4G8H8I38"
+        match = alex.PATH.fullmatch(f"prototypes/8/{formula}/{formula}_0_spg10.cif")
+        self.assertIsNotNone(match)
+        self.assertEqual(match[2], formula)
+        self.assertIsNone(alex.PATH.fullmatch("prototypes/8/A9/B_0_spg10.cif"))
+
     def test_bad_source(self):
         for before, after in [
             (b"Xxa0+", b"Cs"),

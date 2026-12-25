@@ -30,7 +30,7 @@ LIMITS = {
     "axial": [120, 1200, 1400, 160],
     "ortho": [64, 500, 500, 48],
 }
-PATH = re.compile(r"prototypes/([1-8])/([A-H0-9]+)/\2_(\d+)_spg(\d+)[.]cif")
+PATH = re.compile(r"prototypes/([1-8])/([A-I0-9]+)/\2_(\d+)_spg(\d+)[.]cif")
 FIELDS = [
     "_atom_site_type_symbol",
     "_atom_site_label",
@@ -154,7 +154,10 @@ def extract(path, output):
             if match is None:
                 raise ValueError("unexpected CIF name")
             arity, sg = int(match[1]), int(match[4])
-            stoich = [int(v or 1) for v in re.findall(r"[A-H]([0-9]*)", match[2])]
+            stoich = [int(v or 1) for v in re.findall(r"[A-I]([0-9]*)", match[2])]
+            if arity != len(stoich):
+                omitted["name_arity"] += 1
+                continue
             if arity > 4 or not 16 <= sg <= 230 or sum(stoich) > 24:
                 omitted["scope"] += 1
                 continue
