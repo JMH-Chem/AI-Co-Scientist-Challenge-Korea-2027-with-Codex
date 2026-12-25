@@ -141,3 +141,7 @@ previous_sha=$(sha256sum novelty/reindex-score.json | cut -c1-64)
 python -m pxrd.refit.novelty_report novelty "$score_sha" "$previous_sha" "$variants_score_sha" \
     > novelty-results.md
 ```
+
+### 첫 보조 분석의 채점 전 고정
+
+[REINDEX](metric-reach.md) 보조 분석의 입력은 위 주 예측 고정본이다. 같은 600건의 J REINDEX 예측 목록 SHA-256은 `67f713be05ffcc4aab622287ae1020b5985ff13014b7d17e2fbeb92ec645b539`, 이 목록과 추출·주 분석 해시를 담은 `reindex.json`은 `d7c46a4cfe66e8c71d89541ca12a0aa9ae5321155195706a2104312d83ec606b`이다. 추론 과정에서 Python 접근 감시 2회가 시작됐고 금지 경로 접근 보고는 없었다. 이 시점까지 주 분석과 보조 분석 모두 미채점이다.
