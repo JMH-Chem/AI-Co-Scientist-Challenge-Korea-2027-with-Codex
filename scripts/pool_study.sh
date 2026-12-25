@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Independently generate raw candidates from the same frozen SUB and jointly
-# compare them with the earlier proposal families, never with synthetic labels.
+# Independently generate candidates from frozen SUB or WINDOW decisions.
+# Keep the synthetic reference outside the prediction and freezing steps.
 set -euo pipefail
 part=${1:?tune, test or predict}
 bank=${2:?full, miss, cross, n or j}
@@ -41,7 +41,15 @@ primary="$sub/final.jsonl"
 control="window-$key"
 sha256sum --check --quiet "$sub/frozen.sha256"
 families=(exchange anchor partners co_phases orbit vacancy anrl)
-if [[ "$task" == anchorwindow ]]; then families=(anchor); fi
+single=false
+case "$task" in
+    anchorwindow) families=(anchor); single=true ;;
+    reanchor)
+        sha256sum --quiet --check "$control/frozen.sha256"
+        primary="$control/final.jsonl"
+        families=(reanchor)
+        single=true ;;
+esac
 extra=()
 raw="pool-raw-$key"
 mkdir -p "$raw"
@@ -58,7 +66,7 @@ for family in "${families[@]}"; do
     path="$raw/$family.jsonl"
     manifest="$raw/$family.sha256"
     # A previous independent experiment is reusable only when it was run
-    # from exactly SUB. Never take an arm whose parent was sequential.
+    # from the same parent. Never take an arm whose parent was sequential.
     if [[ -f "$cache/frozen.sha256" ]] && grep -Fqx "$(sha256sum "$primary")" "$cache/frozen.sha256" &&
        [[ ! -e "$manifest" && ! -e "$path" ]]; then
         path="$cache/raw.jsonl"
@@ -78,17 +86,17 @@ for family in "${families[@]}"; do
         grep -Fqx "$(sha256sum "$name")" "$manifest"
     done
     extra+=("$path")
-    if [[ "$family" == "$task" ]]; then exit 0; fi
+    if [[ "$family" == "$task" && "$single" != true ]]; then exit 0; fi
 done
 [[ ${#extra[@]} == "${#families[@]}" ]] || exit 2
 if [[ "$task" == prepare ]]; then exit 0; fi
 stage=pool
 fraction=0.60
 flags=()
-if [[ "$task" == protect || "$task" == adequate || "$task" == anchorwindow ]]; then
+if [[ "$task" == protect || "$task" == adequate || "$single" == true ]]; then
     stage=protected
     if [[ "$task" == adequate ]]; then stage=adequate; fi
-    if [[ "$task" == anchorwindow ]]; then stage=anchorwindow; fi
+    if [[ "$single" == true ]]; then stage="$task"; fi
     flags=(--protect-window)
     primary="$control/final.jsonl"
 fi
@@ -107,8 +115,8 @@ sha256sum --check --quiet "$control/frozen.sha256"
 out="$stage-$key"
 mkdir "$out"
 branches=("cubic-$key.jsonl" "axial-$key.jsonl" "public-$key.jsonl" "$sub/raw.jsonl" "${extra[@]}")
-if [[ "$task" == anchorwindow ]]; then
-    # Only the raw proposals generated from SUB, never the sequential arm.
+if [[ "$single" == true ]]; then
+    # Screen this challenger alone against the preserved WINDOW decisions.
     branches=("${extra[@]}")
     for file in "$fit" "$sub/final.jsonl" "$primary"; do
         grep -Fqx "$(sha256sum "$file")" "$control/frozen.sha256"

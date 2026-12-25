@@ -42,6 +42,7 @@ RUNS.update(
     ANCHOR=("anchor", ""),
     ANCHORWINDOW=("anchorwindow", ""),
     ALEXWINDOW=("alexwindow", ""),
+    REANCHOR=("reanchor", ""),
     PARTNERS=("partners", ""),
     CO=("co_phases", ""),
     REJOIN=("rejoin", ""),

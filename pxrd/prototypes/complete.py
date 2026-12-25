@@ -175,9 +175,18 @@ def main(args):
     if (args.family in ("shards", "shard_metric")) != bool(args.shards):
         raise ValueError("pass public shard paths only for the shards family")
     method = args.method
-    revisit = args.family == "co_phases"
-    preserve_fraction = 0.60 if args.family == "alex" else 0.90
-    analogues = ("substitution", "exchange", "anchor", "partners", "co_phases", "orbit", "vacancy")
+    revisit = args.family in ("co_phases", "reanchor")
+    preserve_fraction = 0.60 if args.family in ("alex", "reanchor") else 0.90
+    analogues = (
+        "substitution",
+        "exchange",
+        "anchor",
+        "partners",
+        "co_phases",
+        "reanchor",
+        "orbit",
+        "vacancy",
+    )
     if (args.family in ("public", "anrl", "ordered", "alex", *analogues)) != (
         args.donors is not None
     ):
@@ -199,7 +208,7 @@ def main(args):
             from pxrd.prototypes import vacancy
 
             finder = vacancy.search
-        elif args.family == "anchor":
+        elif args.family in ("anchor", "reanchor"):
             from pxrd.prototypes import anchor
 
             finder = anchor.search
@@ -275,6 +284,7 @@ if __name__ == "__main__":
             "orbit",
             "vacancy",
             "co_phases",
+            "reanchor",
             "shards",
             "shard_metric",
         ),

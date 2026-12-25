@@ -15,6 +15,25 @@ class CoPhases(unittest.TestCase):
         )
         self.model = dict(parents=[2], witness=[2, 3])
 
+    def test_synthetic_parent_coverage_excludes_unavailable_targets(self):
+        from pxrd.prototypes.parent_coverage import inspect
+
+        symbols = {1: {"Na"}, 2: {"Cu"}, 3: {"Cu"}, 4: {"Na"}}
+        log = dict(
+            levels=[dict(rows=[1]), dict(rows=[1, 3], dev=12000, missing=1, drop=[100, 300])],
+            shortlist=[[[1], [4]], [[1, 3]]],
+        )
+        window = dict(original=[1, 3], dev=12000, model=None)
+        reachable = inspect([1, 2], 2, log, window, symbols.get)
+        self.assertEqual(reachable["original"], 1)
+        alternate = inspect([4, 2], 2, log, window, symbols.get)
+        self.assertEqual(alternate["unreachable"], 1)
+        self.assertEqual(alternate["witnessed"], 1)
+        with self.assertRaises(ValueError):
+            inspect([4, 1], 1, log, window, symbols.get)
+        accepted = dict(window, model=dict(dev=9200))
+        self.assertFalse(inspect([1, 2], 2, log, accepted, symbols.get))
+
     def test_require_witnesses_from_the_same_observation(self):
         from pxrd.prototypes.co_phases import validate, witnesses
 
