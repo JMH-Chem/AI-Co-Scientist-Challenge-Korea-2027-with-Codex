@@ -530,3 +530,16 @@ RECONSIDER는 이전 생성물 중 편차가 큰 52건에서 검사했다. 262�
 | PROTECTED | J ANCHORWINDOW | 36 | 채점 | `f55d3b161b4c2cd20cbd97274ad506ecf0a9e8fda234089948e0c45bfd7608a9` |
 | ADEQUATE | J WINDOW | 12 | 채점 | `16276b62b39834b95f9cc0349787515a4a994cc24cd69773fbb4dbee82b81d2d` |
 | RECONSIDER | J PROTECTED | 5 | 채점 | `2b0f06a98b0bca1d4ef8ecad96bde7b9ae69cf4f1e25d69f82e810fb23442a80` |
+
+### J의 PROTECTED·ADEQUATE·RECONSIDER 공식 개발용 채점
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 완전 복원율 | WINDOW 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| WINDOW | 939 | 301 | 261 | 249 | 1750 | 87.50% | 0 / 0 |
+| PROTECTED | 939 | 301 | 261 | 250 | 1751 | 87.55% | 3 / 2 |
+| ADEQUATE | 938 | 301 | 261 | 249 | 1749 | 87.45% | 0 / 1 |
+| RECONSIDER | 939 | 301 | 261 | 251 | 1752 | 87.60% | 4 / 2 |
+
+[사전 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/4532acb)한 결과에서 PROTECTED의 순증은 1건이었다. 절대 편차 조건을 처음부터 적용한 ADEQUATE는 정답 한 건을 잃었다. PROTECTED를 출발점으로 이미 생성한 구조를 다시 비교한 RECONSIDER는 파일이 달라진 5건 중 1건을 추가로 맞히고 정답 손실은 없었다. N RECONSIDER와 비교하면 J는 4건을 얻고 1건을 잃었다. 세 방법의 결과 JSON은 [전체 등록 목록](official-scores.tsv) 98~100번째 줄에서 확인할 수 있다.
+
+J RECONSIDER의 사전 분류를 확인했을 때 생성 구조를 사용한 121건 중 105건, 공개 적합 불량·보정 139건 중 82건, 약한 상 127건 중 37건에서 오답이 나왔다. 이 세 집단 합계 387건이 전체 오답 248건 중 224건을 포함했다. 상 수는 1,956건에서 맞았다. [집단별 검증](review.md)의 SHA-256은 `af4f9cc226c15085684ebc8176f639214aedd8300a646d7913656a6a737bd407`이다.
