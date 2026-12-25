@@ -50,6 +50,15 @@ class AxialCellTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 pxrd_rings.index_cells([[0.01, np.nan, 1.0]], hexagonal, 10)
 
+    def test_diagnostic_requires_both_lengths_on_the_same_cell(self):
+        from pxrd.prototypes.index_diagnostic import cell_found
+
+        target = np.array([5.0, 10.0])
+        self.assertFalse(cell_found([], target))
+        self.assertFalse(cell_found(np.array([[5, 9, 2], [6, 10, 1]]), target))
+        self.assertTrue(cell_found(np.array([[5.02, 10.04, 3]]), target))
+        self.assertFalse(cell_found(np.array([[4.97, 10.04, 3]]), target))
+
     def test_fixed_metric_scores_match_direct_calculation(self):
         import pxrd_cpu
         import pxrd_rings
