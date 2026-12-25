@@ -383,3 +383,25 @@ J VARIANTS에서 [사전 검토 순서](#j-reindex의-사전-분류와-오답) �
 ### X 후속 비교와 회절선별 불확실성의 검토 순서
 
 [기존 비교 검사](../pxrd/refit/batch.py)에 106개 동결본을 고정한다. **X RECONSIDER → J MARGINAL → N MARGINAL**의 순서로 이전 전체와 먼저 채점 대상으로 지정된 새 예측을 대조한다. 각 예측의 시료별 CIF 다중집합이 최소 2건씩 달라야 한다. 중복과 1건 차이는 채점하지 않는다. [X](supplementary-search.md#x-reconsider의-추가-비교)는 X WINDOW에, [J·N](axial-index.md#marginal--회절선별-불확실성을-반영한-적합도)은 각 DB의 REINDEX에 비교한다. 각 방법의 채점 여부는 다른 방법에서 얻은 점수에 좌우되지 않는다.
+
+### X RECONSIDER와 J·N MARGINAL의 공동 채점 계획
+
+[사전에 정한 순서](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/0ea76de)를 적용했다. X에서 이전 WINDOW와 상 수가 달라진 시료는 14건, 상 수가 같고 CIF가 달라진 시료는 29건이다. 두 MARGINAL은 각자의 REINDEX와 모든 예측이 같아 채점하지 않는다.
+
+[등록 목록](official-scores.tsv)의 앞 106개 예측과 아래 순서에서 허용된 이전 예측을 [함께 대조](../pxrd/refit/batch.py)했다. 공통 계획 SHA-256은 `5ba56f854addf36789c90c7ff134f0762d5794b842b2fc1e2a0735a3c7954e76`이다.
+
+| 방법 | 가장 가까운 예측 | 변경한 시료 | 상 수 변경 | 처리 | 제출 동결 목록 SHA-256 |
+|---|---|---:|---:|---|---|
+| X RECONSIDER | X · WINDOW | 43 | 14 | 채점 | `ab502c1ebf827aeb180834ac437ef98e0c5dcefa4665cf6f9446c2a0799dc1c5` |
+| J MARGINAL | J · REINDEX | 0 | 0 | 동일 | `a2fba6fedba2c5a0c1eec0034c49d5c0ca108048bf8d577938106cdd525b7749` |
+| N MARGINAL | N · REINDEX | 0 | 0 | 동일 | `9199b5fcaa114851e18c7b8c1ad63da263dad56941e9819d571d2b2894f7fd7e` |
+
+```bash
+head -n106 "$repo/docs/official-scores.tsv" > omissions-earlier.tsv
+python -m pxrd.refit.batch omissions-earlier.tsv \
+    85cf4c76f5ac933ad42ec8faa94f5be4371ddec4a1c7cbfb9062d28e1b1f1d20 \
+    --candidate x RECONSIDER ab502c1ebf827aeb180834ac437ef98e0c5dcefa4665cf6f9446c2a0799dc1c5 \
+    --candidate j MARGINAL a2fba6fedba2c5a0c1eec0034c49d5c0ca108048bf8d577938106cdd525b7749 \
+    --candidate n MARGINAL 9199b5fcaa114851e18c7b8c1ad63da263dad56941e9819d571d2b2894f7fd7e > omissions-plan.json
+sha256sum omissions-plan.json
+```
