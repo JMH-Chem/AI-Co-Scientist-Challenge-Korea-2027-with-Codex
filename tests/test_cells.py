@@ -144,6 +144,34 @@ class AxialCellTest(unittest.TestCase):
                     noise,
                 )
 
+    def test_broad_axial_screen_keeps_standard_prefix(self):
+        from dataclasses import replace
+
+        from pxrd.prototypes import cells, overlap
+
+        patterns = [replace(self.motif(), identifier=str(i)) for i in range(4)]
+        block = cells.Block.build(patterns)
+        args = (
+            block,
+            [8, 26, 29],
+            False,
+            np.array([[4.15, 6.24]]),
+            np.ones((2, 8501)),
+            np.ones(8501),
+        )
+
+        def keys(options):
+            return [(c, m.motif.identifier, m.z) for c, score, m, cell in options]
+
+        original = keys(cells.hypotheses(*args))
+        expanded = keys(cells.hypotheses(*args, limit=overlap.BROAD))
+        for k in (0, 1):
+            before = [entry for entry in original if entry[0] == k]
+            after = [entry for entry in expanded if entry[0] == k]
+            self.assertEqual(len(before), 12)
+            self.assertEqual(len(after), 24)
+            self.assertEqual(before, after[:12])
+
     def test_final_fit(self):
         import pxrd_cpu
 

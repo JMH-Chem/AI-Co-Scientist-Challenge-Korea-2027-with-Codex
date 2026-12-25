@@ -136,7 +136,7 @@ def initialize(path):
     library = {key: Block.build(rows) for key, rows in sorted(groups.items())}
 
 
-def hypotheses(block, numbers, hexagonal, cells, signal, noise, *, root=False):
+def hypotheses(block, numbers, hexagonal, cells, signal, noise, *, root=False, limit=12):
     orders = np.asarray(list(permutations(range(len(numbers)))), dtype=np.int32)
     rank = pxrd_rings.rank_cells_root if root else pxrd_rings.rank_cells
     results = rank(
@@ -152,7 +152,7 @@ def hypotheses(block, numbers, hexagonal, cells, signal, noise, *, root=False):
     )
     for channel in range(2):
         scores = results[:, :, channel, 0].ravel()
-        for index in np.argsort(-scores, kind="stable")[:12]:
+        for index in np.argsort(-scores, kind="stable")[:limit]:
             if scores[index] <= 0:
                 break
             i, j = divmod(index, len(orders))
@@ -178,7 +178,7 @@ def proposals(co, elements, bank, limit=12, *, peak_limit=10, root=False):
         if len(cells) == 0:
             continue
         for k, score, model, cell in hypotheses(
-            block, numbers, hexagonal, cells, signal, noise, root=root
+            block, numbers, hexagonal, cells, signal, noise, root=root, limit=limit
         ):
             options[k].append((score, model, cell))
     selected = {}
