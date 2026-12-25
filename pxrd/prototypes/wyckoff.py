@@ -190,6 +190,37 @@ def extract(db_path, mask_path, output, workers):
     print(summary, hashlib.sha256(data).hexdigest(), flush=True)
 
 
+def read(path, pin):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != pin:
+        raise ValueError("changed Wyckoff geometry")
+    doc = json.loads(data)
+    meta, models = doc["summary"], doc["models"]
+    if (
+        meta["database"] != DB
+        or meta["mask"] != MASK
+        or meta["rows"] != ROWS
+        or meta["capacity"] != LIMIT
+        or meta["symprec"] != SYMPREC
+        or meta["limit"] != variants.LIMIT
+        or meta["minimum"] != variants.MINIMUM
+        or not models
+        or len(models) != meta["eligible"]
+        or any(
+            set(m) != {"family", "cell", "frac", "sites", "identifier"}
+            or m["identifier"] != f"wyckoff-{i:06}"
+            for i, m in enumerate(models)
+        )
+        or Counter(m["family"] + str(len(set(m["sites"]))) for m in models) != meta["counts"]
+    ):
+        raise ValueError("inconsistent Wyckoff selection")
+    return models
+
+
+def libraries(path, pin):
+    return variants.blocks(read(path, pin))
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("bank", type=Path)

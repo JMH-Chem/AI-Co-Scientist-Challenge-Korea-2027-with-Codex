@@ -113,11 +113,6 @@ def extract(source, base, output):
 
 def libraries(path):
     """Return only supplementary geometry, using existing cell algorithms."""
-    from collections import defaultdict
-    from types import SimpleNamespace
-
-    from pxrd.prototypes import cells, decorate, ortho
-
     doc = json.loads(path.read_bytes())
     meta, models = doc["summary"], doc["models"]
     if (
@@ -131,6 +126,16 @@ def libraries(path):
         or len({m["identifier"] for m in models}) != len(models)
     ):
         raise ValueError("unexpected supplementary library")
+    return blocks(models)
+
+
+def blocks(models):
+    """Build the same two metric indices after validating each source."""
+    from collections import defaultdict
+    from types import SimpleNamespace
+
+    from pxrd.prototypes import cells, decorate, ortho
+
     axial = defaultdict(list)
     rect = defaultdict(list)
     for row in models:

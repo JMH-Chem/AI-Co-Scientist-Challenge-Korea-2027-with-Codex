@@ -1,0 +1,51 @@
+"""Pairwise screen diagnostic on a fixed synthetic tuning split only."""
+
+import argparse
+from pathlib import Path
+
+from pymatgen.core import Structure
+
+from pxrd.prototypes import cells, metric_reach, motif_reach, ortho, variants, wyckoff
+
+
+def record(stats, previous, ordinary, extra):
+    for label, hit in (("baseline", ordinary), ("wyckoff", extra)):
+        stats[label] += int(hit)
+        stats[label + "_other"] += int(hit and not previous)
+    stats["new"] += int(extra and not ordinary)
+    stats["new_other"] += int(extra and not ordinary and not previous)
+    stats["already"] += int(previous)
+
+
+class Reach:
+    def __init__(self, pin):
+        self.pin = pin
+        self.groups = None
+
+    def __call__(self, co, model, tag, edges, target, stats):
+        if self.groups is None:
+            cells.initialize(Path("axis-templates.json"))
+            ortho.initialize(Path("alex.json"))
+            extra = variants.libraries(Path("variants.json"))
+            public = wyckoff.libraries(Path("wyckoff.json"), self.pin)
+            self.groups = (
+                (cells.library, extra[0].library, public[0].library),
+                (ortho.library, extra[1].library, public[1].library),
+            )
+        support = frozenset(model["elements"])
+        engine = ortho if tag == "ortho" else cells
+        banks = self.groups[int(tag == "ortho")]
+        lists = [engine.proposals(co, support, bank) for bank in banks]
+        # Only the comparisons below inspect reference contents.
+        previous = motif_reach.MATCHER.fit(target, Structure.from_str(model["cif"], fmt="cif"))
+        hits = [
+            any(motif_reach.match(target, m, c) and m.plausible(c) for m, c in group)
+            for group in lists
+        ]
+        record(stats, previous, any(hits[:2]), hits[2])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pin")
+    metric_reach.main(Reach(parser.parse_args().pin))

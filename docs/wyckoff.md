@@ -27,3 +27,11 @@ python -W ignore -m pxrd.prototypes.wyckoff expanded.db donor-mask.bin wyckoff.j
 |---|---|
 | 기본 DB | `d7b2aced3523277afb76153927046acc57a89335da4662380f44a59eab4c8129` |
 | 합성 원본 행 필터 | `2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718` |
+
+## 도달 범위 집계
+
+[합성 조정 진단](../pxrd/prototypes/wyckoff_reach.py)에서는 원형 파일의 SHA-256뿐 아니라 원본 DB와 마스크, 묶음 규칙, 원형별 필드와 익명 번호를 읽을 때 재확인한다. 같은 스펙트럼과 기존 공존 상에 대해 원래 사전, VARIANTS 추가 사전, 새 사전 각각의 후보를 먼저 구한다. 그 뒤에만 가린 원본과의 구조 일치 및 물리적 허용 여부를 센다. `new`는 앞의 두 목록에 없던 추가 일치 수, `new_other`는 기존 최종 생성물도 틀렸던 경우로 좁힌 수다. 이 단계에서 후보 중 하나가 맞아도 최종 선택에 남는다는 보장은 없다.
+
+```bash
+python -W ignore -m pxrd.prototypes.wyckoff_reach "$pin" > wyckoff-reach.json
+```
