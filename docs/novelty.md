@@ -114,3 +114,17 @@ previous_sha=$(sha256sum novelty/reindex-score.json | cut -c1-64)
     "$extra_sha" --score "$variants_sha" "$score_sha" "$previous_sha" --workers 1 \
     > ../novelty/variants-score.json)
 ```
+
+## 주 분석의 채점 전 동결
+
+[사전 계획](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/e996d58) 이후 여덟 예측을 모두 새로 계산했다. 입력 목록 해시 `b05c4416c8292b4bc1600481d7fb655a01ba8571b5133807aa358f1dd850ba61`를 다시 확인했다. CPython 접근 관측 초기화는 J에서 55회, X에서 44회였고 거부 및 설정 오류는 없었다. 정답을 읽는 대조 명령은 아직 실행하지 않은 시점이다.
+
+| 방법 | J 예측 목록 SHA-256 | X 예측 목록 SHA-256 |
+|---|---|---|
+| P | `6e41ded10fc7a87a4f3ddfe258cbe23292c2989fa9b9cd17764256784ee0d248` | `4905396a2b8129acfab70693ccecb68aca6014b1ffc6cc269097dda7ada2b7ac` |
+| FB | `2cf0b12dc8f6ae6f46ef11c91d98445189beb1d91a2f394f17a7ce5f1dab0c64` | `821c95ffaefb9d890d2ac3f92a21269e3365bacb40a2cd3cba7ec5c0336f91d9` |
+| WINDOW | `71747133d2e58313126994f64d6371a80ba45a2178d6e1dad195cd5f7ad5bc04` | `e5e8be7f366a29a7ab1589a28fd9cd274ca4782e3c29c6929d94f68743c27d29` |
+| PROTECTED | `57dca6fa2fb64c44ebd3e4a0306016eb949a93529d25225a18db10fb2fbfeb7a` | 범위 밖 |
+| RECONSIDER | `24d5dbf8c49c7b775d50128392cac64dcf37e3160839727feec80b7086a192e5` | 범위 밖 |
+
+`frozen.json`의 SHA-256은 `012a7363b8bb58997cf94017ece1879a29f70ab5b7539dc00701bef6471c094c`이다. J RECONSIDER의 제출 구성은 600건, 1,529개 상이고 생성 상을 포함한 시료는 204건이다. 두 보조 분석도 고정한 뒤에 주 분석부터 채점한다.
