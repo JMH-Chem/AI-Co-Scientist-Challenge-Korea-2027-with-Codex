@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Recheck only the selected registered development ZIP in a fresh directory.
-# Usage: bash grade_j_reindex.sh ZIP OFFICIAL_PACKAGE SCORE_PYTHON NEW_DIRECTORY [reindex|variants]
+# Usage: bash grade_j_reindex.sh ZIP OFFICIAL_PACKAGE SCORE_PYTHON NEW_DIRECTORY [reindex|variants|n-reindex|n-variants]
 set -euo pipefail
 umask 077
 [[ $# == 4 || $# == 5 ]] || exit 2
@@ -11,6 +11,12 @@ case "${5-reindex}" in
     variants)
         zip_hash=18b8e6d6340b7d9f9284a2b89e2e31da2ce63b267a8d7e475432c2480a3ad50b
         grade_hash=6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a ;;
+    n-reindex)
+        zip_hash=b3b1940dadb717908ccf378efac388b74d4a5295fb94f1e04b0cbf7da4ea8481
+        grade_hash=1bdb7b78e5b88ac95c05a7149fc669bef92dcc90ed367a58c247b9c964067c3c ;;
+    n-variants)
+        zip_hash=75b2a9aecee5aabeeaea3689df9ece41e6773ca4467783536900181608063a1c
+        grade_hash=d2ab0a6ba53d6589c1a5fca7a53bc19ed3e862a938f3afdf491003084aa0dec7 ;;
     *) exit 2 ;;
 esac
 archive=$(realpath -e -- "$1")

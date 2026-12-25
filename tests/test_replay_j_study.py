@@ -73,6 +73,17 @@ class RegisteredReplayTest(unittest.TestCase):
                 self.assertIn(item.encode(), result.stderr)
                 self.assertTrue(path.is_symlink())
 
+    def test_only_registered_banks_enter_grading(self):
+        script = SCORE.read_text()
+        registry = (ROOT / "docs/official-scores.tsv").read_text().splitlines()
+        for bank in ("n", "j"):
+            for method in ("reindex", "variants"):
+                choice = ("n-" if bank == "n" else "") + method
+                (row,) = (s for s in registry if s.endswith(f"\t{bank.upper()} · {method.upper()}"))
+                block = script.split(f"    {choice})\n", 1)[1].split(";;", 1)[0]
+                self.assertIn("grade_hash=" + row.split("\t")[0], block)
+                self.assertRegex(block, r"zip_hash=[0-9a-f]{64}\n")
+
     def test_never_unzip_an_unregistered_submission(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

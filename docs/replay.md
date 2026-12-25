@@ -663,3 +663,21 @@ bash "$repo/scripts/grade_j_reindex.sh" "$root/compact-j/proof/bank/jvariants.zi
 | RECONSIDER 재현 확인 목록 | `029ccf59c3b92f5b3607dbcb81ac92f9c0771b07e3e1a37b1aaf9585ae91b676` |
 | N RECONSIDER 제출 목록 | `ef8ca576f4f1816f7e5e460bffd17a2104a109fa4c7ad45be225b7d90c3d2379` |
 | N RECONSIDER ZIP | `33e02b22dc0f222be8e93aafa67429357a34876bd0501cabb120e7d9e650f74e` |
+
+### N REINDEX와 N VARIANTS 대조
+
+같은 N 경로에서 두 축·사방정계 격자 재탐색과 보충 배치 비교까지 마쳤다. 각 단계의 예측 파일·제출 목록·ZIP이 최초 실행과 모두 같았다. 각 단계에서 CPython 관찰기를 3회씩 추가로 초기화했다. N의 WINDOW부터 VARIANTS까지 총 62회이며 접근 거부 기록은 없었다.
+
+| 단계 | 경과 시간 | 재현 확인 목록 SHA-256 | ZIP SHA-256 |
+|---|---:|---|---|
+| N REINDEX | 5분 32초 | `b9a482896345b18d460c98bb5a0244a8972c67f2641de94ca17ff9af6168f6e4` | `b3b1940dadb717908ccf378efac388b74d4a5295fb94f1e04b0cbf7da4ea8481` |
+| N VARIANTS | 6분 6초 | `ad3d8a1dc4fbd3b6295e4e74de0d82927d2ca3bc613cd2d2022f086877af81d9` | `75b2a9aecee5aabeeaea3689df9ece41e6773ca4467783536900181608063a1c` |
+
+[독립 ZIP 채점](../scripts/grade_j_reindex.sh)에 N의 두 등록값도 추가했다. 네 가지 선택지 모두 [개발용 공식 목록](official-scores.tsv)의 결과 해시와 일치해야 한다. N을 재현한 `proof`에서 실행할 때의 예다.
+
+```bash
+for method in reindex variants; do
+    bash "$repo/scripts/grade_j_reindex.sh" "$proof/bank/n$method.zip" \
+        "$dev" "$root/score/bin/python" "$root/replay-score-n-$method" "n-$method" || exit 1
+done
+```
