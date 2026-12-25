@@ -361,3 +361,19 @@ python -m pxrd.refit.report comparison-80.html --registry scores-80.tsv \
 두 JSONL, 동결 목록, ZIP은 기존 실행과 각각 바이트 단위로 같다. 목록의 3,985개 항목에 대해 새 파일들의 해시도 전부 확인했다. 개발용 2,000건에 대한 기존 1,747건 복원 결과를 내는 제출물을 재생성한 것이므로 독립 평가 횟수나 실험 수에 더하지 않는다.
 
 J의 F 단계도 두 출력이 기존 실행과 각각 일치했다. `f-j.jsonl`은 `833c0ff618144befd35cdedcd681baa9aef1ccd99bae1ce799ac280a8b3806f1`, `f-j-pred.jsonl`은 `9c9919e476b3358c389cec1c66578bc957896158e4e8e5e20ae897ce06fbb985`다.
+
+### J 재현의 입방·두 축 중간 결과
+
+각 2,000건에 대한 입방 및 두 축 원형의 계산 결과가 기존 실행과 바이트 단위로 일치했다. `cubic-j.jsonl` SHA-256은 `f59af472b8e0b031a7969708bd904c9092b5367fb2c0ecaa6199cd54d1b0e0f8`, `axial-j.jsonl`은 `6924dc446a1a853b7260daaf6c234e049aa1467125b9eac49559c9d103d92d4a`다.
+
+## 마친 합성 실험의 중간 파일 보관
+
+이번 작업 폴더에서는 X와 [새 합성 실험](novelty.md)의 저장 공간을 확보하기 위해 `precision/faint`, `precision/cohort`, `precision/simplex`의 생성 회절 곡선과 P·R·F 적합 JSONL 총 28개를 압축했다. 파일별 해시와 압축을 풀어서 읽은 각 바이트를 두 차례 비교한 후 압축본으로 보관했다. 원본 합계 850,212,991바이트, 보관본 245,124,499바이트다. 이 파일들은 앞서 발표한 점수 재검사나 새 예측에 필요하지 않다. 해당 약한 상 실험의 중간 계산을 이어갈 때만 실험 경로에서 복원한다. 상대 경로에 원래 파일이 있으면 덮어쓰지 않는다.
+
+```bash
+cd "$root"
+echo '3b7dc03e9a42f01c6071767fa88bb7266f8d5c7a2cdf91675f928813d206be35  weak-simulations.tar.zst' | sha256sum -c -
+echo '0d704a22cf292035de8172960dc41f4842510c06308df1d1b5e55010675b3e03  weak-simulations.sha256' | sha256sum -c -
+tar --zstd --keep-old-files -xf weak-simulations.tar.zst
+sha256sum --check --quiet weak-simulations.sha256
+```
