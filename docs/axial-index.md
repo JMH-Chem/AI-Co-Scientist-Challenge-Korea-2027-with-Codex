@@ -673,3 +673,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 2 residual || exit 1
 done
 ```
+
+### RESIDUAL의 원본 포함 별도 점검
+
+1,200건에서 141건을 표시하고 127건을 다시 열었다. 2,740회 요청으로 12,418개 후보를 계산하고 109개를 선별해 12개를 정밀 확인했다. 교체는 없었고 1,190건(600·200·196·194건)을 유지했다. 동결 목록 SHA-256은 `7a09fe5488962c80bfafa8d07925e102bcbe9a9d6196ffb972cfbf6b3596783f`다.

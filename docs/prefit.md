@@ -64,3 +64,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 2 prefit || exit 1
 done
 ```
+
+## 원본 포함 별도 점검
+
+모든 시료가 유지 대상이었다. 1,190/1,200건(600·200·196·194건)으로 변함없었다. 동결 목록 SHA-256은 `d7d978e3a12a9531afc0dbd71f8cfdd32d980d4a9bd0b55d2b3eb0abe10ea45b`다.
