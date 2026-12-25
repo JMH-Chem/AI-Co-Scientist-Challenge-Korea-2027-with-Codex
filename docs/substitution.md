@@ -396,3 +396,13 @@ done
 # 별도 점검 통과 시 ndb에서 실행한다.
 bash "$repo/scripts/substitute_predict.sh" n vacancy 1
 ```
+
+### H의 FBV·SUB·WINDOW 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `e76ce80380d5e39957bed7d14ef5a44c98e992cfa81e318e69582a7c95cf826b`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| FBV | N FBV | 5 | 채점 | `f57dd949796aa3b912a1f5d3062a77652afcfece7a799dfc81ee9adad518a6bb` |
+| SUB | H FBV | 3 | 채점 | `9ffaa204e1346fa289a565fc5c17395a6a91b079304a32537b3e6c19506e9fe6` |
+| WINDOW | N WINDOW | 5 | 채점 | `a5edfce9bbad4bfcc43c161d575b52ebdcc06456bd5b60967ac5f641252feb83` |
