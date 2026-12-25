@@ -50,3 +50,28 @@ sha256sum weakpairs/draw.sha256
 # 위 해시를 고정한 뒤 실행한다.
 bash "$repo/scripts/weak_pairs.sh" "$root" "$draw" 2
 ```
+
+## 동결 뒤의 집계
+
+[비교 코드](../pxrd/refit/weak_pairs_score.py)는 두 해시와 제출 파일 전체를 확인한 뒤에만 정답을 연다. 실제 원소 목록, 배경의 짝, 이전 0%에서 제거한 행, 조성 중복을 재검사한다. 모든 상을 일대일 대응하고 각 관측의 정답 여부, 대상 상이 모든 최적 대응에 들어가는지, 하나 이상에만 들어가는지, 상이 없는 대조의 오탐을 집계한다. 오탐은 상 수가 맞아도 생길 수 있다. 주 비교는 한 결정의 두 관측을 합쳐 효과를 계산하므로 1%에서 개선되고 3%에서 악화되면 차이 0이다. 실제 3상과 4상의 차이 분포를 따로 보존한다.
+
+[집계 시험](../tests/test_weak_pairs_score.py)에서 조건의 순서를 섞어도 짝이 맞는지, 0%의 오탐과 애매한 일대일 대응, 두 조건을 함께 재표집하는지 확인했다. 정확 부호 검정은 작은 예에서 모든 부호를 직접 나열한 결과와 대조했다.
+
+```bash
+# 예측 6종을 완료하고 frozen.json의 해시도 등록한 뒤에 실행
+cd "$root/jdb"
+python -W ignore -m pxrd.refit.weak_pairs_score ../weakpairs "$draw" "$frozen" --workers 2 > ../weakpairs/score.json
+```
+
+## 추론 전 입력 확정
+
+이전 41,209종을 제외하고 첫 4,096개 후보에서 80개 조합을 모두 채웠다. 새 원본 기약 조성 360개, 익명 결정형 146종이고 한 유형의 최대 원본 수는 12개였다. 선택한 원본을 바꾸지 않았다. 추론 전에 목록 전체의 SHA-256을 검증했다.
+
+| 파일 또는 배열 | SHA-256 |
+|---|---|
+| draw.sha256 | `f9f66b8cfa40ad6ee9aca36ac9a36b8ce2a70af77917d068678fcd8e50afbb4f` |
+| cases.json | `c5ff3b7ab16d90131b32527f27ad2554f4ed6eed1d1492bdd19a73a9612733a9` |
+| markers.json | `9177ccf3169e6ba0dac97f32ebc589dc54dbb082f78f1d83997bb1a7862f323c` |
+| inputs/samples.json | `0f7ec179d8b900a158b74d766f19f1358c404c79136e689fadf59ed32018bec9` |
+| inputs/profiles.npz | `8917708bbede31a332cccba40bf840398d4038f20ed8a84aa481187391244f59` |
+| 내부 720 × 8,501 관측 배열 | `22de8637007404b0d4890e1dfb2fe6ca729125e9c5b4f6c107e78ec81d684318` |
