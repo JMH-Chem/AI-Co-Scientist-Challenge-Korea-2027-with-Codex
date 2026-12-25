@@ -70,6 +70,8 @@ RUNS.update(
     DISPERSIONWINDOW=("dispwindow", ""),
     TREND=("trend", "_trend"),
     TRENDWINDOW=("trendwindow", ""),
+    VOIGT=("voigt", "_voigt"),
+    VOIGTWINDOW=("voigtwindow", ""),
     SPREAD=("spread", ""),
     POOL=("pool", ""),
     PROTECTED=("protected", ""),
