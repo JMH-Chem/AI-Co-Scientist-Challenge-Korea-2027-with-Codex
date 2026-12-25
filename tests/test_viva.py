@@ -109,3 +109,41 @@ class VivaTests(unittest.TestCase):
         self.assertEqual(sum(x["size"] for x in sources.values()), 1429577234)
         for key in sources.keys() & viva.SOURCES.keys():
             self.assertEqual(sources[key], viva.SOURCES[key])
+
+    def test_compact_nomad_p1_requires_identity_only_and_unit_occupancy(self):
+        cif = """data_example
+_cell_length_a 4.1
+_cell_length_b 4.2
+_cell_length_c 5.3
+_cell_angle_alpha 80.4
+_cell_angle_beta 92.3
+_cell_angle_gamma 111.2
+_symmetry_space_group_name_H-M 'P 1'
+_symmetry_Int_Tables_number 1
+loop_
+ _symmetry_equiv_pos_as_xyz
+  'x, y, z'
+loop_
+ _atom_site_type_symbol
+ _atom_site_label
+ _atom_site_fract_x
+ _atom_site_fract_y
+ _atom_site_fract_z
+ _atom_site_occupancy
+  Na Na0 0.0 0.0 0.0 1.0
+  Cl Cl1 0.5 0.5 0.5 1.0
+"""
+        args = 2, None, ["Na", "Cl"]
+        crosscheck(cif, *parse(cif, *args, direct_nomad=True))
+        with self.assertRaises(ValueError):
+            parse(cif, *args)
+        for changed in [
+            cif.replace("0.0 1.0", "0.0 0.9"),
+            cif.replace("'x, y, z'", "'x, y, z'\n  '-x, -y, -z'"),
+            cif.replace("_atom_site_fract_z", "_atom_site_extra"),
+            cif.replace("80.4", "185.0"),
+        ]:
+            with self.assertRaises(ValueError):
+                parse(changed, *args, direct_nomad=True)
+        with self.assertRaises(ValueError):
+            parse(cif, 2, 1.0, ["Na", "Cl"], direct_nomad=True)

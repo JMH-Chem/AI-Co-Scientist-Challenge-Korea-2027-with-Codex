@@ -66,11 +66,19 @@ def extract(row, providers, allowed, counts):
         counts["outside"] += 1
         return None
     try:
-        parts = viva.parse(row["cif"], row["n_sites"], row["volume"], symbols)
+        parts = viva.parse(
+            row["cif"],
+            row["n_sites"],
+            row["volume"],
+            symbols,
+            direct_nomad=attribution[1] == "nomad",
+        )
     except (KeyError, ValueError, TypeError, ArithmeticError, AttributeError):
         counts["unsupported"] += 1
         return None
     label = hashlib.sha256(row["cif"].encode() + json.dumps(attribution).encode()).hexdigest()
+    if row["volume"] is None:
+        counts["volume_from_cif"] += 1
     return (label, *parts), attribution
 
 

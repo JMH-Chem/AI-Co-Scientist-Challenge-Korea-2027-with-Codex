@@ -8,6 +8,7 @@ Retain the licence provider and its accession numbers with each local row.
 import argparse
 import hashlib
 import json
+import math
 import re
 import sqlite3
 import time
@@ -104,15 +105,26 @@ def attribution(row):
     return keys or None
 
 
-def parse(cif, expected, volume, elements):
-    """Parse the single P1 format in this release, rejecting other layouts."""
+def parse(cif, expected, volume, elements, *, direct_nomad=False):
+    """Allow the compact P1 variant only for directly credited NOMAD cells."""
     prefix, body = cif.split(" _atom_site_type_symbol", 1)
     if not re.search(r"(?m)^_symmetry_Int_Tables_number\s+1\s*$", prefix):
         raise ValueError("only explicit P1 cells are supported")
     if prefix.count("data_") != 1 or prefix.count("loop_") != 2 or "x, y, z" not in prefix:
         raise ValueError("unexpected symmetry records")
     records = [s.split() for s in body.splitlines() if s.strip()]
-    if [v for v in records[:6]] != [["_atom_site_" + part] for part in SITE_KEYS[1:]]:
+    fields = [["_atom_site_" + part] for part in SITE_KEYS[1:]]
+    if direct_nomad:
+        # In P1 a single identity operation maps each site to exactly itself.
+        ops = prefix.split("loop_")[1].splitlines()
+        if [line.strip() for line in ops if line.strip()] != [
+            "_symmetry_equiv_pos_as_xyz",
+            "'x, y, z'",
+        ]:
+            raise ValueError("expected only the identity operation")
+        if records[:5] == fields[:1] + fields[2:]:
+            records = fields + [v[:2] + ["1"] + v[2:] for v in records[5:]]
+    if records[:6] != fields:
         raise ValueError("unknown site columns")
     atoms = records[6:]
     if not 1 <= len(atoms) == expected <= 120 or any(
@@ -137,7 +149,15 @@ def parse(cif, expected, volume, elements):
         or max(lattice.abc) > 120
     ):
         raise ValueError("unphysical or missing unit cell")
-    if not np.isclose(lattice.volume, volume, rtol=1e-5, atol=1e-4):
+    if direct_nomad and volume is None:
+        # This export omits the volume field. Check the metric determinant
+        # against a direct calculation from the same six lattice parameters.
+        a, b, c, alpha, beta, gamma = (values[k] for k in CELL_KEYS)
+        if min(a, b, c) <= 0 or not all(0 < x < 180 for x in (alpha, beta, gamma)):
+            raise ValueError("invalid cell parameters")
+        x, y, zc = (math.cos(math.radians(t)) for t in (alpha, beta, gamma))
+        volume = a * b * c * math.sqrt(1 + 2 * x * y * zc - x * x - y * y - zc * zc)
+    if volume is None or not np.isclose(lattice.volume, volume, rtol=1e-5, atol=1e-4):
         raise ValueError("inconsistent volume")
     return z, (frac % 1).tobytes(), np.asarray(lattice.matrix, dtype="<f8").tobytes()
 
