@@ -464,3 +464,11 @@ J의 WINDOW 기본 결과를 확인한 뒤, N의 SPREAD를 채점하기 전에 J
 ### N SPREAD의 공식 개발용 채점
 
 [채점 전 고정](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/85009dc)한 N SPREAD는 1,747/2,000건(87.35%)이었다. WINDOW가 채택한 84건을 지키고 36건을 더 바꿨지만 추가 정답과 손실은 모두 0건이었다. N WINDOW와 시료별 정오 및 결과 JSON의 SHA-256 `249fdb5ae19f956c05720b310e7455c474d9f17723d0622d88d12ddcf66a9e9b`가 같다. 이는 바뀐 모든 구조가 틀렸다는 의미는 아니다. 완전 복원은 공존 상과 상 수 모두에 달려 있다. 같은 점수에서는 생성 구조 사용이 적은 WINDOW를 유지한다.
+
+### J의 SPREAD 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `516d87531814d6c05595007eb00a8ef57f79037508350e30be6e3e9a1148ff3e`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| SPREAD | J WINDOW | 35 | 채점 | `7af914d6e06783e1a8163502186c07062201d4844d66789378ba6b3bcdfaefd4` |
