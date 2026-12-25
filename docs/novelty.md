@@ -145,3 +145,9 @@ python -m pxrd.refit.novelty_report novelty "$score_sha" "$previous_sha" "$varia
 ### 첫 보조 분석의 채점 전 고정
 
 [REINDEX](metric-reach.md) 보조 분석의 입력은 위 주 예측 고정본이다. 같은 600건의 J REINDEX 예측 목록 SHA-256은 `67f713be05ffcc4aab622287ae1020b5985ff13014b7d17e2fbeb92ec645b539`, 이 목록과 추출·주 분석 해시를 담은 `reindex.json`은 `d7c46a4cfe66e8c71d89541ca12a0aa9ae5321155195706a2104312d83ec606b`이다. 추론 과정에서 Python 접근 감시 2회가 시작됐고 금지 경로 접근 보고는 없었다. 이 시점까지 주 분석과 보조 분석 모두 미채점이다.
+
+### 둘째 보조 분석과 전체 채점 전 고정
+
+J VARIANTS는 재검토 조건을 만족한 120건 중 재적합 뒤에도 115건에서 970개 후보를 비교했다. 최종 예측을 11건 바꿨다. 제출 1,529개 상 중 생성 상을 포함하는 시료는 204건이다. Python 접근 감시 2회가 시작됐고 금지 경로 접근 보고는 없었다. 예측 목록의 SHA-256은 `97945e5ec723205da0f441374d2a20fa8343bafaaa453953b465680ef5d1b2f8`, 앞의 고정 목록 두 개 및 추출 해시를 함께 담은 `variants.json`은 `8516514a05533494407efd821b137bf6a969df435eeef4ee43eb59a967b3d0ee`이다.
+
+여기까지 열 가지 예측을 모두 고정했고 세 집계 파일이 생성되기 전임을 확인했다. [주 분석](../pxrd/refit/novelty.py), [첫 보조 분석](../pxrd/refit/novelty_index.py), [둘째 보조 분석](../pxrd/refit/novelty_variants.py) 순으로 평가한다.
