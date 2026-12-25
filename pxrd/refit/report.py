@@ -1,12 +1,14 @@
 """Build a local, aggregate-only comparison from frozen official development scores."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 GROUPS = (1000, 334, 333, 333)
 TOTAL = sum(GROUPS)
 ERRORS = ("absent", "lost", "count", "rank")
+GROUP_NAMES = ("generated", "difficult_fit", "weak", "disagreement", "remaining")
 
 
 def unique(pairs):
@@ -51,7 +53,31 @@ def score(data):
     return phases, {key for key in samples if samples[key]}
 
 
-def summary(arms, errors):
+def review_model(data, phases, score_path):
+    if hashlib.sha256(Path(score_path).read_bytes()).hexdigest() != data["official_sha256"]:
+        raise ValueError("review does not describe this score")
+    matrix = data["confusion"]
+    if len(matrix) != 4 or any(len(row) != 4 for row in matrix):
+        raise ValueError("expected four phase counts")
+    for i, row in enumerate(matrix):
+        if sum(count(v, GROUPS[i]) for v in row) != GROUPS[i] or row[i] < phases[i]:
+            raise ValueError("inconsistent predicted phase counts")
+    bins = data["groups"]
+    if bins.keys() != set(GROUP_NAMES):
+        raise ValueError("unexpected review group")
+    rows = []
+    for name in GROUP_NAMES:
+        item = bins[name]
+        n = count(item["n"], TOTAL)
+        errors = count(item["errors"], n)
+        rows.append([n, errors, count(item["wrong_count"], errors)])
+    count_errors = TOTAL - sum(row[i] for i, row in enumerate(matrix))
+    if [sum(col) for col in zip(*rows)] != [TOTAL, TOTAL - sum(phases), count_errors]:
+        raise ValueError("inconsistent number of review cases")
+    return dict(bins=rows, matrix=matrix)
+
+
+def summary(arms, errors, reviews=()):
     if len(arms) < 2:
         raise ValueError("compare at least two runs")
     labels, results, correct = [], [], []
@@ -81,7 +107,20 @@ def summary(arms, errors):
         ):
             raise ValueError("inconsistent error breakdown")
         breakdown[idx] = missed
-    return dict(labels=labels, groups=GROUPS, results=results, gained=gained, breakdown=breakdown)
+    review = {}
+    for name, path in reviews:
+        idx = labels.index(name)
+        if idx in review:
+            raise ValueError("duplicate review")
+        review[idx] = review_model(read(path), results[idx], arms[idx][1])
+    return dict(
+        labels=labels,
+        groups=GROUPS,
+        results=results,
+        gained=gained,
+        breakdown=breakdown,
+        review=review,
+    )
 
 
 def render(model):
@@ -95,7 +134,10 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--arm", nargs=2, metavar=("NAME", "SCORE"), action="append", required=True)
     parser.add_argument("--errors", nargs=2, metavar=("NAME", "AUDIT"), action="append", default=[])
+    parser.add_argument(
+        "--review", nargs=2, metavar=("NAME", "REVIEW"), action="append", default=[]
+    )
     args = parser.parse_args()
-    html = render(summary(args.arm, args.errors))
+    html = render(summary(args.arm, args.errors, args.review))
     with args.output.open("x", encoding="utf-8") as handle:
         handle.write(html)

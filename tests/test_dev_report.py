@@ -1,9 +1,10 @@
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from pxrd.refit.report import GROUPS, TOTAL, read, render, score, summary
+from pxrd.refit.report import GROUP_NAMES, GROUPS, TOTAL, read, render, score, summary
 
 
 def official(first):
@@ -74,3 +75,30 @@ class TestReport(unittest.TestCase):
         self.b.write_text(json.dumps(data))
         with self.assertRaises(ValueError):
             summary(self.arms, [])
+
+    def test_review_is_aggregate_and_must_match_the_official_score(self):
+        groups = {k: dict(n=0, errors=0, wrong_count=0) for k in GROUP_NAMES}
+        groups["weak"].update(n=TOTAL, errors=TOTAL - 2)
+        matrix = [[0] * 4 for _ in range(4)]
+        for i, size in enumerate(GROUPS):
+            matrix[i][i] = size
+        data = dict(
+            groups=groups,
+            confusion=matrix,
+            official_sha256=hashlib.sha256(self.a.read_bytes()).hexdigest(),
+            unused="private-value",
+        )
+        self.errors.write_text(json.dumps(data))
+        model = summary(self.arms, [], [("baseline", self.errors)])
+        self.assertNotIn("private-", render(model))
+        self.assertEqual(model["review"][0]["bins"][2], [TOTAL, TOTAL - 2, 0])
+        with self.assertRaises(ValueError):
+            summary(self.arms, [], [("</script>", self.errors)])
+        groups["weak"]["wrong_count"] = 1
+        self.errors.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            summary(self.arms, [], [("baseline", self.errors)])
+        matrix[0] = [0, GROUPS[0], 0, 0]
+        self.errors.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            summary(self.arms, [], [("baseline", self.errors)])

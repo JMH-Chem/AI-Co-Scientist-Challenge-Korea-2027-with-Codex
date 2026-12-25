@@ -14,9 +14,7 @@ from pathlib import Path
 
 from pxrd.prototypes.report import validate
 from pxrd.refit.lineup import check, digest
-from pxrd.refit.report import GROUPS, TOTAL, read, score, unique
-
-GROUP_NAMES = ("generated", "difficult_fit", "weak", "disagreement", "remaining")
+from pxrd.refit.report import GROUP_NAMES, GROUPS, TOTAL, read, score, unique
 
 
 def records(path):

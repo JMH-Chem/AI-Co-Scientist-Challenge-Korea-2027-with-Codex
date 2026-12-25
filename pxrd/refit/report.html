@@ -27,7 +27,7 @@ label{font-size:14px;min-width:0}
 label:before,.key:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;background:#046858;border-radius:2px}
 label:first-child:before{background:#839aa4}
 button:hover{background:#ecf5f3}
-button:focus-visible,select:focus-visible{outline:3px solid #b15d15;outline-offset:2px}
+input:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid #b15d15;outline-offset:2px}
 .paired{background:#f4f7f6;padding:12px;border-radius:9px;text-align:center;margin:14px 0;gap:0}
 .paired div+div{border-left:1px solid #d8e2df}
 .paired b{font-size:23px;line-height:1.4;display:block}
@@ -44,6 +44,13 @@ button:focus-visible,select:focus-visible{outline:3px solid #b15d15;outline-offs
 .errors{display:flex;height:20px;margin:12px 0}
 .errorlabels{display:flex;flex-wrap:wrap;gap:4px 18px}
 .key:before{background:var(--ink)}
+.scope{display:flex;align-items:center;gap:15px;margin:12px 0;flex-wrap:wrap}
+.scope input{min-width:110px;flex:1;accent-color:#046858;cursor:pointer}
+#review .selected{background:#e2f2ee}
+#review td:first-child{font-weight:600}
+#matrix td.diag{background:#e2f2ee;font-weight:700}
+#matrix td.off{color:#a14928;background:#fcefe6}
+#matrix td.zero{color:#798789}
 details summary{cursor:pointer;font-weight:700;font-size:19px}
 table{font-size:14px;width:100%;text-align:right;white-space:nowrap;border-collapse:collapse;margin:14px 0}
 th,td{padding:7px 8px;border-bottom:1px solid #e4ebea}
@@ -72,6 +79,17 @@ footer{padding:4px 3px 14px}
 </section>
 <section id="audit" hidden><h2 id="auditTitle"></h2><div class="errors" id="strip" aria-hidden="true"></div>
 <div class="errorlabels" id="legend"></div><p>시료마다 처음 실패한 단계 한 곳에만 집계했습니다. 필요한 구조가 DB에 없어도 새 후보를 생성해 정답을 얻은 시료는 제외됩니다.</p></section>
+<section id="review" hidden>
+<h2 id="reviewTitle"></h2>
+<p>관측값과 예측으로 정한 우선순위에 따라 재검토 범위를 바꿔 보세요. 각 시료는 처음 해당하는 한 줄에만 포함됩니다.</p>
+<div class="scope"><label for="budget">검토 범위</label><input type="range" min="1" max="5" value="3" step="1" id="budget"><output id="range" for="budget"></output></div>
+<div class="paired" id="priority" aria-live="polite"></div>
+<div class="scroll"><table><thead><tr><th>검토 사유</th><th>시료</th><th>오답</th><th>오답률</th><th>상 수 오판</th></tr></thead><tbody id="buckets"></tbody></table></div>
+<p>기존 공식 점수를 본 뒤 설계한 사후 분석입니다. 검토 범위에 오답이 포함되어도 다시 맞힐 수 있다는 보장은 없습니다. 어느 범위를 선택해도 평가 대상은 전체 2,000건입니다.</p>
+<details open><summary>실제 상 수와 예측 상 수</summary>
+<div class="scroll"><table><thead><tr><th>실제 ↓ &nbsp; 예측 →</th><th>1상</th><th>2상</th><th>3상</th><th>4상</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<p id="phaseNote"></p></details>
+</section>
 <section><details open><summary>단계별 정답 수</summary>
 <div class="scroll"><table><thead><tr><th>방법</th><th>1상</th><th>2상</th><th>3상</th><th>4상</th><th>전체</th><th>복원율</th></tr></thead><tbody id="scores"></tbody></table></div>
 <small>기존 398만 구조 DB로 A~W80을 비교했습니다. AF는 CFID-AFLOW-1을 추가한 DB입니다. N은 NOMAD AFLOW, Alexandria PBEsol·SCAN과 MP 스냅샷을 더했습니다. H는 과거 OQMD, JARVIS와 COD를, J는 AFLOW의 다른 계산 단계까지 더했습니다.</small>
@@ -82,7 +100,7 @@ footer{padding:4px 3px 14px}
 <script>
 'use strict';
 const el=id=>document.getElementById(id);
-const {labels,groups,results,gained,breakdown}=JSON.parse(el('data').textContent);
+const {labels,groups,results,gained,breakdown,review={}}=JSON.parse(el('data').textContent);
 const sum=v=>v.reduce((a,b)=>a+b,0), totals=results.map(sum), total=sum(groups);
 const bestId=totals.indexOf(Math.max(...totals)), fmt=n=>n.toLocaleString('ko-KR');
 const percent=(a,b=total)=>(100*a/b).toFixed(2)+'%';
@@ -103,6 +121,42 @@ labels.forEach((s,i)=>{
  [s,...results[i].map(fmt),fmt(totals[i]),percent(totals[i])].forEach(x=>node(r,'td',x));
 });
 method.value=bestId;
+function reviewAt(b){
+ const group=review[b];
+ el('review').hidden=!group;
+ if(!group)return;
+ el('reviewTitle').textContent=labels[b]+' · 오답이 집중된 조건';
+ const names=['생성 구조 사용','공개 구조 적합 불량·보정','약한 상','F와 FB의 후보 불일치','나머지'];
+ const {bins,matrix}=group;
+ const cut=Number(el('budget').value), kept=bins.slice(0,cut);
+ const cases=sum(kept.map(x=>x[0])), caught=sum(kept.map(x=>x[1])), misses=total-totals[b];
+ el('range').textContent=cut===5?'전체':(cut===1?'1순위':'1~'+cut+'순위');
+ el('budget').setAttribute('aria-valuetext',el('range').textContent);
+ el('priority').replaceChildren();
+ [['검토할 시료',cases,total],['포함된 오답',caught,misses],['검토 범위 내 오답',caught,cases]].forEach(([s,x,n])=>{
+  const cell=node(el('priority'),'div',s);
+  node(cell,'b',n?percent(x,n):'—');
+  node(cell,'small',fmt(x)+' / '+fmt(n)+'건');
+ });
+ el('buckets').replaceChildren();
+ bins.forEach(([n,e,k],i)=>{
+  const row=node(el('buckets'),'tr','',i<cut?'selected':'');
+  [names[i],fmt(n),fmt(e),n?percent(e,n):'—',fmt(k)].forEach(v=>node(row,'td',v));
+ });
+ el('matrix').replaceChildren();
+ let below=0,above=0;
+ matrix.forEach((line,i)=>{
+  const row=node(el('matrix'),'tr');
+  node(row,'th',(i+1)+'상').scope='row';
+  line.forEach((v,j)=>{
+   node(row,'td',fmt(v),j===i?'diag':(v?'off':'zero'));
+   if(j<i)below+=v;
+   if(j>i)above+=v;
+  });
+ });
+ el('phaseNote').textContent='상 수는 '+fmt(total-below-above)+'건에서 일치했습니다. 적게 고른 경우는 '+below+'건, 많게 고른 경우는 '+above+'건입니다. 앞의 첫 실패 분류에서 상 수 선택 오류는 정답 조합을 보존한 경우에만 셉니다.';
+}
+el('budget').oninput=()=>reviewAt(Number(method.value));
 function update(){
  const a=Number(base.value),b=Number(method.value);
  const count=[gained[a][b],gained[b][a],totals[b]-totals[a]];
@@ -124,6 +178,7 @@ function update(){
   node(r,'div',signed((d*100/size).toFixed(2))+'%p','delta '+(d>0?'gain':d<0?'loss':''));
  });
  [...el('scores').rows].forEach((r,i)=>r.classList.toggle('selected',i===b));
+ reviewAt(b);
  const errors=breakdown[b];el('audit').hidden=!errors;
  if(!errors)return;
  el('auditTitle').textContent=labels[b]+' · 오답 '+sum(errors)+'건';
