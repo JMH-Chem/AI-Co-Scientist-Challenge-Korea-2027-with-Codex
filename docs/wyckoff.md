@@ -103,3 +103,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 wyckoff || exit 1
 done
 ```
+
+## 원본 포함 별도 점검
+
+1,200건에서 최초 조건을 만족한 생성물이 없었다. 기존 정답 1,190건(600·200·196·194건)과 예측을 유지했다. 동결 목록 SHA-256은 `9c5549d6ad87d8a2b2d1e8466e3745d7dfc50dbe5e9964fc93f733bd1d3d8d5c`다.
