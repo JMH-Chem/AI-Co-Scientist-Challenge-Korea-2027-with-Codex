@@ -57,3 +57,7 @@ for bank in full miss cross; do
 done
 # 세 조건 통과 후 test로, 별도 점검 통과 후 각 DB의 predict로 진행한다.
 ```
+
+### 추출 재현
+
+원래 압축본에서 새 경로로 다시 추출한 원형 15,470개와 기존 `mono.json`을 직접 비교했다. 두 파일의 모든 바이트가 일치했다. SHA-256은 `078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46`이다.
