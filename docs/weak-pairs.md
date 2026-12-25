@@ -75,3 +75,15 @@ python -W ignore -m pxrd.refit.weak_pairs_score ../weakpairs "$draw" "$frozen" -
 | inputs/samples.json | `0f7ec179d8b900a158b74d766f19f1358c404c79136e689fadf59ed32018bec9` |
 | inputs/profiles.npz | `8917708bbede31a332cccba40bf840398d4038f20ed8a84aa481187391244f59` |
 | 내부 720 × 8,501 관측 배열 | `22de8637007404b0d4890e1dfb2fe6ca729125e9c5b4f6c107e78ec81d684318` |
+
+## 집계 그림
+
+[HTML 생성기](../pxrd/refit/weak_pairs_report.py)는 등록한 집계 해시와 조건별·상 수별 합계, 주 비교의 결정별 차이 분포와 검정 확률이 맞는지 확인한다. 원소 이름·원자 배치·관측 ID와 정답 행이 없는 [보기 화면](../pxrd/refit/weak_pairs.html)을 한 파일로 저장한다. 실제 방법과 조건을 바꿔 완전 정답, 대상 상 회수, 상 수 과소·과대를 비교할 수 있다. 0% 대조의 상 수는 약한 상이 있을 때의 상 수보다 하나 작다. CSV의 `phase_count_before_removal`은 제거 전 상 수다. 전체와 두 부분 집계를 함께 내보내므로 이들을 더하지 않는다.
+
+```bash
+cd "$root"
+# score.json을 검증하고 그 해시를 result로 지정한다.
+python -m pxrd.refit.weak_pairs_report weakpairs/score.json "$result" pxrd-weak-pairs.html
+```
+
+[집계 및 출력 시험](../tests/test_weak_pairs_report.py)에서는 4상에서 과대가 발생하거나 0%에서 완전 정답과 오탐이 겹치는 등 불가능한 입력, 변경된 해시, 미등록 열을 거부하는지 확인했다. 실제 결과를 보기 전에 모형 자료로 1,220·376·320픽셀 폭에서 대조 방법·판정 기준·상 수의 변경과 초기화, 162행 CSV의 모든 건수를 확인했다.

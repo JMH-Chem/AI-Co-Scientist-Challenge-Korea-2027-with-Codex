@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>약한 상을 어디까지 찾을 수 있을까 · PXRD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#122e33;font:16px/1.54 system-ui,"Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:32px 22px 54px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid #bdcece;padding-bottom:15px;margin-bottom:25px;flex-wrap:wrap}
+header b{letter-spacing:.12em;font-weight:850}header span{font-size:14px;font-weight:650;color:#546a70}
+h1{font-size:clamp(27px,4.2vw,44px);line-height:1.23;letter-spacing:-.052em;margin:0 0 14px}
+h2{font-size:23px;line-height:1.35;letter-spacing:-.032em;margin:0 0 8px}
+h3{font-size:18px;line-height:1.33;margin:0}
+p{margin:0 0 12px;max-width:860px}
+.desc,.note{color:#475f64}.note{font-size:14px}.tag{font-size:13px;font-weight:750;letter-spacing:.02em;color:#07635e;display:block;margin-bottom:7px}
+section,.plot{background:white;padding:24px;border:1px solid #d3dfdd;border-radius:14px;margin-top:20px}
+.primary{background:#103c40;color:white;border:none}
+.primary p{font-size:14px;color:#d1e7e5;margin:0}.primary .tag{color:#85dad2}
+.tiles{margin:19px 0 14px;display:grid;grid-template-columns:1.2fr .86fr 1.2fr .84fr}
+.tile{display:flex;flex-direction:column;gap:2px;border-left:1px solid #467074;padding:0 18px}
+.tile:first-child{padding-left:0;border:0}.tile b{font-size:clamp(18px,2.1vw,24px);letter-spacing:-.029em}.tile span{font-size:14px;color:#c3dfdc}
+.pickers{display:flex;align-items:end;flex-wrap:wrap;gap:13px;margin:20px 0 15px}
+label{display:grid;gap:5px;font-size:14px;font-weight:680;flex:1 1 140px}
+select,button{background:#fff;border:1px solid #a6bcbb;border-radius:7px;color:inherit;font:inherit;font-size:15px;min-height:44px;padding:7px 10px;cursor:pointer;width:100%}
+button{background:#ecf5f2;font-weight:680;width:auto}button:hover{background:#deefea}button:focus-visible,select:focus-visible{outline:3px solid #ce650c;outline-offset:2px}
+.duo{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.plot{padding:17px;margin:0;border-color:#d8e4e3;background:#fcfdfd}
+.plot p{font-size:14px;color:#577078;margin:5px 0 0}
+.key{margin:9px 0 14px;display:flex;gap:19px;font-size:14px;font-weight:700}
+.dot{display:inline-block;width:11px;height:11px;margin-right:6px;border-radius:50%;background:#126798}.dot.second{background:#ab491a;border-radius:2px}
+.barRow{display:grid;grid-template-columns:43px minmax(0,1fr) 67px;align-items:center;line-height:1.2;font-size:14px;margin:15px 0}
+.barRow:last-child{margin-bottom:6px}.barRow>b{font-size:15px}
+.track{position:relative;display:grid;gap:6px;padding:4px 0;background:linear-gradient(to right,#d2dedf 1px, transparent 1px) 0/25% 100%;border-right:1px solid #d2dedf}
+.track div{height:13px;background:#126798;border-radius:0 3px 3px 0}
+.track div+div{background:repeating-linear-gradient(125deg,#ab491a 0,#ab491a 4px,#cd7044 4px,#cd7044 6px)}
+.values{text-align:right;line-height:1.45;color:#125780;font-weight:700;font-size:14px}.values span{display:block;color:#963e12}
+.axis{display:flex;justify-content:space-between;color:#54686b;margin:16px 63px 0 41px;font-size:12px}
+#meaning{margin:13px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px;border-bottom:1px solid #dce6e3;text-align:right}
+th{font-weight:680}thead{background:#edf3f1;color:#39585c}
+th:first-child,td:first-child{text-align:left}tr:last-child td,tbody tr:last-child th{border-bottom:0}
+tr.hi{background:#eef6fb}tr.alt{background:#fff2e9}
+.groupHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:23px 0 12px}
+.groupHeader button{font-size:14px}
+.readme{font-size:15px}.readme p{margin:10px 0 0}.readme b{color:#154d50}
+footer{margin:20px 0;color:#4f656a;font-size:13px}
+code{overflow-wrap:anywhere;word-break:break-all}.focus{background:#eef4ef;padding:12px 15px;border-radius:7px;margin:12px 0}
+@media(max-width:800px){.duo{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr;row-gap:15px}.tile:nth-child(odd){padding-left:0;border:0}.tile{padding-right:0;min-width:0}.pickers label{flex-basis:40%}.pickers button{flex:1 1 100%}}
+@media(max-width:550px){main{padding:18px 11px 36px}section{padding:16px 12px}header{gap:5px;margin-bottom:19px}h2{font-size:20px}h3{font-size:17px}.plot{padding:12px}.tile{padding-left:10px}.tile b{font-size:17px}.tile span{font-size:12px}.tiles{grid-template-columns:1.16fr 1fr}.barRow{grid-template-columns:38px minmax(0,1fr) 54px}.axis{margin-right:50px;margin-left:35px}.barRow>b,.values{font-size:13px}th,td{padding:8px 3px;font-size:13px}th:first-child{width:28%}.pickers{gap:8px}body{font-size:15px}.note{font-size:13px}.pickers select{font-size:14px;padding:6px}label{min-width:0}select{min-width:0}#rates th:first-child{width:auto}}
+@media print{body{background:white}main{padding:0}.primary{background:#fff;color:#122e33;border:1px solid gray}.primary p,.primary .tag,.tile span{color:#122e33}.track>div{print-color-adjust:exact}button{display:none}.plot,table,.primary{break-inside:avoid}}
+</style></head>
+<body><main>
+<header><b>PXRD / J</b><span>별도 합성 실험 · 결정 80개 · 관측 720건</span></header>
+<h1>약한 상을 어디까지 찾을 수 있을까?</h1>
+<p class="desc">모든 원본 구조가 공개 DB에 있는 조건입니다. 같은 결정의 피크를 네 가지 높이로 바꾸고, 다른 상이 그 결정의 두 원소를 모두 포함하는 경우와 한 원소가 빠지는 경우를 비교했습니다. 대회 개발용 점수와 구분해서 보세요.</p>
+<section class="primary" aria-label="사전 지정 주 비교">
+<span class="tag">사전에 정한 주 비교 · 공유 환경 1%와 3%</span>
+<h2>약한 상 재검색 전후의 완전 정답</h2>
+<div class="tiles" id="primary"></div>
+<p id="primaryNote"></p>
+</section>
+<section>
+<span class="tag">보조 비교 · 피크 높이와 원소 조건</span><h2>같은 결정을 넣고 방법을 바꿔 보기</h2>
+<p class="note">세로로 나열한 1~30%는 가장 강한 공존 상 대비 대상 결정의 최대 피크 높이입니다. 막대의 가로 길이가 각 조건에서의 비율입니다.</p>
+<div class="pickers">
+<label>먼저 볼 방법<select id="a"></select></label>
+<label>비교할 방법<select id="b"></select></label>
+<label>판정 기준<select id="metric"><option value="exact">모든 상 정답</option><option value="certain">대상 상 회수</option><option value="under">상 수 과소</option><option value="over">상 수 과대</option></select></label>
+<label>실제 상 수<select id="strata"><option value="">3상과 4상</option><option value="-k3">3상</option><option value="-k4">4상</option></select></label>
+<button type="button" id="reset">처음 비교</button>
+</div>
+<div id="legend" class="key"></div>
+<div class="duo" id="plots" aria-live="polite"></div>
+<p id="meaning" class="note"></p>
+<div class="groupHeader"><h3 id="tableHeading">여섯 방법의 건수</h3><button id="export">전체 집계 CSV 저장</button></div>
+<table id="rates" aria-labelledby="tableHeading"></table>
+<p class="note" id="tableNote"></p>
+</section>
+<section>
+<span class="tag">음성 대조 · 공유 환경 0%</span>
+<h2>그 결정을 뺐을 때의 오탐</h2>
+<p class="note" id="blankNote"></p><table id="blank" aria-label="결정을 제거한 대조군의 결과"></table>
+<p class="note">오탐은 실제로 뺀 결정과 일치하는 상을 다시 제시한 경우입니다. 다른 상 대신 그 결정을 넣으면 상 수가 맞아도 오탐입니다.</p>
+</section>
+<section class="readme"><h2>읽는 방법</h2>
+<p><b>원소 조건</b> · 공유 환경에서는 대상 결정을 빼도 원소 목록이 유지됩니다. 고유 원소 환경에서는 목록의 한 원소를 해당 결정만 설명할 수 있습니다. 두 환경에서 전체 원소 종류 수를 맞췄지만 공존 상 하나도 바뀝니다. 관측 차이 전부를 원소 목록 탓으로 돌릴 수는 없습니다.</p>
+<p><b>방법</b> · P는 정밀 회절선 검색, RM은 격자 보정을 포함한 비교입니다. F는 약한 상을 다시 탐색하고 FB는 빈도와 동치 후보의 지지를 고려합니다. WINDOW는 생성물의 개선이 한 구간에 집중되는지 확인하고 VARIANTS는 격자와 원자 배치 후보를 추가로 비교합니다.</p>
+<p><b>검증 범위</b> · 원본 360개는 앞선 합성 실험의 기약 조성 41,209종과 겹치지 않습니다. 하나의 대상 결정으로 만든 아홉 관측은 독립 표본 아홉 개가 아닙니다. 합성 결과로 방법이나 임계값을 조정하지 않았습니다.</p>
+</section>
+<footer>J 공개 구조 4,639,427개 · 공식 개발용 및 본선 자료와 분리된 합성 비교<br>집계 SHA-256 <code id="source"></code></footer>
+</main>
+<script type="application/json" id="data">__PANEL__</script>
+<script>
+'use strict';
+const by=id=>document.getElementById(id), panel=JSON.parse(by('data').textContent);
+const {primary:p,groups:t,methods:arms}=panel, heights=[1,3,10,30];
+const nm={shared:'원소 공유',unique:'고유 원소 있음'};
+const num=n=>Number(n.toFixed(3)).toString(), signed=n=>(n>0?'+':'')+num(n);
+const pct=(v,n)=>num(100*v/n)+'%';
+const both=m=>t['shared-1'][m].exact+t['shared-3'][m].exact;
+const item=(label,v)=>'<div class="tile"><span>'+label+'</span><b>'+v+'</b></div>';
+by('primary').innerHTML=item('RM → F · 160건 중',both('RM')+' → '+both('F')+'건')+
+ item('정답률 차이',signed(p.delta_pp)+'%p')+item('95% 재표집 구간',p.ci_pp.map(signed).join(' ~ ')+'%p')+
+ item('얻음 / 잃음',p.gain+' / '+p.loss+'건');
+by('primaryNote').textContent='한 결정의 두 관측을 묶어 3상과 4상에서 각각 40개씩 10,000회 재표집했습니다. 결정 단위로 두 방법의 결과를 바꿔 놓는 양측 검정의 p값은 '+ (p.p<0.001?p.p.toExponential(3):Number(p.p.toFixed(5)))+'입니다. 아래에서 조건을 바꿔도 이 비교는 유지됩니다.';
+by('source').textContent=panel.digest;
+for(const id of ['a','b'])for(const arm of arms)by(id).add(new Option(arm,arm));
+const rowClass=m=>m===by('a').value?'hi':m===by('b').value?'alt':'';
+const table=(target,headers,fn)=>{
+ by(target).innerHTML='<thead><tr>'+headers.map(k=>'<th scope="col">'+k+'</th>').join('')+'</tr></thead><tbody>'+
+ arms.map(m=>'<tr class="'+rowClass(m)+'"><th scope="row">'+m+'</th>'+fn(m).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody>';
+};
+function draw(){
+ const a=by('a').value,b=by('b').value,s=by('strata').value,metric=by('metric').value;
+ const val=key=>t[key+s],n=val('shared-1').P.n;
+ by('legend').innerHTML='<span><i class="dot"></i>'+a+'</span><span><i class="dot second"></i>'+b+'</span>';
+ by('plots').innerHTML=Object.keys(nm).map(c=>{
+ const note=c==='shared'?'두 원소를 다른 상에서도 관찰':'한 원소는 대상 결정에만 존재';
+ let body='<div class="axis"><span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span></div>';
+ for(const h of heights){
+  const cell=val(c+'-'+h),x=pct(cell[a][metric],n),y=pct(cell[b][metric],n);
+  body+='<div class="barRow" aria-label="높이 '+h+'%, '+a+' '+x+', '+b+' '+y+'"><b>'+h+'%</b><div aria-hidden="true" class="track"><div style="width:'+x+'"></div><div style="width:'+y+'"></div></div><div class="values">'+x+'<span>'+y+'</span></div></div>';
+ }
+ return '<article class="plot"><h3>'+nm[c]+' · 조건당 '+n+'건</h3><p>'+note+'</p>'+body+'</article>'
+ }).join('');
+ const info={exact:'상 수가 같고 모든 구조가 일대일로 맞은 비율입니다.',certain:'대상 결정이 최대 일대일 대응에 반드시 포함된 비율입니다. 다른 결정이 틀려도 셉니다.',under:'실제보다 적은 수의 상을 낸 비율입니다. 낮을수록 좋습니다.',over:'실제보다 많은 수의 상을 낸 비율입니다. 제출 상한이 4개여서 실제 4상에서는 항상 0입니다.'};
+ by('meaning').textContent=info[metric];
+ by('tableHeading').textContent=by('metric').selectedOptions[0].text+' · 공유 / 고유 원소 있음';
+ table('rates',['방법',...heights.map(h=>h+'%')],m=>heights.map(h=>val('shared-'+h)[m][metric]+' / '+val('unique-'+h)[m][metric]));
+ by('tableNote').textContent='각 칸은 '+n+'건씩을 비교한 두 건수입니다. 앞은 공유, 뒤는 고유 원소가 있는 환경입니다.';
+ by('blankNote').textContent='선택한 환경에서 한 상을 뺐습니다. 실제 '+(s==='-k3'?'2상':s==='-k4'?'3상':'2상과 3상')+'으로 구성된 '+n+'건입니다.';
+ table('blank',['방법','완전 정답','과소','과대','오탐'],m=>{const d=val('shared-0')[m];return [d.exact,d.under,d.over,d.absent_fp]});
+}
+function reset(){by('a').value='RM';by('b').value='F';by('metric').value='exact';by('strata').value='';draw()}
+for(const id of ['a','b','metric','strata'])by(id).addEventListener('change',draw);
+by('reset').onclick=reset;
+by('export').onclick=()=>{
+ const fields=['n','exact','certain','ambiguous','under','over','absent_fp'];
+ const rows=[['context','peak_percent','phase_count_before_removal','method',...fields]];
+ for(const suffix of ['', '-k3', '-k4'])for(const c of Object.keys(nm))for(const h of (c==='shared'?[0,...heights]:heights)){
+  for(const m of arms){const d=t[c+'-'+h+suffix][m];rows.push([c,h,suffix?suffix.slice(2):'all',m,...fields.map(k=>d[k]??'')])}
+ }
+ const file=new Blob([rows.map(r=>r.join(',')).join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(file),link=document.createElement('a');
+ link.href=url;link.download='pxrd-weak-phase-aggregates.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+reset();
+</script></body></html>
