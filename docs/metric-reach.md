@@ -105,3 +105,13 @@ done
 ### ROOT 출처 제외 조정의 재개 전 확인
 
 [ABLATION에서와 같은 셸 중단](ablation.md#출처-제외-조정의-채점-전-중단과-재개)이 앞서 같은 버전을 열어 둔 ROOT의 출처 제외에서도 발생했다. 예측은 600건까지 완료했다. 입력 목록은 `5ecfbdf5f914cd193b714eb58d8c1fd9ae2be2fe32fdb59eea47e53900ba3f18`, 출력은 `3789d08a401df36f4aee394af1616e7d7cef1adf9c5025a9031400d7c65dcebe`다. 교체된 경우가 없어 ABLATION과 같은 예측 해시다. [합성 전용 재개 검사](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/3594b5c)를 통과해야 집계한다.
+
+### ROOT 출처 제외 조정과 별도 점검 결정
+
+완성된 600건의 입력·출력 및 순서를 검증하고 동결한 뒤 집계했다. 편차 조건 86건에서 재적합 후 78건을 재검토했다. 후보 1,465개를 조사하고 370개를 선별했지만 최종 교체는 없었다. 250·65·66·64건으로 총 445건을 유지했다. 동결 목록은 `2be72b0167be94bd0a368e3486ef6f115b5e269f8746240734bc3c7219e37965`다. 세 조정 조건이 통과되어 기존과 같은 조건으로 별도 합성 점검을 연다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" test "$bank" 1 root || exit 1
+done
+```

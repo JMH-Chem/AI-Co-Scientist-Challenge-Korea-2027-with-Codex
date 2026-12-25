@@ -55,3 +55,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 2 ablation || exit 1
 done
 ```
+
+## 원본 포함 별도 점검
+
+1,200건 중 최초 기준에 든 141건, 다시 맞춘 뒤 127건, 한 상을 선택할 수 있었던 8건에 대해 32회 요청하고 158개 후보를 비교했다. 교체 없이 1,190건(600·200·196·194건)을 유지했다. 동결 목록 SHA-256은 `76430eef8ef7db30023da1a27a09dc0e5ef6bce03ce60c0f263c9d161b6b5996`이다.
