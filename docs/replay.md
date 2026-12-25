@@ -681,3 +681,10 @@ for method in reindex variants; do
         "$dev" "$root/score/bin/python" "$root/replay-score-n-$method" "n-$method" || exit 1
 done
 ```
+
+두 개의 재현 ZIP을 별도 폴더에 풀고 개발용 패키지의 전체 해시를 다시 확인해 로컬 공식 채점을 진행했다. N REINDEX는 1,757건(87.85%, 945·300·261·251건), N VARIANTS는 1,760건(88.00%, 946·300·262·252건)이었다. 두 경우 모두 pymatgen의 좌표 반올림 경고 17개가 있었다. 각 결과는 기존 점수 파일과 시료별 정오를 포함한 모든 바이트가 일치했다.
+
+| N의 재채점 | 결과 파일 SHA-256 |
+|---|---|
+| REINDEX | `1bdb7b78e5b88ac95c05a7149fc669bef92dcc90ed367a58c247b9c964067c3c` |
+| VARIANTS | `d2ab0a6ba53d6589c1a5fca7a53bc19ed3e862a938f3afdf491003084aa0dec7` |
