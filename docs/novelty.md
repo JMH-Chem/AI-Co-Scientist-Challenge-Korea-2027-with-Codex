@@ -69,3 +69,26 @@ python -m pxrd.refit.novelty novelty --freeze
 |---|---|
 | 원본·세기·시료·곡선 표지 5개 파일의 목록 `draw.sha256` | `b05c4416c8292b4bc1600481d7fb655a01ba8571b5133807aa358f1dd850ba61` |
 | 600×8,501 회절 패턴 배열의 실제 바이트 | `3d7c38937ba03f21990fb3a602bfb4913ad957f2693e96eecd06ac5f247fae58` |
+
+## 추가 검증 계획 · 기존 예측에서 생성 상을 다시 찾는 효과
+
+[N의 개발용 REINDEX 결과](axial-index.md#n의-reindex-공식-개발용-채점)를 확인한 뒤, 이 600건의 합성 점수는 아직 하나도 열지 않은 시점에 정한 보조 분석이다. 여덟 방법의 예측과 주 비교는 그대로 유지한다. 결과를 보고 바꾸는 일을 막기 위해 **기존 여덟 예측을 먼저 동결한 다음, 채점 전 J REINDEX 한 가지를 별도로 동결**한다. 주 비교와 달리 J 내부에서 이전 생성물을 바꾼 효과를 본다. N의 개발용 성적과 같은 모집단에서의 재현으로 해석하지 않는다.
+
+- 기존 개발용·합성에서 고정한 [REINDEX의 규칙](axial-index.md#reindex--생성-상을-입력에서-다시-지표화하기)을 모두 유지한다. 추가 원형 세 자료는 공개 자료이며 진단용 분류와 정답을 사용하지 않는다. 기존 조사에 사용한 원형이 합성 원본과 같은 구조군일 수 있다.
+- J RECONSIDER 대비 J REINDEX에서 두 누락 묶음 400건의 완전 정답 손익과 가린 상 자체의 복원 손익을 구분한다. 200건씩 두 묶음으로도 나누고, 공통 200건을 대조로 둔다. 상 수별 및 약한 상 조건은 탐색용으로만 기록한다. 이 결과를 보고 조정·문턱 선택이나 개발용 적용 여부를 바꾸지 않는다.
+- [새 추론 명령](../scripts/novelty_reindex.sh)은 주 비교의 동결 목록을 확인하고 주 채점 결과가 있으면 중단한다. [별도 검증](../pxrd/refit/novelty_index.py)은 원래 여덟 구성과 입력 및 추가 결과의 동결 해시를 확인한다. J WINDOW와 J RECONSIDER에 대한 모든 집단의 대조 결과가 주 분석에 기록한 수와 같아야 한다.
+
+```bash
+# novelty/frozen.json 해시를 등록한 뒤, 주 채점 명령을 실행하기 전에 수행한다.
+bash "$repo/scripts/novelty_reindex.sh" "$root" "$draw_sha" "$freeze_sha" 1 \
+    > novelty/reindex.log 2>&1
+grep -c PXRD_AUDIT_ACTIVE novelty/reindex.log
+if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' novelty/reindex.log; then exit 1; fi
+python -m pxrd.refit.novelty_index novelty "$draw_sha" "$freeze_sha" --freeze
+# novelty/reindex.json의 해시를 등록하고 extra_sha에 지정한 뒤 주 분석을 채점한다.
+(cd xdb && python -W ignore -m pxrd.refit.novelty ../novelty \
+    --score "$draw_sha" "$freeze_sha" --workers 1 > ../novelty/score.json)
+score_sha=$(sha256sum novelty/score.json | cut -c1-64)
+(cd xdb && python -W ignore -m pxrd.refit.novelty_index ../novelty "$draw_sha" "$freeze_sha" \
+    --score "$extra_sha" "$score_sha" --workers 1 > ../novelty/reindex-score.json)
+```
