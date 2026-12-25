@@ -35,3 +35,13 @@ python -W ignore -m pxrd.prototypes.overlap_reach > overlap-reach.json
 | 합계 | 78 | 33 | 47 | 38 | 6 / 1 | 7 / 15 / 9 |
 
 기존 생성물이 틀린 사례에서 삼방·육방 두 건을 더 찾았다. 전체 후보 선별의 손실 한 건은 이미 생성물이 맞았던 경우다. 확대 목록에 있었지만 OVERLAP에 없는 9건 중 6건은 기존 생성물도 틀렸던 경우다. **38건과 9건**으로 두 사전 조건을 통과했다. 이 단계의 결과는 최종 정답 증가량과 다르다. 집계 SHA-256은 `f14aeb8a117137743e5010b1271f0fe7cfd152cfa78ad741e42005a8da0f27b7`이다.
+
+## 정밀 보정
+
+[공통 실행기](../scripts/joint_study.sh)에서 아래와 같이 실행한다. 초기 셀 선별기를 제외한 원자 좌표와 기기 재적합, 공개 구조와 기존 생성 상에 대한 확인 및 수락 기준은 REINDEX의 것을 사용한다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 overlap || exit 1
+done
+```

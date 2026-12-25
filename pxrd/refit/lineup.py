@@ -54,6 +54,7 @@ RUNS.update(
     FOURIER=("fourier", ""),
     ROOT=("root", ""),
     FISHER=("fisher", ""),
+    OVERLAP=("overlap", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

@@ -33,6 +33,7 @@ VARIANTS = (
     "fourier",
     "root",
     "fisher",
+    "overlap",
     "edit",
 )
 
