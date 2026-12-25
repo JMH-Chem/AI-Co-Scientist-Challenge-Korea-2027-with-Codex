@@ -561,3 +561,15 @@ done
 공존 원소의 빈도를 적용해 원본 포함의 1,190/1,200건을 유지했다. 한 원본 제외에서는 SUB의 490건에서 513건으로 늘었다. 추가 채택 31건 중 23건을 새로 맞히고 잃은 정답은 없었다. 1·2·3·4상 정답은 각각 316·82·58·57건이다.
 
 동결 목록 SHA-256은 원본 포함 `bd17812355457ff9fe0caef992cddd0640cfa0e45d65d683aee3d390f068249c`, 한 개 제외 `f345617fc97c6e253e14f3c081065fa3a2822c1e1a8527c3615b54101de2fe20`이다. 두 분할의 주 조건을 통과했다. AFLOW-1 출처 전체 제외는 별도로 진단한다. 개발용에서는 이전에 통과한 치환 후보를 유지하고 마지막에 적용한다.
+
+### ANCHOR의 별도 합성 점검
+
+피크 대응으로 초기 격자를 고른 경우도 원본 포함 1,190/1,200건을 유지했다. 한 구조를 가리면 SUB에서 추가로 41건을 채택했다. 새 정답이 24건, 기존 정답 손실이 1건으로 490건에서 513건으로 늘었다. 1·2·3·4상 완전 정답은 314·82·59·58건이다. PARTNERS와 총점은 같지만 상 수별 결과와 손익이 다르다.
+
+동결 목록 SHA-256은 원본 포함 `ff26d0498a69fe4dc1515fa093e78529ebb5f91b8cb6bd46f7a5f2d63a1c9ee6`, 한 개 제외 `e72ecb5955526af455cb68ba725849a741c57c9deecce5d92d1c006238c0f30f`이다. N에서는 위에서 정한 순서대로 EXCHANGE의 제안을 보존하고 ANCHOR와 PARTNERS를 차례로 적용한다. 합성의 단독 순증을 개발용의 순증으로 더할 수 없다.
+
+```bash
+# ndb 경로에서 EXCHANGE까지 동결한 뒤 실행
+bash "$repo/scripts/substitute_predict.sh" n anchor 1 ../precision/donor-mask.bin exchange
+bash "$repo/scripts/substitute_predict.sh" n partners 1 ../precision/donor-mask.bin anchor
+```
