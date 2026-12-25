@@ -401,3 +401,11 @@ AFLOW-1을 통째로 숨긴 600건에서 WINDOW 410건, DIVERSEWINDOW 407건이�
 bash "$repo/scripts/diverse_window.sh" predict n 1 strict
 bash "$repo/scripts/diverse_window.sh" predict j 1 strict
 ```
+
+### J의 DIVERSE 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `418b2ecb02b42e283c72ca87887aeef1b448457928b757320b9df9b78015963d`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| DIVERSE | J FBV | 15 | 채점 | `5b17398acbe37acaf5f89c1d2fd26a8d98bd191b826539cd99b82e532a9974d6` |
