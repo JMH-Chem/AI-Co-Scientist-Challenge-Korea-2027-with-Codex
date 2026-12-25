@@ -71,3 +71,7 @@ done
 # 전체 비교를 통과한 경우 ndb와 jdb에서 각 태그에 대해 실행한다.
 bash "$repo/scripts/priority_study.sh" predict n 1
 ```
+
+### PRIORITY 평가 제외
+
+[결합 순서를 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/acc1bea)한 뒤 DIVERSEWINDOW가 [출처 전체 제외 조정](extension.md#diversewindow의-출처-전체-제외-조정-및-중단)에서 410건에서 407건으로 줄었다. 두 구성 방식이 모두 통과해야 한다는 기준에 따라 PRIORITY의 정답 대조와 개발용 채점을 진행하지 않는다. PROTECTED의 개별 기준은 유지한다.
