@@ -139,6 +139,7 @@ def reindex(
     integrate=False,
     simultaneous=False,
     share_elements=False,
+    test_bands=False,
 ):
     """Change only a poorly explained generated phase from the frozen baseline.
 
@@ -150,8 +151,8 @@ def reindex(
     validate_decisions(log, base)
     if not reconsider.inadequate(base):
         return base, Counter(preserved=1)
-    if share_elements and (integrate or simultaneous):
-        raise ValueError("shared element search cannot use other experimental checks")
+    if sum(map(bool, (share_elements, integrate, simultaneous, test_bands))) > 1:
+        raise ValueError("cannot combine with other experimental checks")
     stats = Counter(flagged=1)
     model = base["model"]
     parents = tuple(model["parents"])
@@ -193,6 +194,10 @@ def reindex(
     proposal, details = window.propose(y, db, level, public, finalists, protect_window=True)
     stats.update(details)
     label, candidate = adequacy.decision(log, public, proposal)
+    if test_bands:
+        from pxrd.prototypes import bands
+
+        return bands.decide(old, fit, level, log, base, proposal, label, stats)
     if integrate:
         from pxrd.prototypes import marginal
 
@@ -299,15 +304,22 @@ def main(args):
         ortho.initialize(rect)
         family = centering.libraries((ortho, variants.libraries(extra)[1]))
         solver = reindex
-    elif args.root or args.fisher or args.overlap or args.prefit or args.shared:
+    elif args.bands or args.root or args.fisher or args.overlap or args.prefit or args.shared:
         from functools import partial
 
         from pxrd.prototypes import ortho, variants
 
-        rect, extra = args.root or args.fisher or args.overlap or args.prefit or args.shared
+        if args.bands:
+            rect, extra, catalogue = args.bands
+        else:
+            rect, extra = args.root or args.fisher or args.overlap or args.prefit or args.shared
         cells.initialize(args.library)
         ortho.initialize(rect)
         family = (cells, ortho, *variants.libraries(extra))
+        if args.bands:
+            from pxrd.prototypes import wyckoff
+
+            family = (*family, *wyckoff.libraries(catalogue, wyckoff.DIGEST))
         if args.root:
             family = variants.square_root(family)
         if args.overlap:
@@ -318,7 +330,12 @@ def main(args):
             from pxrd.prototypes import prefit
 
             family = prefit.libraries(family)
-        solver = partial(reindex, simultaneous=bool(args.fisher), share_elements=bool(args.shared))
+        solver = partial(
+            reindex,
+            simultaneous=bool(args.fisher),
+            share_elements=bool(args.shared),
+            test_bands=bool(args.bands),
+        )
     elif args.ablation:
         from pxrd.prototypes import ablation
 
@@ -399,6 +416,13 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--centering", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="centered cells"
+    )
+    metrics.add_argument(
+        "--bands",
+        type=Path,
+        nargs=3,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF"),
+        help="exclude two bands",
     )
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")

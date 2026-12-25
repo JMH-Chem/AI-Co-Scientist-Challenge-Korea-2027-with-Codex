@@ -57,6 +57,7 @@ class LineupTest(unittest.TestCase):
             "SHARED",
             "WYCKOFF",
             "PARTITIONS",
+            "BANDS",
         ):
             self.assertNotIn(method, PRIMARY)
             self.assertEqual(RUNS[method], (method.lower(), ""))

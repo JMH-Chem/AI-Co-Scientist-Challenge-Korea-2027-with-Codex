@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,12 +54,19 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
-    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared)$ ]]; then
-        flags+=( "$lib/alex.json" "$lib/variants.json" )
+    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands)$ ]]; then
+        if [[ "$task" == bands ]]; then
+            flags+=( "$lib/alex.json" "$lib/variants.json" "$lib/wyckoff.json" )
+            extra+=( "$lib/wyckoff.json" )
+            printf '%s  %s\n' ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf \
+                "$lib/wyckoff.json" | sha256sum --quiet --check -
+        else
+            flags+=( "$lib/alex.json" "$lib/variants.json" )
+        fi
         extra+=( "$lib/alex.json" "$lib/variants.json" )
         printf '%s  %s\n' 2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081 "$lib/alex.json" \
             55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3 "$lib/variants.json" \
@@ -138,6 +145,10 @@ else
         "$out/final.jsonl" --workers "$jobs" "${flags[@]}"
 fi
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
+if [[ "$task" == bands && "$part" != predict ]]; then
+    python -m pxrd.prototypes.bands "$fit" "$primary" "$out/final.jsonl" "$out/ceiling.jsonl"
+    sha256sum "$out/ceiling.jsonl" >>"$out/frozen.sha256"
+fi
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
 if [[ "$part" == predict ]]; then
@@ -156,4 +167,12 @@ else
         python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$proposal" "$evidence" \
             --shift "$shift_kind" --workers "$jobs"
     ) >"$out/summary.json"
+    if [[ "$task" == bands ]]; then
+        ceiling=$(realpath "$out/ceiling.jsonl")
+        (
+            if [[ "$bank" == cross ]]; then cd ../afdb; fi
+            python -W ignore -m pxrd.prototypes.paired "$manifest" "$ceiling" "$proposal" "$evidence" \
+                --shift "$shift_kind" --workers "$jobs"
+        ) >"$out/increment.json"
+    fi
 fi

@@ -14,3 +14,16 @@
 6. 두 분할을 통과할 때만 J와 N에서 같은 방법을 실행한다. 기존 채점 목록 및 새롭게 채점하기로 등록한 방법과 각각 최소 두 관측이 다를 때만 입력과 예측을 사전에 동결한 뒤 개발용 로컬 공식 채점기를 실행한다. [COMBINED](combined.md)의 대상이나 결정에는 넣지 않는다. X, 조성 분리 600건과 [약한 상 반복 비교](weak-pairs.md)는 사용하지 않는다.
 
 WYCKOFF의 합성 조정 세 결과와 원본 포함 별도 점검 결과를 확인한 뒤에 정한 탐색 가설이다. 겹치는 원형도 있고 같은 합성 자료를 반복 사용하므로 조건을 만족하더라도 독립적인 일반화의 증거로 간주하지 않는다.
+
+## 구현과 재현
+
+[후보 지표화](../pxrd/prototypes/joint.py)에서 BANDS를 명시한 경우에만 [두 비교와 상한 대조](../pxrd/prototypes/bands.py)를 수행한다. 이전 제안의 생성물과 공개 조합을 같은 수치로 다시 적합했는지 확인하며, 두 구간 검사에서 기존 한 구간 비교와 편차·비용·전체 근거가 다르면 중단한다. [모형 시험](../tests/test_bands.py)은 떨어진 두 회절선으로만 설명된 곡선, 한 비교만 통과한 경우, 비용 때문에 상한을 넘는 경우와 동결 순서 오류를 포함한다.
+
+합성 입력·기존 예측과 여섯 사전의 입력을 [실행 스크립트](../scripts/joint_study.sh)에서 검사한다. `final.jsonl`과 상한만 복구한 `ceiling.jsonl`을 모두 동결한 다음 [동일한 짝지은 판정](../pxrd/prototypes/paired.py)을 두 번 실행한다. `summary.json`은 VARIANTS, `increment.json`은 상한을 적용한 대조에 대해 얻고 잃은 건수를 센다. 대조와 BANDS의 차이에는 다른 시료의 후보가 들어갈 수 없다.
+
+```bash
+# precision에서 기존 세 사전과 추가 대칭 사전을 준비한 뒤 실행한다.
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 bands || exit 1
+done
+```

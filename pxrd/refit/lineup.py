@@ -60,6 +60,7 @@ RUNS.update(
     SHARED=("shared", ""),
     WYCKOFF=("wyckoff", ""),
     PARTITIONS=("partitions", ""),
+    BANDS=("bands", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

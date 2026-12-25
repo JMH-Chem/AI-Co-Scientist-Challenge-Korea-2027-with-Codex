@@ -39,6 +39,7 @@ VARIANTS = (
     "shared",
     "wyckoff",
     "partitions",
+    "bands",
     "edit",
 )
 
