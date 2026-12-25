@@ -37,6 +37,7 @@ VARIANTS = (
     "centering",
     "prefit",
     "shared",
+    "wyckoff",
     "edit",
 )
 

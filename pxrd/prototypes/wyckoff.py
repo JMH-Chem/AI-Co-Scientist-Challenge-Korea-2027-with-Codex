@@ -26,6 +26,7 @@ from pxrd.prototypes.encyclopedia import family
 
 DB = "d7b2aced3523277afb76153927046acc57a89335da4662380f44a59eab4c8129"
 MASK = "2cd16b543e0bdc9778b5a1aad92c5b22a6c098cb11db9b67bc67d94893003718"
+DIGEST = "ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf"
 COUNT = 3_983_209
 ROWS = {"mp23": 81_286, "mp": 65_899, "oqmd": 627_204, "aflow": 284_209}
 LIMIT = 32

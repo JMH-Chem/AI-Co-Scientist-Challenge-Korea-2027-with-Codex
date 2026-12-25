@@ -330,6 +330,11 @@ def main(args):
         mono.initialize(args.library)
         family = (mono,)
         solver = reindex
+    elif args.wyckoff:
+        from pxrd.prototypes import wyckoff
+
+        family = wyckoff.libraries(args.library, wyckoff.DIGEST)
+        solver = reindex
     elif args.variants:
         from pxrd.prototypes import variants
 
@@ -395,6 +400,9 @@ if __name__ == "__main__":
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
     metrics.add_argument(
         "--mono", action="store_true", help="index monoclinic cells after VARIANTS"
+    )
+    metrics.add_argument(
+        "--wyckoff", action="store_true", help="search catalogue Wyckoff geometries"
     )
     metrics.add_argument("--variants", action="store_true", help="search additional geometries")
     metrics.add_argument(

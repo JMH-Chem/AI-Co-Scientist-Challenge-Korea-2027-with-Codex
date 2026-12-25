@@ -58,6 +58,7 @@ RUNS.update(
     CENTERING=("centering", ""),
     PREFIT=("prefit", ""),
     SHARED=("shared", ""),
+    WYCKOFF=("wyckoff", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

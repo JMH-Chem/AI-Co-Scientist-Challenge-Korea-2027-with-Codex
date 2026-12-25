@@ -35,3 +35,22 @@ python -W ignore -m pxrd.prototypes.wyckoff expanded.db donor-mask.bin wyckoff.j
 ```bash
 python -W ignore -m pxrd.prototypes.wyckoff_reach "$pin" > wyckoff-reach.json
 ```
+
+## 추출 결과와 비교 전 동결
+
+공개 행 1,058,598개 중 OQMD 4,500개, AFLOW 1,532개, MP23 723개와 MP 605개, 합계 7,360개가 기존 합성 제외 마스크에 해당했다. 남은 1,051,238개 중 512,022개를 사용했다. 결정계 범위 밖 486,322개, 크기·원소 조건 35,554개, 표준 셀 조건 17,175개, 기하 조건 165개가 제외됐다. spglib 내부의 대칭 탐색 경고가 있었으며 반환된 표준 셀에 위 조건을 적용했다.
+
+13,026개 묶음에서 해시순 95,980개를 보존했다. 최근접 거리가 0.5 Å 미만인 3개를 추가로 빼고 24,937개를 택했다. 이는 원형 수이며 기존 사전과 동치인 구조도 포함할 수 있다.
+
+| 격자 | 원소 1종 | 2종 | 3종 | 4종 | 합계 |
+|---|---:|---:|---:|---:|---:|
+| 정방·삼방·육방 | 238 | 3,779 | 6,157 | 2,812 | 12,986 |
+| 사방 | 157 | 3,108 | 6,155 | 2,531 | 11,951 |
+
+`wyckoff.json`은 27,675,764바이트이며 SHA-256은 `ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf`이다. 진단과 [정식 비교](../scripts/joint_study.sh)에서 동일한 값을 요구한다. 해시를 확인한 뒤 라이브러리를 구성한다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 wyckoff || exit 1
+done
+```
