@@ -276,3 +276,4 @@ N의 [분리 재현](../scripts/replay_observer.py)을 시작할 때에는 기�
 | P 후 등방 보정 | 2,000 | 동일 | `6454cfecca3d8fb09cdbe92a50551970f716584583d92b6891a45d84cbc1ffb2` |
 | 이중선 보정 | 2,000 | 동일 | `614d8878f7fb928ac13f66ae31edb860897f551e8a486b32dca5d8c801ad65fe` |
 | 이중선 후 등방 보정 | 2,000 | 동일 | `25b11251f409b66637d0bc401eabefd3835aeefed331c4eebb55174f02aae119` |
+| M | 2,000 | 동일 | `d3a7a01d28f0ac95fb73cd16d95e865b491409bcaf18d89fa996dc5438694551` |
