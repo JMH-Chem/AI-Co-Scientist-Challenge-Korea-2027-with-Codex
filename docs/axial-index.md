@@ -414,3 +414,34 @@ J RECONSIDER의 생성상 중 편차가 큰 73건에서 기기를 재적합했�
 | [검토 집단](review.md) 분류 | `4d00bd5f6dae8457e2a15946aab0709b0661894d47804e329aef48bc0dc358e6` |
 
 분류는 J RECONSIDER와 같았다. 이 재탐색 실험의 채점 전 시료 차이는 앞서 등록한 방법을 모두 포함한 뒤에 판단한다.
+
+### J REINDEX의 전체 이전 예측 대조
+
+[기존 동결 명령](../pxrd/refit/lineup.py)은 같은 공개 구조 검색 절차를 사용한 방법을 비교한다. 초기 기준선·재탐색 및 일부 이전 연구는 기본 비교 경로의 이름이 다르다. 이번에는 [전체 101개 기록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/blob/6e5dae6/docs/official-scores.tsv)에서 그 예측 폴더를 찾아 각각 J REINDEX와 비교했다. [전체 대조 코드](../pxrd/refit/prior.py)는 등록 목록에서 파일명만 사용하며 실제 점수 파일과 정답은 열지 않는다. 새 방법의 제출 동결 목록과 파일 해시를 먼저 확인한 뒤 각 시료의 CIF 내용을 순서와 무관하게 비교한다.
+
+| 앞서 등록한 방법 | 제출 내용 변경 | 상 수 변경 |
+|---|---:|---:|
+| J RECONSIDER | 19 | 0 |
+| J PROTECTED | 24 | 0 |
+| J ADEQUATE | 47 | 6 |
+| N REINDEX | 51 | 5 |
+| W80 | 643 | 142 |
+| A | 716 | 142 |
+
+101개 전체에서 가장 가까운 방법도 J RECONSIDER로, 필요한 최소 2건보다 많이 달랐다. 정오 변화는 이 대조로 알 수 없다. 첫 101행의 SHA-256은 `908275ec4c62c128f6c53235690cbfc833e7607782993d501a6a6221b07accef`, 대조 결과의 SHA-256은 `7c93ca789b809e36ced2097f42fb8d86db90d6ef710c7e322b604937289f968f`다.
+
+```bash
+# 공식 결과 이름과 대응하는 예측 경로가 있는 실험 폴더에서 실행한다.
+head -n101 "$repo/docs/official-scores.tsv" > earlier.tsv
+python -m pxrd.refit.prior earlier.tsv \
+    908275ec4c62c128f6c53235690cbfc833e7607782993d501a6a6221b07accef \
+    jdb jreindex a3c374c48baf4214f71d746aaf42191d1574871af94f1e234e6edc1d4903a1ef > prior-reindex.tsv
+```
+
+### J의 REINDEX 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `7210373edc2c3201e8bf3dd14836dba74bb932001892c93e851a1f1d93337176`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| REINDEX | J RECONSIDER | 19 | 채점 | `a3c374c48baf4214f71d746aaf42191d1574871af94f1e234e6edc1d4903a1ef` |
