@@ -93,3 +93,14 @@ bash "$repo/scripts/combined_study.sh" predict j 1 combined
 | 입력과 출력 목록 | `63f29f9651ea356a1dcb4601a1f04b6a0abfbd90e1af18a736b1e119847ce356` |
 | 제출 목록 | `77562d2556b058a1c5453dcf630fe283e97f0a48d76a0d1366e0198eb0ee34b2` |
 | 검토 집단 배정 | `77e9b833da86db4b614627fabd5cb4bd0393060ce56760a6885681a8d702f6b1` |
+
+## N의 결합 예측
+
+[두 원본의 검증](combined-inputs.sha256)을 거쳐 ABLATION 1건과 WYCKOFF 3건, 나머지 VARIANTS 1,996건을 사용했다. 생성 상 포함 125건, 총 4,008개 상이다. CPython 검사 활성화 2회, 접근 거부와 설정 오류는 없었다. 채점 전 검토 집단은 생성 125건, 공개 적합 불량·보정 141건, 약한 상 126건, 불일치 139건, 나머지 1,469건이다. 두 DB에서 모두 각자 WYCKOFF와 한 건만 다르므로 [먼저 등록한 순서](review.md#대칭-원형결합두-구간-검사의-예정-순서)를 유지한다.
+
+| N 동결 파일 | SHA-256 |
+|---|---|
+| 결정 목록 | `85b6f47d24130cc8a667cd72167c53c093de1f06d469f709e486d60d87afcac6` |
+| 입력과 출력 목록 | `825272719002261486ec2c467c6c677207bb43eb721b29e34ab39c11048ddfbc` |
+| 제출 목록 | `2b1c51b8f246b99ca8dfe0c19195a73bd4d9fc780e4d3eed0ec70d81152304fc` |
+| 검토 집단 배정 | `98aeb6345bc696aab45d0ac93fea8c5491dfb20126d00df2622ef3643d6011c9` |

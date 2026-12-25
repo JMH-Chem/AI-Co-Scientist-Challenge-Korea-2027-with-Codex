@@ -40,3 +40,14 @@ sha256sum feature-trial/draw.sha256
 # 위 해시를 고정하고 pin에 지정한 뒤
 bash "$repo/scripts/feature_predict.sh" "$PWD" "$pin" 1
 ```
+
+## 후보 목록의 채점 조건
+
+[채점 코드](../pxrd/search/feature_score.py)는 동결한 파일의 SHA-256 및 1,200행 전체에서 열 가지 방법의 순서와 두 깊이를 확인한 뒤에만 정답 파일을 연다. B40·D40의 목록은 각각 B80·D80의 처음 최대 40개와 같아야 한다. 다만 물리 재순위 1등은 각 목록에서 따로 구한다. [검사](../tests/test_feature_score.py)에서 알 수 없는 행 번호, 같은 조합 안에서 구조 행 반복, 후보 한도 초과, 누락된 깊이, 목록 밖의 1등, 바뀐 파일과 순서 오류를 거부하는지 확인한다. 입력 원소의 공유 자체는 허용한다.
+
+공개 행의 기약 조성이 같아도 원자 배치가 다르면 실패할 수 있다. CIF로 다시 읽은 구조를 대상으로 `StructureMatcher.fit(reference, prediction)`을 사용하고 허용차는 대회 기준인 0.2, 0.3, 5°다. 세기 조건과 함께 집계만 출력한다. 3상과 4상 각각에서 손실·불변·이득을 다항분포로 복원 추출한 뒤 두 집단의 순증을 합산한다. 시료를 짝지어 뽑아 같은 정답 변화량을 더하는 방법과 동일한 분포다.
+
+```bash
+# 모든 방법을 예측한 뒤 동결한 shortlists.jsonl.gz의 해시를 forecast에 준다.
+python -W ignore -m pxrd.search.feature_score feature-trial "$pin" "$forecast" > feature-trial/score.json
+```
