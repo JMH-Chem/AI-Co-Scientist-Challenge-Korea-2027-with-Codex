@@ -361,3 +361,25 @@ VAF의 동결 목록 SHA-256은 원본 포함 `751bde1edd8eb45cae197053d24769936
 ### LMO의 구조 선별
 
 6,725,590행에서 OQMD ID를 가진 구조 1,076,926개를 확인했다. 원소 조건으로 621,782개, 기존 N의 OQMD와 기약 조성 및 부피가 겹쳐 448,390개, 구조 조건 및 무결성 검사로 159개를 제외했다. 남은 구조 6,595개의 공개 ID와 좌표를 결합한 SHA-256은 `ce1348c1d75747239edd81c7fe8ba42aa850f52cf78a0525ffdd6924a2be5a16`이다.
+
+### MC3D에서 격자까지 맞춘 합성 별도 점검
+
+원본 포함 1,190/1,200건과 AFLOW-1 제외 358/600건으로 기존 MC3D 방식과 정오가 모두 같았다. 출처 제외에서 보정 후 19건을 추가 선택했고 한 건은 재확인에서 보류했다. 전체 점수는 늘지 않았다. 개발용 비교에는 별도로 등록한 격자 변경 양성 대조의 개선도 필요하다. 동결 목록의 SHA-256은 각각 `d7118131ae5b32c404695281accfdeb6c779bdac36159c7799fc8925a0e94691`, `c97781c472f5d3bc01053f5b300d7542ae44adf07c753d8c60ffb93c20b0e03a`이다.
+
+## VAF의 격자 보정 및 생성 구조와의 비교
+
+기본 VAF 조정에서 26건을 추가 복원한 후, 이 자료로 두 가지를 더 확인한다. 두 방법을 서로 합치지 않는다. 표본을 반복 사용하는 탐색적 비교다.
+
+- **VCELL**은 기존 VAF가 선택한 후보를 유지한다. 남은 시료에서 MC3D와 똑같은 [배율 탐색과 대칭적 격자 보정](../pxrd/prototypes/shard_metric.py)으로 다시 찾아본다. 원본 포함에서는 VAF 이상이어야 하고, AFLOW-1 전체 제외에서는 VAF보다 정답이 늘어야 한다. 조정과 별도 점검에서 이 기준을 각각 만족하고 격자 변경 양성 대조도 통과할 때만 N에 적용한다.
+- **VWINDOW**는 [WINDOW](substitution.md)의 기존 4개 생성법에 VAF의 최초 격자 후보를 추가한다. SUB가 채택한 구조는 그대로 둔다. 추가 후보도 동일한 내부 좌표 보정과 피크 구간 제외 검사를 거친다. 채택한 원형이 바뀔 수 있어 [짝지은 합성 평가](../pxrd/prototypes/paired.py)로 WINDOW 대비 손익을 확인한다. 원본 포함에서는 VAF와 WINDOW의 높은 값 이상, AFLOW-1 전체 제외에서는 두 방법의 높은 값보다 커야 한다. 합성 조정과 별도 점검에 모두 적용한다.
+- 두 비교 모두 같은 합성 및 개발용 VAF의 기존 적합이 필요하다. 원본 한 개를 제외하는 합성 점검에는 원본과 같은 출처의 구조를 다시 넣을 수 있으므로 이 공개 배포본 비교의 기준으로 쓰지 않는다. N에서는 기존의 동결 목록 및 제출물 차이 2건 이상을 요구한다. 개발용 결과를 따로 보고 합성 출처 제외 결과와 섞지 않는다.
+
+```bash
+for bank in full cross; do
+    bash "$repo/scripts/shard_study.sh" tune "$bank" viva_aflow 1 aligned
+    bash "$repo/scripts/window_study.sh" tune "$bank" 1 vwindow
+done
+# 조정 통과 후 test로 반복한다. 별도 점검까지 통과한 방법에 한해 ndb에서 실행한다.
+bash "$repo/scripts/shard_predict.sh" n viva_aflow 1 aligned
+bash "$repo/scripts/window_study.sh" predict n 1 vwindow
+```

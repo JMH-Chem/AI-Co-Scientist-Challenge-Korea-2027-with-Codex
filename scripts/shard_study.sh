@@ -34,7 +34,7 @@ out="shards-$extra-$part-$bank"
 case "$mode" in
     raw) family=shards ;;
     aligned)
-        case "$extra" in stress|mc3d) ;; *) exit 2;; esac
+        case "$extra" in stress|mc3d|viva_aflow) ;; *) exit 2;; esac
         sha256sum --check --quiet "$out/frozen.sha256"
         previous="$out/final.jsonl"
         family=shard_metric

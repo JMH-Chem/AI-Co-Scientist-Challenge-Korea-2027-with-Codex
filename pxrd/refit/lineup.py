@@ -57,6 +57,8 @@ RUNS.update(
     NOQ=("nomad_oqmd", ""),
     NMP=("nomad_mp", ""),
     VAF=("viva_aflow", ""),
+    VCELL=("vcell", ""),
+    VWINDOW=("vwindow", ""),
     LMO=("lemat_oqmd", ""),
 )
 

@@ -25,12 +25,16 @@ tag="$bank$extra"
 case "$mode" in
     raw) family=shards ;;
     aligned)
-        [[ "$extra" == mc3d ]] || exit 2
+        case "$extra" in
+            mc3d) method=mcell ;;
+            viva_aflow) method=vcell ;;
+            *) exit 2 ;;
+        esac
         sha256sum --check --quiet "runs/$tag.sha256"
         sha256sum --check --quiet "$out/frozen.sha256"
         baseline="$out/final.jsonl"
         out="aligned-$extra-$bank"
-        tag="${bank}mcell"
+        tag="${bank}$method"
         family=shard_metric ;;
     *) exit 2;;
 esac

@@ -7,7 +7,7 @@ jobs=${3:-1}
 stage_name=${4:-window}
 extra=()
 case "$stage_name" in
-    window) fraction=0.60 ;;
+    window|vwindow) fraction=0.60 ;;
     spread) fraction=0.25;extra=(--spread) ;;
     *) exit 2 ;;
 esac
@@ -50,9 +50,23 @@ if [[ "$stage_name" == spread ]]; then
     fi
 fi
 sha256sum --quiet --check "$sub/frozen.sha256"
-mkdir "$out"
 branches=("cubic-$key.jsonl" "axial-$key.jsonl" "public-$key.jsonl" "$sub/raw.jsonl")
-sha256sum "$fit" "$primary" "${branches[@]}" > "$out/frozen.sha256"
+controls=()
+if [[ "$stage_name" == vwindow ]]; then
+    case "$bank" in full|cross|n) ;; *) exit 2 ;; esac
+    vaf="shards-viva_aflow-$key"
+    sha256sum --check --quiet "$vaf/frozen.sha256"
+    sha256sum --check --quiet "$vaf/sources.sha256"
+    sha256sum --check --quiet "window-$key/frozen.sha256"
+    if [[ "$part" == predict ]]; then
+        sha256sum --check --quiet "runs/${bank}viva_aflow.sha256"
+        sha256sum --check --quiet "runs/${bank}window.sha256"
+    fi
+    branches+=("$vaf/raw.jsonl")
+    controls+=("window-$key/final.jsonl" "$vaf/final.jsonl")
+fi
+mkdir "$out"
+sha256sum "$fit" "$primary" "${branches[@]}" "${controls[@]}" > "$out/frozen.sha256"
 python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$primary" \
     "$out/final.jsonl" "${branches[@]}" "${extra[@]}"
 sha256sum "$out/final.jsonl" >> "$out/frozen.sha256"
@@ -67,6 +81,16 @@ if [[ "$part" == predict ]]; then
 else
     manifest=$(realpath "$inputs.json")
     proposals="$PWD/$out/final.jsonl"
+    if [[ "$stage_name" == vwindow ]]; then
+        previous=$(realpath "window-$key/final.jsonl")
+        evidence=$(realpath "$fit")
+        (
+            if [[ "$bank" == cross ]]; then cd ../afdb; fi
+            python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$proposals" \
+                "$evidence" --shift "$shift_kind" --workers "$jobs"
+        ) > "$out/summary.json"
+        exit
+    fi
     (
         if [[ "$bank" == cross ]]; then cd ../afdb; fi
         python -W ignore -m pxrd.prototypes.check "$manifest" "$proposals" \
