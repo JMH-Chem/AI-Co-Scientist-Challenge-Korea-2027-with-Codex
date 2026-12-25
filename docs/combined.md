@@ -38,3 +38,25 @@ for bank in full miss cross; do
     bash "$repo/scripts/combined_study.sh" tune "$bank" 1 combined || exit 1
 done
 ```
+
+## 합성 조정
+
+| 조정 조건 | VARIANTS | ABLATION | WYCKOFF | 결합 | 변경 | 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|
+| 원본 포함 | 1,181 | 1,181 | 1,181 | 1,181 | 0 | 0 / 0 |
+| 한 원본 제외 | 674 | 675 | 675 | 676 | 6 | 2 / 0 |
+| 출처 제외 | 445 | 445 | 447 | 447 | 4 | 2 / 0 |
+
+한 원본 제외에서 ABLATION과 WYCKOFF의 각 3건을 모두 반영했다. 676건(404·106·90·76건)을 복원했다. 출처 제외에서는 WYCKOFF만 4건을 바꿨다. 두 방법이 같은 관측에 새 제안을 낸 경우는 없었다. 세 조건 합계가 2,304건으로 기준을 충족해 별도 합성 점검 세 조건으로 넘어간다.
+
+| 조정 동결 목록 | SHA-256 |
+|---|---|
+| 원본 포함 | `d2af029b5955ba3814676275866ef0e611327fb6f975f8e1c75927e69f4074ac` |
+| 한 원본 제외 | `421c27bfb7feb2ff7d5c616e0bf100f639534dd91e23df11eaeacf26d0a91172` |
+| 출처 제외 | `2fe9d938daae7b32be4e6845980f2e5a7a4b5b2495e0c82af8bc07b4f78b05ef` |
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/combined_study.sh" test "$bank" 1 combined || exit 1
+done
+```
