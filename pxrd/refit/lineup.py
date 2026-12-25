@@ -57,6 +57,7 @@ RUNS.update(
     WINDOW=("window", ""),
     ORBIT=("orbit", ""),
     VACANCY=("vacancy", ""),
+    INTERSTITIAL=("interstitial", ""),
     MPRELAX=("mp_relax", ""),
     MP25=("mp25c", ""),
     NXML=("nomad_extra", ""),

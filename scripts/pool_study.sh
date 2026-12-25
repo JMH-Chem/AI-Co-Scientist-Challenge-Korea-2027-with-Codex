@@ -44,7 +44,7 @@ families=(exchange anchor partners co_phases orbit vacancy anrl)
 single=false
 case "$task" in
     anchorwindow) families=(anchor); single=true ;;
-    reanchor|alexwindow|axis)
+    reanchor|alexwindow|axis|interstitial)
         sha256sum --quiet --check "$control/frozen.sha256"
         primary="$control/final.jsonl"
         if [[ "$task" == alexwindow ]]; then families=(alex); else families=("$task"); fi
@@ -132,10 +132,10 @@ if [[ "$single" == true ]]; then
 fi
 sha256sum "$fit" "$picks" "$primary" "$control/final.jsonl" "${branches[@]}" > "$out/frozen.sha256"
 proposal="$out/final.jsonl"
-if [[ "$task" == adequate ]]; then proposal="$out/candidates.jsonl"; fi
+if [[ "$task" == adequate || "$task" == interstitial ]]; then proposal="$out/candidates.jsonl"; fi
 python -W ignore -m pxrd.prototypes.window "$inputs" "$fit" "$primary" "$proposal" \
     "${branches[@]}" "${flags[@]}"
-if [[ "$task" == adequate ]]; then
+if [[ "$task" == adequate || "$task" == interstitial ]]; then
     # Recompute the proposal from input data even if a comparison arm was
     # ineligible for evaluation. Only the filtered choices go to paired.
     python -W ignore -m pxrd.prototypes.adequacy "$fit" "$primary" "$proposal" "$out/final.jsonl"
