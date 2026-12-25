@@ -54,11 +54,13 @@ class ColorTests(unittest.TestCase):
         import pxrd_cpu
         from pymatgen.core import Structure
 
+        from pxrd.expand.precompute import init
         from pxrd.prototypes import color
         from pxrd.refit.profile import render
         from pxrd.refit.spectral import Instrument, Spectrum
         from pxrd.refit.strain import Conditional
 
+        init()
         coords = [[0, 0, 0], [0.5, 0.5, 0.5], [0.26, 0.1, 0.4]]
         cell = np.diag([5.1, 5.3, 5.9])
         original = Structure(cell, [8, 29, 41], coords)

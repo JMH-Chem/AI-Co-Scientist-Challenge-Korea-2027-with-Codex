@@ -4,6 +4,7 @@ set -euo pipefail
 part=${1:?tune, test, predict}
 bank=${2:?full, miss, cross or n, j}
 jobs=${3:-1}
+task=${4:-color}
 case "$part" in
     tune|test)
         key="$part-$bank"
@@ -29,20 +30,35 @@ case "$part" in
     *) exit 2 ;;
 esac
 control="window-$key"
+flags=()
+extra=()
+case "$task" in
+    color) ;;
+    edit)
+        control="reconsider-$key"
+        flags=(--edit)
+        extra=("$control/frozen.sha256")
+        if [[ "$part" == predict ]]; then
+            for stage in protected reconsider; do
+                sha256sum --quiet --check "runs/$bank$stage.sha256"
+            done
+        fi ;;
+    *) exit 2 ;;
+esac
 primary="$control/final.jsonl"
 sha256sum --check --quiet "$control/frozen.sha256"
 for file in "$fit" "$primary"; do
     grep -Fqx "$(sha256sum "$file")" "$control/frozen.sha256"
 done
-out="color-$key"
+out="$task-$key"
 mkdir "$out"
-sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} >"$out/frozen.sha256"
-python -W ignore -m pxrd.prototypes.color "$inputs" "$fit" "$primary" "$out/final.jsonl"
+sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} "${extra[@]}" >"$out/frozen.sha256"
+python -W ignore -m pxrd.prototypes.color "$inputs" "$fit" "$primary" "$out/final.jsonl" "${flags[@]}"
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
 if [[ "$part" == predict ]]; then
-    tag="${bank}color"
+    tag="${bank}$task"
     python -W ignore -m pxrd.prototypes.freeze "$out/final.jsonl" --tag "$tag" --evidence "$fit" \
         --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced --fraction 0.60
     sha256sum --check --quiet "runs/$tag.sha256"

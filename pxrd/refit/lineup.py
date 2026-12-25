@@ -48,6 +48,7 @@ RUNS.update(
     REINDEX=("reindex", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
+    EDIT=("edit", ""),
     REANCHOR=("reanchor", ""),
     PARTNERS=("partners", ""),
     CO=("co_phases", ""),

@@ -173,6 +173,10 @@ def propose(y, elements, db, log, baseline):
 
 
 def main(args):
+    solver = propose
+    if args.edit:
+        from pxrd.prototypes.edit import propose as solver
+
     ids, elements, data = run.read(args.inputs)
     logs, frozen = read(args.fits), read(args.window)
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
@@ -182,7 +186,7 @@ def main(args):
     t = time.monotonic()
     with args.output.open("x") as out:
         for j, sid in enumerate(ids):
-            record, stats = propose(data[j], elements[j], run.db, logs[sid], frozen[sid])
+            record, stats = solver(data[j], elements[j], run.db, logs[sid], frozen[sid])
             totals.update(stats)
             print(json.dumps([sid, record], allow_nan=False, separators=(",", ":")), file=out)
             if j + 1 in (1, 10, len(ids)) or (j + 1) % 200 == 0:
@@ -194,4 +198,5 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("inputs", "fits", "window", "output"):
         p.add_argument(name, type=Path)
+    p.add_argument("--edit", action="store_true", help="one-orbit edits on frozen RECONSIDER")
     main(p.parse_args())
