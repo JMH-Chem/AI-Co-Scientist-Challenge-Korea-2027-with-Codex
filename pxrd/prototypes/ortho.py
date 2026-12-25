@@ -66,8 +66,8 @@ def initialize(path):
     library = {key: block(rows) for key, rows in sorted(groups.items())}
 
 
-def proposals(co, elements, bank, limit=12):
-    peaks, signal, noise = filter_signal(co)
+def proposals(co, elements, bank, limit=12, *, peak_limit=10):
+    peaks, signal, noise = filter_signal(co, limit=peak_limit)
     obs = cells.observations(peaks, signal, co.shape.width)
     if len(obs) < 6 or len(elements) not in bank:
         return []

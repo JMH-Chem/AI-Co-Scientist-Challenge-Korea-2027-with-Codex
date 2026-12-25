@@ -78,7 +78,7 @@ def compare(left, right, cutoff):
     return "neither"
 
 
-def count(cases, choices, profiles, db, patterns):
+def count(cases, choices, profiles, db, patterns, diagnostic=None):
     totals = Counter()
     family = {k: Counter() for k in ("ortho", "square", "hex")}
     for target, choice, y, missing in zip(cases, choices, profiles, omit(cases), strict=True):
@@ -120,10 +120,12 @@ def count(cases, choices, profiles, db, patterns):
         for label, threshold in (("one", 0.01), ("tight", 0.002)):
             current[label + "_" + compare(a, b, threshold)] += 1
         current["reachable"] += int(present and min(a, b) <= 0.01)
+        if diagnostic:
+            diagnostic(co, model, tag, edges, atom, current)
     return {"totals": totals, "families": family}
 
 
-def main():
+def main(diagnostic=None):
     if any(digest(Path(name)) != pin for name, pin in PINNED.items()):
         raise ValueError("expected registered one-hidden synthetic tune inputs")
     init()
@@ -133,7 +135,7 @@ def main():
         raise ValueError("unregistered simulation order")
     picks = records(Path(SOURCE), ids)
     with closing(connect()) as db:
-        report = count(truth, (picks[k] for k in ids), profiles, db, represented())
+        report = count(truth, (picks[k] for k in ids), profiles, db, represented(), diagnostic)
     print(json.dumps(report, sort_keys=True))
 
 

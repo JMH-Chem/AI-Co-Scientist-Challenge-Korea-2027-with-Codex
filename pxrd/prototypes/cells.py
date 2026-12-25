@@ -162,8 +162,8 @@ def hypotheses(block, numbers, hexagonal, cells, signal, noise):
             yield channel, scores[index], model, cell
 
 
-def proposals(co, elements, bank, limit=12):
-    peaks, signal, noise = filter_signal(co)
+def proposals(co, elements, bank, limit=12, *, peak_limit=10):
+    peaks, signal, noise = filter_signal(co, limit=peak_limit)
     obs = observations(peaks, signal, co.shape.width)
     if len(obs) < 4:
         return []
