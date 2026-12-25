@@ -266,7 +266,14 @@ def main(args):
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.root or args.fisher or args.overlap:
+    if args.centering:
+        from pxrd.prototypes import centering, ortho, variants
+
+        rect, extra = args.centering
+        ortho.initialize(rect)
+        family = centering.libraries((ortho, variants.libraries(extra)[1]))
+        solver = reindex
+    elif args.root or args.fisher or args.overlap:
         from functools import partial
 
         from pxrd.prototypes import ortho, variants
@@ -343,6 +350,9 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--overlap", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="full-grid screening"
+    )
+    metrics.add_argument(
+        "--centering", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="centered cells"
     )
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")

@@ -45,3 +45,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 overlap || exit 1
 done
 ```
+
+### 원본 포함 합성 조정
+
+원본 포함 1,200건에서 대상 두 건을 다시 열어 40개를 계산했다. 12개를 선별해 확인했으나 최종 교체는 없었다. 1,181건(594·197·195·195건)을 유지했다. 동결 목록 SHA-256은 `e8a7e9434cf33be46c6577e14a977f1ccfbac431b13f9ba7c62e651c90d46f63`이다.

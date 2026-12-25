@@ -28,3 +28,23 @@ bash "$repo/scripts/build_refit.sh" "$root/native-center2"
 export PYTHONPATH="$root/native-center2:$repo" PYTHONSAFEPATH=1
 python -W ignore -m pxrd.prototypes.centering_reach > centering-reach.json
 ```
+
+## 후보 도달 진단과 조정 결정
+
+[계산 조건](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/5532916)과 [구현](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/060508e)을 고정한 뒤, 가린 상이 사방정계인 기존 38건에서 관측과 공존 상으로 후보를 만들었다. 가린 원본과의 비교는 후보가 나온 다음에만 수행했다. 아래는 일치 후보가 하나 이상 있었던 시료 수다.
+
+| 기준 | 기존 | 추가 목록 | 양쪽 일치 | 새로 도달 | 합집합 |
+|---|---:|---:|---:|---:|---:|
+| 축 세 길이 1% 이내 | 25 | 13 | 5 | 8 | 33 |
+| 물리 조건과 원자 배치 일치 | 12 | 8 | 3 | 5 | 17 |
+| 기존 생성물이 틀린 17건 중 원자 배치 일치 | 4 | 미집계 | 미집계 | 3 | 7 |
+
+마지막 행에서는 기존 일치 4건과 기존 선별에 없던 추가 일치 3건을 직접 집계했다. 두 집단의 합집합은 7건이다.
+
+0.3% 기준으로 이미 가까운 세 변의 조합을 제거해도 1% 이내 조합끼리는 같은 시료가 중복될 수 있다. 공간군을 맞혔다거나 허용된 모든 원자 배치를 시험했다는 의미는 없다. 새로 도달한 셀 8건, 기존 생성물이 틀렸던 경우의 추가 일치 3건으로 두 조건을 통과했다. 집계 SHA-256은 `558ff9ca0e263c75da5b0d3533ba56ddc837444d3ef3ec125858b1b9d4b279c0`이다. 기존 VARIANTS 결정과 다른 실험의 선택은 보존하고 사전 절차에 따라 사방정계 추가 후보만 비교한다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 centering || exit 1
+done
+```

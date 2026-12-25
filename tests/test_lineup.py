@@ -52,6 +52,7 @@ class LineupTest(unittest.TestCase):
             "ROOT",
             "FISHER",
             "OVERLAP",
+            "CENTERING",
         ):
             self.assertNotIn(method, PRIMARY)
             self.assertEqual(RUNS[method], (method.lower(), ""))

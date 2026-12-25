@@ -34,6 +34,7 @@ VARIANTS = (
     "root",
     "fisher",
     "overlap",
+    "centering",
     "edit",
 )
 
