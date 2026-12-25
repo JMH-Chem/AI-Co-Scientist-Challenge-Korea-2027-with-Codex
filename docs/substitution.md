@@ -622,3 +622,18 @@ bash "$repo/scripts/substitute_predict.sh" n co_phases 1 ../precision/donor-mask
 | CO | N PARTNERS | 7 | 채점 | `a010b0238eff6c6ec17cc4096d25381149773f53dc13ab7bc02c122a726a7ec2` |
 
 N SUB에서 시작해 앞 단계의 생성 결정을 보존했다. ANCHOR 37건, PARTNERS 40건, CO 47건에서 생성 후보가 포함됐다. 제출 상 수의 합계는 3,986·3,986·4,000개다. 앞 단계 대비 ANCHOR와 PARTNERS에서는 각각 4건과 3건의 구조만 달라졌다. CO에서는 제출물이 달라진 7건 전부에서 상 수가 달라졌다. [ANCHORWINDOW](pool.md#n-anchorwindow의-공식-개발용-결과)는 이전 WINDOW를 보존하는 별도의 비교다.
+
+### N에서 치환을 확장한 공식 개발용 결과
+
+[순차 제출물 동결](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/61ba304) 후 동일한 공식 채점기를 썼다. 증감은 바로 위의 방법과 같은 시료에서 비교했다.
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 비율 | 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| SUB | 939 | 298 | 261 | 247 | 1,745 | 87.25% | 기준 |
+| ANCHOR | 939 | 298 | 261 | 248 | 1,746 | 87.30% | 1 / 0 |
+| PARTNERS | 939 | 298 | 261 | 248 | 1,746 | 87.30% | 0 / 0 |
+| CO | 938 | 297 | 261 | 248 | 1,744 | 87.20% | 0 / 2 |
+
+ANCHOR와 PARTNERS의 공식 판정은 모든 시료에서 같았다. N WINDOW보다 각각 1건을 더 맞히고 2건을 잃었다. CO의 7건 변경 중 기존 1상과 2상 정답을 한 건씩 잃었다. N WINDOW에 이 세 단계의 특정 정답을 옮기거나 결합하지 않는다. 합성에서 유리했던 순차 확장이 개발용에서 계속 유리하지는 않았다.
+
+공식 결과 JSON의 SHA-256은 ANCHOR와 PARTNERS가 `2668ec002664ed9b28245cbc63af840fe38f17b584c181c298b07875a4d83de2`, CO가 `b74ed833bbf3a468910f721481c938a4ab7888b4d7de9c18ce42dd6d8dc8b4ac`이다.

@@ -66,3 +66,23 @@ sha256sum --quiet --check union.sha256
 python -W ignore -m pxrd.refit.motif_audit ../pxrd-challenge/reference ../precision \
     --workers 1 > anonymous-geometry.json
 ```
+
+## 합성 조정과 중단
+
+[원형 목록 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/d59a738) 후 세 조건에서 WINDOW와 대조했다.
+
+| 원본 조건 | 시료 수 | WINDOW | AXIS | 변경 | 얻음 / 잃음 | 1·2·3·4상 정답 |
+|---|---:|---:|---:|---:|---:|---|
+| 포함 | 1,200 | 1,181 | 1,181 | 0 | 0 / 0 | 594·197·195·195 |
+| 한 건 제외 | 1,200 | 552 | 561 | 33 | 9 / 0 | 344·86·70·61 |
+| 출처 전체 제외 | 600 | 410 | 409 | 17 | 1 / 2 | 233·57·61·58 |
+
+원본 한 건을 숨기면 기존 414건의 생성 구조를 유지하고 33건에서 더 채택해 정답을 9건 추가했다. 출처 전체를 숨긴 경우 같은 순증을 확인하지 못했다. 한 건 차이의 불확실성이 크더라도 사전 조건에 따라 AXIS의 별도 점검 및 개발용 적용을 진행하지 않는다.
+
+동결 목록의 SHA-256은 표 순서대로 아래와 같다.
+
+```text
+e4ddb9dfaad1c9811b04096360f6d2730e00e4428fe00371990b6e4df22daf82
+a8a0c1594ca7e58aefb90e5e2f8a722d351e6ea661f3e5400112044080362cd1
+3fd248404c815deee8850ed4b243a7be59ccc4e8607953751194a69c79018419
+```
