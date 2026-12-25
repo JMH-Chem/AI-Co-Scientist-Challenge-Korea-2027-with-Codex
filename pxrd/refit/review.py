@@ -29,6 +29,7 @@ VARIANTS = (
     "residual",
     "marginal",
     "mono",
+    "ablation",
     "edit",
 )
 

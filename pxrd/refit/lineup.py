@@ -50,6 +50,7 @@ RUNS.update(
     RESIDUAL=("residual", ""),
     MARGINAL=("marginal", ""),
     MONO=("mono", ""),
+    ABLATION=("ablation", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

@@ -8,7 +8,7 @@ task=${4:-joint}
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -48,9 +48,9 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" == mono ]]; then
+elif [[ "$task" == mono || "$task" == ablation ]]; then
     control="variants-$key"
-    flags=(--mono)
+    flags=("--$task")
     extra=("$control/frozen.sha256")
     if [[ "$part" == predict ]]; then
         for stage in protected reconsider reindex variants; do
@@ -84,7 +84,7 @@ if [[ "$task" == ortho ]]; then
 elif [[ "$task" == mono ]]; then
     donors="$lib/mono.json"
     expected=$(python -c 'from pxrd.prototypes.mono_sources import DIGEST; print(DIGEST)')
-elif [[ "$task" == variants ]]; then
+elif [[ "$task" == variants || "$task" == ablation ]]; then
     donors="$lib/variants.json"
     expected=55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3
 fi

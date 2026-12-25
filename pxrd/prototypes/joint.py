@@ -262,7 +262,12 @@ def main(args):
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.mono:
+    if args.ablation:
+        from pxrd.prototypes import ablation
+
+        family = ablation.libraries(args.library)
+        solver = ablation.ablation
+    elif args.mono:
         from pxrd.prototypes import mono
 
         mono.initialize(args.library)
@@ -310,6 +315,7 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument("--workers", type=int, default=1)
     metrics = p.add_mutually_exclusive_group()
+    metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
     metrics.add_argument(
