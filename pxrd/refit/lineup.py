@@ -59,6 +59,7 @@ RUNS.update(
     PREFIT=("prefit", ""),
     SHARED=("shared", ""),
     WYCKOFF=("wyckoff", ""),
+    PARTITIONS=("partitions", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

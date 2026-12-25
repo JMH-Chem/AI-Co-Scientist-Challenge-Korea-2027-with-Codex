@@ -38,6 +38,7 @@ VARIANTS = (
     "prefit",
     "shared",
     "wyckoff",
+    "partitions",
     "edit",
 )
 

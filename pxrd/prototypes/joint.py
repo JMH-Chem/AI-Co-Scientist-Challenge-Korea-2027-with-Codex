@@ -330,6 +330,11 @@ def main(args):
         mono.initialize(args.library)
         family = (mono,)
         solver = reindex
+    elif args.partitions:
+        from pxrd.prototypes import partitions
+
+        family = partitions.libraries(args.library, partitions.DIGEST)
+        solver = reindex
     elif args.wyckoff:
         from pxrd.prototypes import wyckoff
 
@@ -403,6 +408,9 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--wyckoff", action="store_true", help="search catalogue Wyckoff geometries"
+    )
+    metrics.add_argument(
+        "--partitions", action="store_true", help="regroup occupied symmetry orbits"
     )
     metrics.add_argument("--variants", action="store_true", help="search additional geometries")
     metrics.add_argument(

@@ -22,6 +22,7 @@ INPUTS = {
     **variants.CENTRES,
     "variants.json": "55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3",
 }
+DIGEST = "8dd8b8208116f57fd02f98245da8c39115d58921db8d150661adaafeb11c7d99"
 MAXIMUM = 24
 POOL = 32
 CAP = 6000

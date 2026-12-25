@@ -9,7 +9,7 @@ workers=${4:-1}
 case "$db" in af|n|extended|j|k|l|x) ;; *) exit 2;; esac
 case "$variant" in
     fbca|fbv|substitution|exchange|anchor|partners|co_phases|orbit|window|layers|gnome|mc3d|mcell|mp_relax|nomad_extra|viva_aflow|vcell|vwindow|lemat_oqmd|nomad_oqmd|nomad_mp|spread|pool|poolspread|anchorwindow|alexwindow|axis|reanchor|protected|adequate|diverse|anrl|ordered|vacancy) ;;
-    vnomad|vcollections|reconsider|joint|ortho|reindex|variants|residual|marginal|mono|ablation|fourier|root|fisher|overlap|centering|prefit|shared|wyckoff|color|edit|diversewindow|priority|interstitial) ;;
+    vnomad|vcollections|reconsider|joint|ortho|reindex|variants|residual|marginal|mono|ablation|fourier|root|fisher|overlap|centering|prefit|shared|wyckoff|partitions|color|edit|diversewindow|priority|interstitial) ;;
     *) exit 2 ;;
 esac
 before="${db}fb_balanced"
