@@ -3,7 +3,7 @@
 # Reuse the exact same input-only near ties for both public-only and WINDOW fits.
 set -euo pipefail
 bank=${1:?n or j}
-method=${2:?support, dispersion, trend or voigt}
+method=${2:?support, dispersion, trend, voigt, texture or rings}
 workers=${3:-1}
 [[ "$workers" =~ ^[1-9][0-9]*$ ]] || exit 2
 case "$bank" in
@@ -17,7 +17,7 @@ case "$method" in
     support) stem="${bank}sup"; program=pxrd.refit.support ;;
     dispersion) stem="${bank}disp" ;;
     trend) stem="${bank}trend"; options=(--instrument trend) ;;
-    voigt) stem="${bank}voigt"; options=(--instrument voigt) ;;
+    voigt|texture|rings) stem="${bank}${method}"; options=(--instrument "$method") ;;
     *) exit 2 ;;
 esac
 nearby="nearby-$bank"
