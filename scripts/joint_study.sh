@@ -5,6 +5,12 @@ part=${1:?tune, test, predict}
 bank=${2:?full, miss, cross or n, j}
 jobs=${3:-1}
 task=${4:-joint}
+# A fifth argument may seal a fully written synthetic prediction after a
+# shell interruption. Never use it for development predictions or rescoring.
+[[ "$#" -le 5 ]] || exit 2
+if [[ "$#" == 5 ]]; then
+    [[ "$part" =~ ^(tune|test)$ && "$5" =~ ^[a-f0-9]{64}$ ]] || exit 2
+fi
 flags=()
 extra=()
 case "$task" in
@@ -97,11 +103,34 @@ elif [[ "$task" == variants || "$task" == ablation ]]; then
 fi
 printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
 out="$task-$key"
-mkdir "$out"
-sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} "$donors" \
-    "$lib"/{anrl,ordered}.json "${extra[@]}" >"$out/frozen.sha256"
-python -W ignore -m pxrd.prototypes.joint "$inputs" "$fit" "$primary" "$donors" \
-    "$out/final.jsonl" --workers "$jobs" "${flags[@]}"
+joint_inputs() {
+    sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} "$donors" \
+        "$lib"/{anrl,ordered}.json "${extra[@]}"
+}
+if [[ "$#" == 5 ]]; then
+    [[ -d "$out" && ! -L "$out" && ! -e "$out/summary.json" && ! -L "$out/summary.json" ]] || exit 2
+    [[ -f "$out/final.jsonl" && ! -L "$out/final.jsonl" && ! -L "$out/frozen.sha256" ]] || exit 2
+    joint_inputs | cmp - "$out/frozen.sha256"
+    printf '%s  %s\n' "$5" "$out/final.jsonl" | sha256sum --quiet --check -
+    python - "$inputs/samples.json" "$out/final.jsonl" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+samples, predictions = map(Path, sys.argv[1:])
+ids = [row["sample_id"] for row in json.loads(samples.read_bytes())]
+with predictions.open() as rows:
+    actual = [json.loads(row)[0] for row in rows]
+if not ids or len(set(ids)) != len(ids) or actual != ids:
+    raise ValueError("incomplete or reordered synthetic predictions")
+PY
+    echo "verified complete unscored synthetic predictions: $out"
+else
+    mkdir "$out"
+    joint_inputs >"$out/frozen.sha256"
+    python -W ignore -m pxrd.prototypes.joint "$inputs" "$fit" "$primary" "$donors" \
+        "$out/final.jsonl" --workers "$jobs" "${flags[@]}"
+fi
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
