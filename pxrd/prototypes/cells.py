@@ -136,9 +136,10 @@ def initialize(path):
     library = {key: Block.build(rows) for key, rows in sorted(groups.items())}
 
 
-def hypotheses(block, numbers, hexagonal, cells, signal, noise):
+def hypotheses(block, numbers, hexagonal, cells, signal, noise, *, root=False):
     orders = np.asarray(list(permutations(range(len(numbers)))), dtype=np.int32)
-    results = pxrd_rings.rank_cells(
+    rank = pxrd_rings.rank_cells_root if root else pxrd_rings.rank_cells
+    results = rank(
         cells,
         hexagonal,
         block.meta,
@@ -162,7 +163,7 @@ def hypotheses(block, numbers, hexagonal, cells, signal, noise):
             yield channel, scores[index], model, cell
 
 
-def proposals(co, elements, bank, limit=12, *, peak_limit=10):
+def proposals(co, elements, bank, limit=12, *, peak_limit=10, root=False):
     peaks, signal, noise = filter_signal(co, limit=peak_limit)
     obs = observations(peaks, signal, co.shape.width)
     if len(obs) < 4:
@@ -176,7 +177,9 @@ def proposals(co, elements, bank, limit=12, *, peak_limit=10):
         cells = pxrd_rings.index_cells(obs, hexagonal, LIMIT)[:, :2]
         if len(cells) == 0:
             continue
-        for k, score, model, cell in hypotheses(block, numbers, hexagonal, cells, signal, noise):
+        for k, score, model, cell in hypotheses(
+            block, numbers, hexagonal, cells, signal, noise, root=root
+        ):
             options[k].append((score, model, cell))
     selected = {}
     for channel in options:

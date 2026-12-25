@@ -66,7 +66,7 @@ def initialize(path):
     library = {key: block(rows) for key, rows in sorted(groups.items())}
 
 
-def proposals(co, elements, bank, limit=12, *, peak_limit=10):
+def proposals(co, elements, bank, limit=12, *, peak_limit=10, root=False):
     peaks, signal, noise = filter_signal(co, limit=peak_limit)
     obs = cells.observations(peaks, signal, co.shape.width)
     if len(obs) < 6 or len(elements) not in bank:
@@ -79,7 +79,8 @@ def proposals(co, elements, bank, limit=12, *, peak_limit=10):
     group = bank[len(elements)]
     numbers = sorted(SYMBOL.index(s) for s in elements)
     orders = np.array(list(permutations(range(len(numbers)))), dtype=np.int32)
-    values = pxrd_rings.rank_ortho(
+    rank = pxrd_rings.rank_ortho_root if root else pxrd_rings.rank_ortho
+    values = rank(
         lengths,
         False,
         group.meta,

@@ -162,7 +162,7 @@ struct Reflected {
 
 // Evaluate every decoration of a given anonymous basis at the SAME lattice.
 // Cache the form factors and angle response once per lattice and (H,l).
-template<bool ortho=false, bool mono=false>
+template<bool ortho=false, bool mono=false, bool root=false>
 static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array basis,
                   IntArray orders, Array form, Array signal, Array noise) {
     static_assert(!mono || ortho, "unique-b cells require independent lengths");
@@ -174,6 +174,12 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
         signal.ndim()!=2 || signal.shape(0)!=2 || signal.shape(1)!=bins ||
         noise.ndim()!=1 || noise.size()!=bins)
         throw std::invalid_argument("invalid powder cell data");
+    if constexpr (root) {
+        for (int i=0; i<bins; ++i)
+            if (!(noise.data()[i]>=0 && std::isfinite(noise.data()[i]) &&
+                  std::isfinite(signal.data()[i]) && std::isfinite(signal.data()[i+bins])))
+                throw std::invalid_argument("invalid root filter or weights");
+    }
     const int n=meta.shape(0), arity=form.shape(0), d=arity*(arity+1)/2;
     if (basis.ndim()!=2 || basis.shape(1)!=1+d || basis.shape(0)>10000000 ||
         offsets.ndim()!=1 || offsets.size()!=n+1 ||
@@ -264,6 +270,10 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
             line.signal[0]=signal.data()[ix];
             line.signal[1]=signal.data()[ix+bins];
             line.noise=noise.data()[ix];
+            if constexpr (root) {
+                for (double &s : line.signal) s=std::copysign(std::sqrt(std::abs(s)),s);
+                line.noise=std::sqrt(line.noise);
+            }
         }
         const double volume=a*b*c*(hex ? std::sqrt(0.75) : (mono ? std::sqrt(1.-cosine*cosine) : 1.));
         for (int i=0; i<n; ++i) {
@@ -288,6 +298,8 @@ static Array rank(Array lengths, bool hex, Array meta, IntArray offsets, Array b
                     for (int k=0; k<d; ++k)
                         intensity+=row[k+1]*line.products[permutation[r][k]];
                     if (intensity<=0.) continue;
+                    // Take the square root only AFTER all interference terms.
+                    if constexpr (root) intensity=std::sqrt(intensity);
                     gain[r][0]+=intensity*line.signal[0];
                     gain[r][1]+=intensity*line.signal[1];
                     norm[r][0]+=intensity*intensity*line.noise;

@@ -92,6 +92,7 @@ class OrthorhombicTest(unittest.TestCase):
             noise,
         )
         result = pxrd_rings.rank_ortho([edges], False, group.meta, *args)
+        rooted = pxrd_rings.rank_ortho_root([edges], False, group.meta, *args)
         for j, order in enumerate(orders):
             model = decorate.Model(motif, tuple(z[k] for k in order))
             raw = pxrd_cpu.reciprocal(*model.vectors(cell))
@@ -108,6 +109,10 @@ class OrthorhombicTest(unittest.TestCase):
             scale = np.sqrt([np.sum(power**2 * noise[ix]), np.sum(power**2)])
             np.testing.assert_allclose(
                 result[0, j, :, 0], (signal[:, ix] @ power) / scale, atol=2e-6
+            )
+            scale = np.sqrt([power @ np.sqrt(noise[ix]), power.sum()])
+            np.testing.assert_allclose(
+                rooted[0, j, :, 0], np.sqrt(signal[:, ix]) @ np.sqrt(power) / scale, atol=1e-5
             )
         for invalid in (edges[:2], edges * [1, 0, 1], edges * [1, np.inf, 1]):
             with self.assertRaises(ValueError):

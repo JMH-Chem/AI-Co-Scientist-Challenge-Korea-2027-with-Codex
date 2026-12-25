@@ -165,6 +165,8 @@ PYBIND11_MODULE(pxrd_rings,m) {
     m.def("rank_cells",&powder_cells::rank<false>);
     m.def("index_ortho",&ortho_cells::index);
     m.def("rank_ortho",&powder_cells::rank<true>);
+    m.def("rank_cells_root",&powder_cells::rank<false,false,true>);
+    m.def("rank_ortho_root",&powder_cells::rank<true,false,true>);
     m.def("index_mono",&mono_cells::index);
     m.def("rank_mono",&powder_cells::rank<true,true>);
 }

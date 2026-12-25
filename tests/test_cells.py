@@ -80,6 +80,17 @@ class AxialCellTest(unittest.TestCase):
             result = pxrd_rings.rank_cells(
                 [[a, c]], hexagonal, block.meta, block.offsets, block.basis, *args
             )
+            rooted = pxrd_rings.rank_cells_root(
+                [[a, c]],
+                hexagonal,
+                block.meta,
+                block.offsets,
+                block.basis,
+                permutations_z,
+                form,
+                signal - 0.25,
+                noise,
+            )
             for j, order in enumerate(permutations_z):
                 model = decorate.Model(motif, tuple(z[i] for i in order))
                 # Compare all individual reciprocal vectors before the separate
@@ -100,6 +111,23 @@ class AxialCellTest(unittest.TestCase):
                 norm = np.sqrt([np.sum(power**2 * noise[ix]), np.sum(power**2)])
                 expected = (signal[:, ix] @ power) / norm
                 np.testing.assert_allclose(result[0, j, :, 0], expected, atol=2e-6)
+                raw_signed = signal[:, ix] - 0.25
+                filt = np.sign(raw_signed) * np.sqrt(np.abs(raw_signed))
+                norm = np.sqrt([power @ np.sqrt(noise[ix]), power.sum()])
+                value = np.maximum((filt @ np.sqrt(power)) / norm, 0)
+                np.testing.assert_allclose(rooted[0, j, :, 0], value, atol=1e-5)
+            with self.assertRaisesRegex(ValueError, "root filter"):
+                pxrd_rings.rank_cells_root(
+                    [[a, c]],
+                    hexagonal,
+                    block.meta,
+                    block.offsets,
+                    block.basis,
+                    permutations_z,
+                    form,
+                    signal,
+                    -noise,
+                )
             for offsets, basis in (([1, len(block.basis)], block.basis), ([0, 1], [[np.inf] * 7])):
                 with self.assertRaises(ValueError):
                     pxrd_rings.rank_cells([[a, c]], hexagonal, block.meta, offsets, basis, *args)

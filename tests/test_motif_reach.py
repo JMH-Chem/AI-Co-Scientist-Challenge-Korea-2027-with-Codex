@@ -22,6 +22,26 @@ class ReachTest(unittest.TestCase):
         self.assertEqual(compare(0.002, 0.0021, 0.002), "only_10")
         self.assertEqual(compare(0.003, 0.002, 0.002), "only_24")
 
+    def test_pairwise_root_only_counts_additions_for_a_wrong_incumbent(self):
+        from collections import Counter
+
+        from pxrd.prototypes.root_reach import record
+
+        totals = Counter()
+        for old, raw, new in (
+            (True, False, True),
+            (False, False, True),
+            (False, True, False),
+            (False, True, True),
+        ):
+            record(totals, old, raw, new)
+        self.assertEqual(totals["ordinary"], 2)
+        self.assertEqual(totals["root"], 3)
+        self.assertEqual(totals["extra"], 2)
+        self.assertEqual(totals["extra_other"], 1)
+        self.assertEqual(totals["lost_other"], 1)
+        self.assertEqual(totals["root_other"], totals["ordinary_other"])
+
     def test_ratios_and_duplicates(self):
         from pxrd.prototypes.motif_reach import formula
 
