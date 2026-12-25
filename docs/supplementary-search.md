@@ -673,3 +673,26 @@ python -m pxrd.expand.integrity ldb --base kdb
 | [오답 단계](../pxrd/prototypes/outcome.py) | `9face1169fdedb35124d16271c70e36548f66befb5da34176a3da1bd6fa305bf` |
 | [오답 특성](../pxrd/refit/error_groups.py) | `335cdf06e7235c46e906ad8ad75591728051023312092c7f305c77d66bc68b62` |
 | [상별 일대일 대응](../pxrd/refit/partial.py) | `26cfa73d5c4ce46d21b417fe8f0f7dde533f7018e443ec5534b8e6a7b894af04` |
+
+### L의 공개 구조와 검색 색인 검증
+
+[통합 순서 및 비교 규칙](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/f57b03e) 확정 뒤 K에 이어서 구축했다. L은 5,236,615개 구조, 736,700개 별칭, 원소 조합 127,386개, 희소 회절선 567,343,506개다. 별칭은 별도의 검색 후보로 세지 않는다.
+
+| K 뒤에 추가한 공개 자료 | 입력 | 중복 | 새 구조 |
+|---|---:|---:|---:|
+| OQMD 2021 | 11,984 | 23 | 11,961 |
+| JARVIS 2025 | 68,565 | 56,308 | 12,257 |
+| COD | 346 | 4 | 342 |
+| NOMAD 다른 계산 단계 | 17 | 4 | 13 |
+| NOMAD 원본 XML | 151 | 61 | 90 |
+| NOMAD 두 번째 검색 | 21,260 | 8,905 | 12,355 |
+| 합계 | 102,323 | 65,305 | 37,018 |
+
+[전체 검사](../pxrd/expand/integrity.py)로 K의 5,199,597개 대표와 별칭을 포함한 SQLite 파일 전체, 원소 조합 코드 및 앞쪽 회절선의 위치와 내용이 같은지 확인했다. 2개 SQLite 파일 모두 기본키를 통해 검색됨을 확인했고 원본 시작, 원래 398만의 끝, N 및 K의 끝을 K와 직접 대조했다. 추가 부분의 첫 행과 마지막 행을 구조 번호와 기약 조성으로 검색해 확인했다.
+
+| 확인값 | SHA-256 |
+|---|---|
+| 파일 해시 목록 | `239e1c9bd84cf539202687a40c15e448e3a32bdc754c6397f6e486b7370090cc` |
+| 분할을 무시한 회절선 전체 | `07b73ea75b2b72687a12bce9eba2f8e1d9bf23496c4f439326467be7311ba91c` |
+| 회절선 위치와 원소 코드 색인 | `d4688b45cdec44927c86088b18b328566334323c0a3ae1970992a429673cd2b3` |
+| 전체 검사 JSON | `f727e72a79f7c41113a78c0eb5fe4a5d9da97ebee1d64acebe2a9771bae9c428` |
