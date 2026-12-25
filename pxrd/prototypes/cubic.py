@@ -109,7 +109,7 @@ def decorate(elements):
                 yield Model(motif, choice)
 
 
-def filter_signal(co):
+def filter_signal(co, *, limit=10):
     """Evaluate the matched-filter response at nominal Bragg positions."""
     theta = np.linspace(5.0, 90.0, 8501)
     h = co.shape
@@ -135,7 +135,7 @@ def filter_signal(co):
         hits, _ = find_peaks(
             row, height=max(0.0, row.max() * 0.015), distance=max(3, round(h.width * 90))
         )
-        ix.update(hits[np.argsort(-row[hits], kind="stable")[:10]])
+        ix.update(hits[np.argsort(-row[hits], kind="stable")[:limit]])
     peaks = theta[sorted(ix)]
     return peaks, y, w**2
 
