@@ -1,4 +1,4 @@
-"""Aggregate, post hoc prioritization of already-frozen WINDOW submissions.
+"""Aggregate, post hoc prioritization of already-frozen FB-based submissions.
 
 Construct the groups from the input-only public fit and prediction before
 reading an official result. Never emit a per-case assignment, row or formula.
@@ -15,6 +15,8 @@ from pathlib import Path
 from pxrd.prototypes.report import validate
 from pxrd.refit.lineup import check, digest
 from pxrd.refit.report import GROUP_NAMES, GROUPS, TOTAL, read, score, unique
+
+VARIANTS = ("window", "reconsider", "protected", "adequate", "joint", "ortho", "diverse")
 
 
 def records(path):
@@ -57,17 +59,19 @@ def category(log, choices, submission):
     return "remaining"
 
 
-def assignments(root, bank, manifest):
-    tag = bank + "window"
+def assignments(root, bank, manifest, variant="window"):
+    if variant not in VARIANTS:
+        raise ValueError("unregistered FB variant")
+    tag = bank + variant
     if manifest != check(root, tag, tag):
-        raise ValueError("unexpected WINDOW manifest")
+        raise ValueError("unexpected submission manifest")
     log = Path(f"f-{bank}.jsonl")
     choices = Path(f"balance-{bank}.jsonl")
     pred = Path("runs") / tag / "predictions.json"
     registered = (root / "runs" / (tag + ".sha256")).read_text().splitlines()
     for path in (log, choices, pred):
         if f"{digest(root / path)}  {path}" not in registered:
-            raise ValueError("missing review input in WINDOW manifest")
+            raise ValueError("missing review input in submission manifest")
     logs, picks = records(root / log), records(root / choices)
     submitted = read(root / pred)
     if submitted.keys() != logs.keys() or logs.keys() != picks.keys() or len(logs) != TOTAL:
@@ -100,14 +104,14 @@ def aggregate(groups, submitted, expected, outcome):
     return dict(groups=bins, confusion=cells)
 
 
-def evaluate(root, bank, manifest, reference=None, frozen=None, official=None):
-    submitted, groups = assignments(root, bank, manifest)
+def evaluate(root, bank, manifest, reference=None, frozen=None, official=None, variant="window"):
+    submitted, groups = assignments(root, bank, manifest, variant)
     result = summary(groups, manifest)
     if reference is None and frozen is None and official is None:
         return result
     if reference is None or frozen != result["groups_sha256"] or not official:
         raise ValueError("use the registered assignments and official result")
-    path = root / (bank + "window-results.json")
+    path = root / (bank + variant + "-results.json")
     if digest(path) != official:
         raise ValueError("unregistered grading result")
     outcome = read(path)
@@ -122,8 +126,9 @@ def evaluate(root, bank, manifest, reference=None, frozen=None, official=None):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("bank", choices=["n", "j", "k", "extended"])
+    p.add_argument("bank", choices=["n", "j", "k", "l", "x", "extended"])
     p.add_argument("manifest")
+    p.add_argument("--variant", choices=VARIANTS, default="window")
     p.add_argument("--reference", type=Path)
     p.add_argument("--frozen")
     p.add_argument("--official")

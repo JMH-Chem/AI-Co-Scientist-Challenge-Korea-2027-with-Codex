@@ -201,3 +201,26 @@ N의 재정렬 대상은 169건, 그중 오답은 54건이었다. 순위 오류 
 | K WINDOW | 1 | 1 |
 
 A나 W80과의 격차에 비해 최근 방법 사이의 순위 차이는 불확실하다. 이 보정은 표시된 비교군 안에서만 적용된다. 반복해서 본 합성 자료와 개발용 집계가 이후 가설에 미친 영향, 평가에 포함하지 않은 실험들, 같은 공개 구조 계열을 공유하는 시료 간 의존성을 없앨 수 없다. 실험이 추가되면 화면에서 비교군 전체에 대해 보정값을 다시 계산한다. 처음 80개 실행으로 한 위 비교는 그대로 남긴다.
+
+## 고정한 검토 기준을 다른 방법에도 적용한 결과
+
+[검토 코드](../pxrd/refit/review.py)에 `--variant`를 더했다. 각 방법의 최종 예측과 F와 FB를 비교할 때 사용한 공개 적합 기록이 그 방법의 동결 목록에 포함되어 있는지 확인한다. 다른 예측의 동결 해시 또는 채점 결과를 대신 넣으면 집계를 거부한다. 옵션을 생략한 J WINDOW는 위 집계와 바이트 단위로 같았다.
+
+처음 정한 다섯 집단 중 생성 구조, 공개 적합 불량·보정, 약한 상을 우선 검토 대상으로 뒀다. 채점 결과와 별도로 분류 목록을 먼저 계산한 뒤 같은 해시를 요구한다. 공식 점수를 이미 알고 시행한 사후 분석이다.
+
+| 방법 | 우선 검토 | 포함된 오답 | 전체 오답 | 상 수 일치 | 집계 SHA-256 |
+|---|---:|---:|---:|---:|---|
+| J WINDOW | 386 | 226 | 250 | 1,957 | `db6b960afdcc5fe1503b4b6a389fa4532eace166c100ccf67b2ebe17ee0feb18` |
+| K WINDOW | 387 | 226 | 250 | 1,953 | `12e836193c1637807684b76814f0ba6d60520700bb09847a7a43e8dcdddd0877` |
+| L WINDOW | 384 | 226 | 250 | 1,957 | `79435749a2ce15b3810638aed47d0e5bc86ef21f835725966ac76165a452f04a` |
+| N RECONSIDER | 392 | 226 | 251 | 1,952 | `69d566284191cede73ed6c1a1eb363f0eeaceb2fc7ef8e000277d7f9238a1dc4` |
+
+네 경우 모두 전체 시료의 약 19~20%에서 오답 226건을 찾을 수 있었다. 각 방법이 이 집단으로 분류한 시료가 서로 같다는 뜻은 아니다. N RECONSIDER는 제출 상 수를 맞히지 못한 48건 중 20건에 생성 구조를 사용했다. J·K·L WINDOW에서는 각각 3·4·4건이다. N과 나머지는 DB 구성과 생성 절차가 모두 다르다.
+
+```bash
+# ndb에서 실행한다. manifest와 official은 공개한 예측 목록과 채점 파일의 해시를 쓴다.
+python -m pxrd.refit.review n "$manifest" --variant reconsider > review-reconsider-groups.json
+frozen=$(python -c 'import json; print(json.load(open("review-reconsider-groups.json"))["groups_sha256"])')
+python -m pxrd.refit.review n "$manifest" --variant reconsider --frozen "$frozen" \
+    --official "$official" --reference "$dev/reference" > review-reconsider.json
+```

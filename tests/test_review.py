@@ -53,3 +53,23 @@ class ReviewTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 evaluate(Path("."), "j", "manifest", Path("data"), "wrong", "dummy")
             read.assert_not_called()
+
+    def test_variant_requires_its_own_frozen_prediction_and_result(self):
+        root = Path("bank")
+        with patch("pxrd.refit.review.check", return_value="other") as check:
+            with self.assertRaisesRegex(ValueError, "manifest"):
+                evaluate(root, "j", "digest", variant="reconsider")
+            check.assert_called_once_with(root, "jreconsider", "jreconsider")
+            with self.assertRaisesRegex(ValueError, "unregistered"):
+                evaluate(root, "j", "digest", variant="../other")
+        groups = {"sample": "generated"}
+        frozen = summary(groups, "digest")["groups_sha256"]
+        with (
+            patch("pxrd.refit.review.assignments", return_value=({}, groups)),
+            patch("pxrd.refit.review.digest", return_value="different") as digest,
+            patch("pxrd.refit.review.read") as read,
+        ):
+            with self.assertRaisesRegex(ValueError, "grading"):
+                evaluate(root, "x", "digest", Path("data"), frozen, "result", "reconsider")
+            digest.assert_called_once_with(root / "xreconsider-results.json")
+            read.assert_not_called()
