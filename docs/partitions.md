@@ -80,3 +80,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 partitions || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+1,200건 중 2건을 재검토했다. 총 15개 후보에서 11개를 선별해 정밀 확인했다. 상대 개선 두 건에서 최종 교체는 없었고 전부 기존 예측을 유지했다. 완전 정답은 1,181건(594·197·195·195건)이다. 동결 목록 SHA-256은 `e8a0e12b975efa36ac115d31bdf943953bd3a543a4df31d5b5f955195fc90beb`다.
