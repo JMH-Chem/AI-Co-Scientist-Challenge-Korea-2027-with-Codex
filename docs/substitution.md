@@ -448,3 +448,11 @@ bash "$repo/scripts/substitute_predict.sh" n vacancy 1
 제외된 출처의 상을 포함한 합성 600건에서 SUB 376건, WINDOW 383건, SPREAD 385건으로 집계했다. SPREAD는 WINDOW의 기존 채택을 유지하면서 58건을 더 골라 5건을 얻고 3건을 잃었다. 1·2·3·4상별 정답은 216→214, 61→63, 54→55, 52→53건이다. 사전에 정한 전체 조건에서는 통과했지만 단일상에서 줄었다. 원본 포함과 원본 한 개 제외 조건도 통과해 개발용 N에서 비교한다. 이 합성 결과를 실제 개발용 상승 폭으로 보지 않는다.
 
 동결 목록 SHA-256은 WINDOW `ab1b764a2e976a18401d3e95df8b61d689b222f59adceea5accdf06e66ab92a0`, SPREAD `eb3069d1531779cb5833c0babb5f187fce1c9be39fe0b38f154b3e7a2bc1fcd2`이다.
+
+### N의 SPREAD 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `73daea922c5b1673a4f270f1eeb9d14f19814599c08cd27ae389a92302a05b17`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| SPREAD | N WINDOW | 36 | 채점 | `01e8dbb3761ae8a96dcc6469c7b7d2b379502923c208bae7d1d559127768a00a` |
