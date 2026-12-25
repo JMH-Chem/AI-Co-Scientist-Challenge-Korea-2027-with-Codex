@@ -92,7 +92,7 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 bash "$repo/scripts/build_refit.sh" "$root/native" "$root/work/bin/python"
 ```
 
-[작업용 48개 패키지](../requirements-refit.txt)는 Python 3.12.14에서 호환성을 확인했다. [빌드](../scripts/build_refit.sh)는 새 폴더에 `pxrd_cpu`, `pxrd_response`, `pxrd_lattice`, `pxrd_rings`를 컴파일한다. CPU에 맞춰 최적화하므로 다른 장치에서는 다시 빌드한다. 채점용 인터프리터를 분리하고 공식 패키지의 코드는 수정하지 않는다.
+[작업용 48개 패키지](../requirements-refit.txt)는 Python 3.12.14에서 호환성을 확인했다. [빌드](../scripts/build_refit.sh)는 새 폴더에 `pxrd_cpu`, `pxrd_response`, `pxrd_lattice`, `pxrd_rings`, `pxrd_centering`을 컴파일한다. CPU에 맞춰 최적화하므로 다른 장치에서는 다시 빌드한다. 채점용 인터프리터를 분리하고 공식 패키지의 코드는 수정하지 않는다.
 
 ## 자료 복원
 
@@ -630,3 +630,16 @@ N 경로에서 실행할 때는 두 명령 모두 `predict j` 자리에 `predict
 WINDOW까지 포함해 초기화 62회에서 거부 또는 설정 오류는 없었다. 이 수는 프로세스 시작 시 관측이 활성화된 횟수다. 네이티브 코드와 별도 셸 명령의 모든 접근을 증명하지는 않는다. 여러 실험을 동시에 수행해 경과 시간에서 다른 계산의 영향을 분리할 수 없다. 압축본 해시 확인과 이미 병합된 공개 DB를 이용한 분리 추론을 각각 실행했다. 이 결과는 압축 해제부터 `variants` 단일 명령 전체를 다시 돌린 검증으로 세지 않았다.
 
 분리 재현에서 새로 만든 `jvariants.zip`을 [채점 전용 명령](../scripts/grade_j_reindex.sh)으로 새 경로에 풀어 개발용 공식 판정을 다시 얻었다. 1,765/2,000건(상 수별 947·302·263·253건), CIF 좌표 반올림 경고 18건이었다. 원래 결과 파일과 시료별 판정을 포함해 모든 바이트가 일치했다. 결과 JSON의 SHA-256은 `6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a`다. 같은 제출의 재현 확인이므로 [공식 결과 목록](development.md)의 실험 수는 늘리지 않는다.
+
+## 공간을 절약해 압축본부터 재현하기
+
+압축 파일에서 어떤 예측도 불러오지 않고 전체 단계를 한 번에 확인하는 추가 실행을 준비했다. `variants-compact`는 `variants`와 같은 다섯 압축본, 같은 개발용 두 입력과 같은 전체 색인을 사용한다. 기존 목적지를 거부하고 새 경로의 권한을 제한한다. N → H → J 각 DB를 만들고 직전 단계와 일치하는지 구조·색인·출처·해시를 확인한다. 그 뒤 이번 실행의 직전 단계에 임시로 만든 SQLite 파일만 다시 해시를 확인하고 해제한다. 이전 DB, 압축본, 최종 J 및 모든 회절선 분할 파일은 그대로 둔다. 기본 DB와 N·H를 독립적으로 다시 쓸 계획이면 원래의 `variants`를 사용한다.
+
+```bash
+# 환경 절에서 지정한 별도 CPU 실행 환경을 사용한다. 임시 작업 공간은 압축본과 별도다.
+bash "$repo/scripts/replay_j_study.sh" variants-compact "$archive_dir" "$dev/inputs" "$root/compact-j" 2
+bash "$repo/scripts/grade_j_reindex.sh" "$root/compact-j/proof/bank/jvariants.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-compact-j" variants
+```
+
+`variants-compact`의 검증 대상은 입력과 대조 파일 전체, 공개 DB와 중간 단계별 동결 목록, 마지막 ZIP 및 별도 채점이다. 공간 절약 여부는 검색 조건에 영향을 주지 않아야 한다. 동일 결과를 재확인해도 공식 비교표의 독립 실행 수를 추가하지 않는다.

@@ -40,6 +40,8 @@ class RegisteredReplayTest(unittest.TestCase):
                 ["check", root],
                 ["check-variants", root],
                 ["variants", root, inputs, "new", "2"],
+                ["variants-compact", root, inputs, "new", "2"],
+                ["variants-compact", root, inputs, "inputs", "2"],
                 ["build", root, inputs, "new", "1"],
                 ["all", root, inputs, "new", "0"],
                 ["all", root, inputs, "new", "2"],

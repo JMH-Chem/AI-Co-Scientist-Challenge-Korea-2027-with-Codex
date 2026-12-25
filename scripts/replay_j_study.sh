@@ -7,7 +7,7 @@ repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
     check|check-variants) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    build|all|variants|variants-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -24,7 +24,22 @@ if [[ "$1" != check && "$1" != check-variants ]]; then
     check "$inputs/profiles.npz" 087821c0038a6fcde1d460bf52a68546b491a44d60423cbfdaf1825bac27bb09
 fi
 (cd "$archives" && sha256sum --check --strict "$repo/docs/j-reindex-archives.sha256")
-if [[ "$1" == check-variants || "$1" == variants ]]; then
+# Compact mode releases only SQLite copies created inside this fresh workspace.
+# Diffraction segments remain available to all subsequent steps.
+compact=false
+[[ "$1" != variants-compact ]] || compact=true
+release_copy() {
+    if [[ "$compact" != true ]]; then return; fi
+    local folder=$1
+    case "$folder" in base|proof/ndb|proof/hdb) ;; *) exit 2 ;; esac
+    local path="$dest/$folder/expanded.db"
+    [[ -f "$path" && "$(realpath -e -- "$path")" == "$path" && "$(stat -c %h "$path")" == 1 ]] || exit 2
+    [[ "$(grep -c '  expanded[.]db$' "$dest/$folder/union.sha256")" == 1 ]] || exit 2
+    (cd "$dest/$folder"; grep '  expanded[.]db$' union.sha256 | sha256sum --quiet --check -)
+    echo "Releasing verified temporary SQLite copy in $folder"
+    unlink -- "$path"
+}
+if [[ "$1" == check-variants || "$1" == variants || "$compact" == true ]]; then
     check "$archives/pxrd-variants-templates.tar.zst" d8cf0c89fc0072f0830e8e68f2f3728a0e1b960b03a768105c46ee93b6e1d38e
     echo "pxrd-variants-templates.tar.zst: OK"
 fi
@@ -47,16 +62,19 @@ tar --zstd -xkf "$archives/pxrd-reindex-templates.tar.zst" -C proof
 (cd additions && sha256sum --check --quiet j-additions.sha256)
 bash "$repo/scripts/replay_bank.sh" base additions "$dest/proof/ndb" n share
 check proof/ndb/union.sha256 b8034e8e37ee3221475c4b14d78bf1ad620bf6c191d3c89ba5cde037234a7fb4
+release_copy base
 (
     cd additions
     root="$dest/proof"
     python -m pxrd.expand.append "$root/hdb" oqmd21 jarvis25 cod_exp --base "$root/ndb" --share-lines
     python -m pxrd.expand.integrity "$root/hdb" --base "$root/ndb"
     check "$root/hdb/union.sha256" 91a8263ccee7c78b1fd6ee21ac8c99ed079bb5cf5495d32453088e4eaf2f0609
+    release_copy proof/ndb
     python -m pxrd.expand.append "$root/bank" nomad_stages nomad_xml nomad_second --base "$root/hdb" --share-lines
     python -m pxrd.expand.integrity "$root/bank" --base "$root/hdb"
 )
 check proof/bank/union.sha256 4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb
+release_copy proof/hdb
 if [[ "$1" == build ]]; then exit 0; fi
 export PXRD_AUDIT_SCOPE="$dest"
 export PXRD_AUDIT_ALLOW="$dest/base:$dest/additions:$dest/inputs:$dest/proof:$dest/cache:$dest/guard"
@@ -76,7 +94,7 @@ sha256sum --quiet --check reconsider-j/replay.sha256 reindex-j/replay.sha256
 check runs/jreindex.sha256 a3c374c48baf4214f71d746aaf42191d1574871af94f1e234e6edc1d4903a1ef
 check jreindex.zip 3387e388546b33eb9d51a4c12096a38c1f6bc298589e10068e1609155b0858c3
 sha256sum runs/jreindex.sha256 jreindex.zip
-if [[ "$1" == variants ]]; then
+if [[ "$1" == variants || "$compact" == true ]]; then
     tar --zstd -xkf "$archives/pxrd-variants-templates.tar.zst" -C "$dest/proof" precision/variants.json
     stage variants "$repo/scripts/replay_variants.sh" j "$workers"
     sha256sum --quiet --check variants-j/replay.sha256
