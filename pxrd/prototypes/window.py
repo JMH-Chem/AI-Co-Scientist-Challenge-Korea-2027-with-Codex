@@ -72,12 +72,12 @@ def evidence(a, b, previous, model, *, spread=False):
     return dict(old=float(start), new=float(end), penalty=cost, stressed=total, outside=rest)
 
 
-def propose(y, db, level, base, challengers, *, spread=False):
+def propose(y, db, level, base, challengers, *, spread=False, protect_window=False):
     merge([base, *challengers])
     if level["rows"] != base["original"] or level["dev"] != base["dev"]:
         raise ValueError("inconsistent fitted observation")
     stats = Counter()
-    if choose(base, FRACTION if spread else 0.90):
+    if choose(base, FRACTION if (spread or protect_window) else 0.90):
         return base, Counter(preserved=1)
     # In particular, do not activate earlier unapproved models by changing
     # the fraction at export. All new models must pass the tests above.
@@ -129,7 +129,13 @@ def main(args):
             first = primary[sid]
             level = logs[sid]["levels"][len(first["original"]) - 1]
             record, stats = propose(
-                y[i], run.db, level, first, [b[sid] for b in branches], spread=args.spread
+                y[i],
+                run.db,
+                level,
+                first,
+                [b[sid] for b in branches],
+                spread=args.spread,
+                protect_window=args.protect_window,
             )
             counts.update(stats)
             print(json.dumps([sid, record], separators=(",", ":"), allow_nan=False), file=out)
@@ -144,7 +150,9 @@ if __name__ == "__main__":
     p.add_argument("primary", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("challengers", type=Path, nargs="+")
-    p.add_argument(
+    rule = p.add_mutually_exclusive_group()
+    rule.add_argument("--protect-window", action="store_true", help="preserve WINDOW at 60%")
+    rule.add_argument(
         "--spread", action="store_true", help="start from WINDOW, remove up to two disjoint bands"
     )
     main(p.parse_args())

@@ -460,3 +460,7 @@ bash "$repo/scripts/substitute_predict.sh" n vacancy 1
 ### 새 공개 DB에서도 같은 조건으로 확인
 
 J의 WINDOW 기본 결과를 확인한 뒤, N의 SPREAD를 채점하기 전에 J에도 동일한 SPREAD를 적용하기로 했다. 격자·적합·원형 빈도·제외 각도와 개선율 조건은 바꾸지 않는다. [POOL·POOLSPREAD](pool.md)와 [SMOOTH·SMOOTHWINDOW](weak-selection.md)도 각각의 합성 조정과 별도 점검을 모두 통과하면 N 및 J에 같은 결정을 적용한다. J에서 `scripts/pool_study.sh predict j 1 prepare` 및 `compare`를 쓰고 배경 실험에서는 `scripts/smooth_predict.sh ../precision/frequency.json 1 j`를 쓴다. N에서 정답이 늘었는지로 J 실행 여부를 정하지 않는다. 개발용 자료와 두 DB의 상당 부분을 공유하므로 두 결과의 차이는 탐색적 민감도 비교로 본다. 출처와 관측을 새로 뽑은 [600건 점검](prospective.md)의 방법은 그대로 고정한다.
+
+### N SPREAD의 공식 개발용 채점
+
+[채점 전 고정](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/85009dc)한 N SPREAD는 1,747/2,000건(87.35%)이었다. WINDOW가 채택한 84건을 지키고 36건을 더 바꿨지만 추가 정답과 손실은 모두 0건이었다. N WINDOW와 시료별 정오 및 결과 JSON의 SHA-256 `249fdb5ae19f956c05720b310e7455c474d9f17723d0622d88d12ddcf66a9e9b`가 같다. 이는 바뀐 모든 구조가 틀렸다는 의미는 아니다. 완전 복원은 공존 상과 상 수 모두에 달려 있다. 같은 점수에서는 생성 구조 사용이 적은 WINDOW를 유지한다.

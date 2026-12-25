@@ -43,6 +43,19 @@ class WindowTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             propose(None, None, level, base, [dict(alt, original=[6])])
 
+    def test_protect_window_but_keep_threshold(self):
+        level = {"rows": [1], "dev": 9501}
+        chosen = {"original": [1], "dev": 9501, "model": {"dev": 8800}}
+        rejected = dict(chosen, model=None)
+        alternative = dict(chosen, model={"dev": 8600})
+        locked, stats = propose(None, None, level, chosen, [alternative], protect_window=True)
+        self.assertIs(locked, chosen)
+        self.assertEqual(stats["preserved"], 1)
+        boundary = dict(chosen, model={"dev": 8901})
+        result, stats = propose(None, None, level, boundary, [rejected], protect_window=True)
+        self.assertIsNone(result["model"])
+        self.assertNotIn("preserved", stats)
+
     def test_confirmation_required(self):
         level = {"rows": [7], "dev": 9501}
         base = {"original": [7], "dev": 9501, "model": None}

@@ -75,7 +75,10 @@ def adjusted(record, changes):
     return select(dict(record, base=(base + delta).tolist()))
 
 
-def predict(y, log, record, db, *, smooth=False):
+def predict(y, log, record, db, *, smooth=False, instrument=None):
+    if smooth and instrument is not None:
+        raise ValueError("choose only one correction")
+    method = instrument or ("smooth" if smooth else "dispersion")
     groups = record["groups"]
     previous = record["balanced"]
     if select(record) != previous:
@@ -87,7 +90,7 @@ def predict(y, log, record, db, *, smooth=False):
     if any(len(set(g)) != depth or len(g) != depth or tuple(g) not in available for g in groups):
         raise ValueError("unregistered mixture")
     result = dict(original=record["original"], balanced=previous)
-    result["smooth" if smooth else "dispersion"] = previous
+    result[method] = previous
     # Skip cases where every candidate is already structurally compatible.
     if len(groups) == 1 or all(len(v) == len(groups) for v in record["peers"]):
         return result
@@ -96,6 +99,13 @@ def predict(y, log, record, db, *, smooth=False):
     scan = Flexible(y, db)
     scan.counts = revise(y, scan.counts)
     shape = Response(**log["contrast"]["shape"])
+    if instrument:
+        from pxrd.refit.instrument import evidence as physical
+
+        changes = physical(scan, shape, groups, instrument)
+        result[method] = adjusted(record, changes)
+        result["evidence"] = changes
+        return result
     if smooth:
         from pxrd.refit.smooth import evidence as profile
 
@@ -117,13 +127,21 @@ def predict(y, log, record, db, *, smooth=False):
 
 def task(i):
     name = names[i]
-    return name, predict(profiles[i], logs[name], decisions[name], run.db, smooth=use_smooth)
+    return name, predict(
+        profiles[i],
+        logs[name],
+        decisions[name],
+        run.db,
+        smooth=use_smooth,
+        instrument=use_instrument,
+    )
 
 
 def main(args):
-    global names, profiles, logs, decisions, use_smooth
+    global names, profiles, logs, decisions, use_smooth, use_instrument
     use_smooth = args.smooth
-    method = "smooth" if use_smooth else "dispersion"
+    use_instrument = args.instrument
+    method = use_instrument or ("smooth" if use_smooth else "dispersion")
     names, _, profiles = run.read(args.inputs)
     logs, decisions = map(read, (args.log, args.decisions))
     if set(names) != logs.keys() or logs.keys() != decisions.keys():
@@ -147,7 +165,9 @@ if __name__ == "__main__":
     parser.add_argument("decisions", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--workers", default=1, type=int)
-    parser.add_argument(
+    correction = parser.add_mutually_exclusive_group()
+    correction.add_argument("--instrument", choices=("profile", "caglioti"))
+    correction.add_argument(
         "--smooth", action="store_true", help="replace the Poisson background model"
     )
     main(parser.parse_args())

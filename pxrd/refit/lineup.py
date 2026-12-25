@@ -55,6 +55,7 @@ RUNS.update(
     SMOOTHWINDOW=("smwindow", ""),
     SPREAD=("spread", ""),
     POOL=("pool", ""),
+    PROTECTED=("protected", ""),
     POOLSPREAD=("poolspread", ""),
     NOQ=("nomad_oqmd", ""),
     NMP=("nomad_mp", ""),

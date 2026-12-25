@@ -69,7 +69,7 @@ for family in "${families[@]}"; do
                 --donors "$donors" --family "$family" --preserve "$primary" --workers "$jobs"
             sha256sum "$fit" "$picks" "$primary" "$donors" "$path" >"$manifest"
         fi
-    elif [[ "$task" != compare && "$task" != spread ]]; then
+    elif [[ "$task" != compare && "$task" != spread && "$task" != protect ]]; then
         continue
     fi
     sha256sum --check --quiet "$manifest"
@@ -84,6 +84,11 @@ if [[ "$task" == prepare ]]; then exit 0; fi
 stage=pool
 fraction=0.60
 flags=()
+if [[ "$task" == protect ]]; then
+    stage=protected
+    flags=(--protect-window)
+    primary="$control/final.jsonl"
+fi
 if [[ "$task" == spread ]]; then
     stage=poolspread
     fraction=0.25
@@ -113,12 +118,14 @@ if [[ "$part" == predict ]]; then
     sha256sum "runs/$tag.sha256"
 else
     manifest=$(realpath "$inputs.json")
+    eval_flags=()
+    if [[ "$task" == spread ]]; then eval_flags=(--spread); fi
     previous=$(realpath "$control/final.jsonl")
     pooled=$(realpath "$out/final.jsonl")
     evidence=$(realpath "$fit")
     (
         if [[ "$bank" == cross ]]; then cd ../afdb; fi
         python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$pooled" "$evidence" \
-            --shift "$shift_kind" --workers "$jobs" "${flags[@]}"
+            --shift "$shift_kind" --workers "$jobs" "${eval_flags[@]}"
     ) > "$out/summary.json"
 fi

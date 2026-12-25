@@ -10,6 +10,7 @@ extra=()
 case "$mode" in
     dispersion) ;;
     smooth) extra=(--smooth) ;;
+    profile|caglioti) extra=(--instrument "$mode") ;;
     *) exit 2 ;;
 esac
 out="$mode-$bank-$part"
