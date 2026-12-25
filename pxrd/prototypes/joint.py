@@ -178,6 +178,58 @@ def reindex(y, db, log, elements, base, *, generator):
     return dict(candidate, replacement=report), stats
 
 
+def residual(y, db, log, elements, base, *, generator):
+    """Index a residual only if the public fit fails twice.
+
+    Retain every generated incumbent. A challenger must still have evidence
+    after removing the two most favorable disjoint intervals, in addition
+    to meeting the usual one-interval and absolute error tests.
+    """
+    validate_decisions(log, base)
+    if base["model"] is not None or base["dev"] <= adequacy.LIMIT:
+        return base, Counter(preserved=1)
+    level = log["levels"][len(base["original"]) - 1]
+    old = confirm.setup(y, db)
+    fit = confirm.incumbent(old, level)
+    stats = Counter(flagged=1)
+    if fit.dev + prior(fit.shape) <= adequacy.LIMIT:
+        return base, stats
+    stats["reopened"] = 1
+    scan = Spectrum(y, db)
+    primary = Instrument(fit.shape.split, fit.shape.width, fit.shape.eta, fit.shape.alpha)
+    plans = list(requests(scan, level, log, elements))
+
+    def trials(family):
+        for parents, support, witness in plans:
+            shapes = [primary]
+            if not parents:
+                split, width, other = log["initial"]
+                shapes.append(
+                    Instrument(not primary.split, other if split == primary.split else width)
+                )
+            for shape in shapes:
+                stats["trials"] += 1
+                for option in profiles(scan, parents, shape, support, family):
+                    stats["tested"] += 1
+                    yield *option, parents, witness
+
+    # Give both lattice families the same budget before coordinate refinement.
+    candidates = [entry for family in generator for entry in challengers(trials(family), base)]
+    if not candidates:
+        return base, stats
+    best, details = window.propose(y, db, level, base, candidates, protect_window=True)
+    stats.update(details)
+    label, candidate = adequacy.decision(log, base, best)
+    if label != "added":
+        return base, stats
+    stats["adequate"] = 1
+    report = window.evidence(old, confirm.setup(y, db), fit, candidate["model"], spread=True)
+    if report is None:
+        return base, stats
+    stats["added"] = 1
+    return dict(candidate, two_windows=report), stats
+
+
 def worker(i):
     sid = ids[i]
     return sid, *solver(data[i], run.db, logs[sid], elements[i], frozen[sid], generator=family)
@@ -196,13 +248,13 @@ def main(args):
 
         family = variants.libraries(args.library)
         solver = reindex
-    elif args.reindex:
+    elif args.reindex or args.residual:
         from pxrd.prototypes import ortho
 
         cells.initialize(args.library)
-        ortho.initialize(args.reindex)
+        ortho.initialize(args.reindex or args.residual)
         family = (cells, ortho)
-        solver = reindex
+        solver = reindex if args.reindex else residual
     else:
         if args.ortho:
             from pxrd.prototypes import ortho
@@ -231,4 +283,7 @@ if __name__ == "__main__":
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
     metrics.add_argument("--variants", action="store_true", help="search additional geometries")
+    metrics.add_argument(
+        "--residual", type=Path, metavar="ORTHO_LIBRARY", help="check the public fit"
+    )
     main(p.parse_args())

@@ -8,7 +8,7 @@ task=${4:-joint}
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants) ;;
+    joint|reindex|variants|residual) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -48,10 +48,14 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" == variants ]]; then
+elif [[ "$task" == variants || "$task" == residual ]]; then
     control="reindex-$key"
     flags=(--variants)
     extra=("$control/frozen.sha256")
+    if [[ "$task" == residual ]]; then
+        flags=(--residual "$lib/alex.json")
+        extra+=("$lib/alex.json")
+    fi
     if [[ "$part" == predict ]]; then
         for stage in protected reconsider reindex; do
             sha256sum --check --quiet "runs/$bank$stage.sha256"
