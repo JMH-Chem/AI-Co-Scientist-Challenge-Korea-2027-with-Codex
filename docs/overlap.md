@@ -65,3 +65,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 overlap || exit 1
 done
 ```
+
+### 원본 포함 별도 점검
+
+1,200건 모두 기존 생성 구조를 다시 검사할 필요가 없었다. 정답은 1,190건(600·200·196·194건)으로 같았다. 동결 목록 SHA-256은 `912a5267df13496c45e4bfae1188918e6d136180a481dad2d70a20811d0a6770`이다.
