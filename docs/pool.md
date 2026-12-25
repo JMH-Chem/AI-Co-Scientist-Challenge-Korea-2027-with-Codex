@@ -209,3 +209,13 @@ for bank in full miss cross; do
     bash "$repo/scripts/pool_study.sh" tune "$bank" 1 reanchor
 done
 ```
+
+### N의 ANCHORWINDOW 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `43f4586f754b1f741caa296ef62f7d28b154276e10836566c9d6d33784452d94`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| ANCHORWINDOW | N WINDOW | 4 | 채점 | `24d82344d1245cc6a1da6a4462e446a4ffce8c130500dd56ebc46cb2d6e3bb59` |
+
+N WINDOW가 생성했던 84건을 유지했다. 남은 관측에서 34개 제안 중 7개를 다시 맞춘 뒤 4건을 추가했다. 상 수가 달라진 시료는 없었으며 생성 구조가 포함된 시료 수는 88건, 제출 상은 3,985개였다. 같은 채점기로 비교한다.
