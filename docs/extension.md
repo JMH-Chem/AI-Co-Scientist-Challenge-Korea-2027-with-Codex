@@ -426,3 +426,12 @@ bash "$repo/scripts/diverse_window.sh" predict j 1 strict
 | 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
 |---|---|---:|---|---|
 | DIVERSE | N FBV | 15 | 채점 | `0d154d2535c211589c2530fb404562b8f2e000476f30bcbe6e47eab332bbadde` |
+
+### N의 DIVERSE 공식 개발용 채점
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 완전 복원율 | FBV 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| FBV | 938 | 298 | 261 | 247 | 1744 | 87.20% | 0 / 0 |
+| DIVERSE | 938 | 298 | 261 | 247 | 1744 | 87.20% | 0 / 0 |
+
+[N도 동결 후](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/548adaf) 공식 개발용 채점을 진행했다. J에서와 마찬가지로 제출 파일은 15건에서 바뀌었고 상 수나 정오가 달라진 시료는 없었다. N DIVERSE의 공식 결과 JSON SHA-256은 `8d386e24467463af13ebf57fcc0e2bad11417f584e3e1e3b0e06fe0f56ec98d9`다. 원형 829개를 더해도 이 두 DB에서 FBV의 완전 정답 수가 늘지 않았다.
