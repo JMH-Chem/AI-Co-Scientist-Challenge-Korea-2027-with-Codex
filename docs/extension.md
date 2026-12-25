@@ -372,3 +372,9 @@ bash "$repo/scripts/diverse_window.sh" "$part" cross 1 window
 bash "$repo/scripts/diverse_window.sh" predict n 2 strict
 bash "$repo/scripts/diverse_window.sh" predict n 1 window
 ```
+
+### DIVERSEWINDOW의 원본 포함 및 누락 조정
+
+[기준 등록](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/3c8f5f9) 후 원본 포함에서 1,181/1,200건과 시료별 선택을 전부 유지했다. 한 원본 제외에서는 WINDOW가 이미 생성 구조를 선택한 414건을 유지하고 67건을 더 채택했다. 552건에서 575건으로 23건을 얻고 기존 정답은 잃지 않았다. 1·2·3·4상 정답은 각각 351·89·71·64건이다. 동결 목록의 SHA-256은 원본 포함 `b24ac41623e3d99d13eabe2b0cd8e49e9e0031b6384902d3503d42b08ca755e2`, 한 원본 제외 `b0314adcc1f99a68240632a58097e912982288311d13fcbb8cc3e6772946a699`이다.
+
+같은 분할에서 DIVERSE가 FCAV에서 추가한 정답 수를 WINDOW에 더하면 중복 계산하게 된다. 출처 전체를 빼고 동일한 방향의 효과를 확인하는 조정으로 진행한다.
