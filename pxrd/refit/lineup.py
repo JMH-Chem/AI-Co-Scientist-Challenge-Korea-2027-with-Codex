@@ -57,6 +57,7 @@ RUNS.update(
     OVERLAP=("overlap", ""),
     CENTERING=("centering", ""),
     PREFIT=("prefit", ""),
+    SHARED=("shared", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

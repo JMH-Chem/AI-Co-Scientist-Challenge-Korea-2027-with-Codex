@@ -45,3 +45,58 @@ class SharedTests(unittest.TestCase):
             for bad in ([1, 1], [-1], [0, 2]):
                 with self.assertRaises(ValueError):
                     shared.requests(db, dict(model, parents=bad), elements)
+
+    def test_replacement_requires_authorized_support_and_same_co_phases(self):
+        previous = dict(parents=[7], witness=[6, 7], elements=["Mg", "O"])
+        allowed = (frozenset({"Mg", "Cl"}),)
+        new = dict(previous, elements=["Cl", "Mg"])
+        shared.check(previous, new, allowed)
+        for item in (
+            previous,
+            dict(new, parents=[6]),
+            dict(new, witness=[7]),
+            dict(new, elements=["Fe"]),
+        ):
+            with self.assertRaises(ValueError):
+                shared.check(previous, item, allowed)
+
+    def test_shared_search_is_independent_of_ordinary_reindexing(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        from pxrd.prototypes import joint
+        from pxrd.refit.flexible import Response
+
+        level = {"rows": [5, 6], "dev": 20000}
+        log = {"levels": [{}, level]}
+        old = dict(parents=[5], elements=["O", "Si"], dev=11000)
+        base = dict(original=[5, 6], dev=20000, model=old, trials=3)
+        elements = frozenset({"Si", "Ca", "O"})
+        supports = shared.alternatives(elements, {"O", "Ca"}, old["elements"])
+        shape = Response(True, 0.075)
+        before = SimpleNamespace(active=True, dev=10000, shape=shape)
+        proof = dict(old=20000, new=8600, stressed=900, outside=500, penalty=0)
+        trial = dict(base, model=dict(old, elements=["Si"], dev=8600), confirmation=proof)
+        with (
+            patch.object(joint.confirm, "setup"),
+            patch.object(joint.confirm, "indexed", return_value=before),
+            patch.object(joint, "Spectrum"),
+            patch.object(shared, "requests", return_value=supports),
+            patch.object(joint, "profiles", return_value=[("fit", "model", "cell")]) as attempts,
+            patch.object(joint, "challengers", side_effect=lambda it, _: list(it)),
+            patch.object(joint.window, "propose", return_value=(trial, {})),
+            patch.object(joint.window, "evidence", return_value=proof),
+        ):
+            data = (None, None, log, elements, base)
+            result, stats = joint.reindex(*data, generator=("a", "b"), share_elements=True)
+            self.assertEqual(stats["tested"], 6)
+            self.assertEqual(stats["requests"], 3)
+            self.assertIs(result["model"], trial["model"])
+            self.assertEqual(
+                [x.args[3] for x in attempts.call_args_list],
+                [s for s in supports for _ in range(2)],
+            )
+            with self.assertRaisesRegex(ValueError, "co-phases"):
+                joint.reindex(*data, generator=("a", "b"))
+            with self.assertRaisesRegex(ValueError, "other experimental"):
+                joint.reindex(*data, generator=("a",), share_elements=True, integrate=True)

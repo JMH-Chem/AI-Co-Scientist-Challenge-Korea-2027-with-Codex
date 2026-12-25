@@ -128,16 +128,30 @@ def assert_same_support(previous, replacement):
         raise ValueError("reindexing changed the co-phases or elements")
 
 
-def reindex(y, db, log, elements, base, *, generator, integrate=False, simultaneous=False):
+def reindex(
+    y,
+    db,
+    log,
+    elements,
+    base,
+    *,
+    generator,
+    integrate=False,
+    simultaneous=False,
+    share_elements=False,
+):
     """Change only a poorly explained generated phase from the frozen baseline.
 
     Re-index from the input after conditioning on the incumbent co-phases.
+    Only SHARED can reconsider the element support of this phase.
     Test the resulting structure against both the original catalogue fit and
     the incumbent. No JOINT or ORTHO decisions enter this calculation.
     """
     validate_decisions(log, base)
     if not reconsider.inadequate(base):
         return base, Counter(preserved=1)
+    if share_elements and (integrate or simultaneous):
+        raise ValueError("shared element search cannot use other experimental checks")
     stats = Counter(flagged=1)
     model = base["model"]
     parents = tuple(model["parents"])
@@ -149,16 +163,25 @@ def reindex(y, db, log, elements, base, *, generator, integrate=False, simultane
     if not fit.active or fit.dev + prior(fit.shape) <= adequacy.LIMIT:
         return base, stats
     stats["reopened"] = 1
+    supports = (support,)
+    if share_elements:
+        from pxrd.prototypes import shared
+
+        supports = shared.requests(db, model, elements)
+        if not supports:
+            return base, stats
+        stats.update(enabled=1, requests=len(supports))
     scan = Spectrum(y, db)
     shape = Instrument(fit.shape.split, fit.shape.width, fit.shape.eta, fit.shape.alpha)
     level = log["levels"][len(base["original"]) - 1]
     public = dict(original=base["original"], dev=base["dev"], model=None, trials=base["trials"])
 
     def trials():
-        for family in generator:
-            for option in profiles(scan, parents, shape, support, family):
-                stats["tested"] += 1
-                yield *option, parents, model.get("witness")
+        for group in supports:
+            for family in generator:
+                for option in profiles(scan, parents, shape, group, family):
+                    stats["tested"] += 1
+                    yield *option, parents, model.get("witness")
 
     finalists = list(challengers(trials(), public))
     if not finalists:
@@ -193,7 +216,10 @@ def reindex(y, db, log, elements, base, *, generator, integrate=False, simultane
         return base, stats
     stats["adequate"] = 1
     new = candidate["model"]
-    assert_same_support(model, new)
+    if share_elements:
+        shared.check(model, new, supports)
+    else:
+        assert_same_support(model, new)
     report = window.evidence(old, confirm.setup(y, db), fit, new)
     if report is None:
         return base, stats
@@ -273,12 +299,12 @@ def main(args):
         ortho.initialize(rect)
         family = centering.libraries((ortho, variants.libraries(extra)[1]))
         solver = reindex
-    elif args.root or args.fisher or args.overlap or args.prefit:
+    elif args.root or args.fisher or args.overlap or args.prefit or args.shared:
         from functools import partial
 
         from pxrd.prototypes import ortho, variants
 
-        rect, extra = args.root or args.fisher or args.overlap or args.prefit
+        rect, extra = args.root or args.fisher or args.overlap or args.prefit or args.shared
         cells.initialize(args.library)
         ortho.initialize(rect)
         family = (cells, ortho, *variants.libraries(extra))
@@ -292,7 +318,7 @@ def main(args):
             from pxrd.prototypes import prefit
 
             family = prefit.libraries(family)
-        solver = partial(reindex, simultaneous=bool(args.fisher))
+        solver = partial(reindex, simultaneous=bool(args.fisher), share_elements=bool(args.shared))
     elif args.ablation:
         from pxrd.prototypes import ablation
 
@@ -357,6 +383,9 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--prefit", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="rank by brief relaxation"
+    )
+    metrics.add_argument(
+        "--shared", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="vary shared elements"
     )
     metrics.add_argument(
         "--centering", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="centered cells"

@@ -35,3 +35,14 @@ def requests(db, model, elements):
             raise ValueError("invalid atomic number")
         held.update(SYMBOL[z] for z in numbers)
     return alternatives(elements, held, model["elements"])
+
+
+def check(previous, replacement, allowed):
+    support = frozenset(replacement["elements"])
+    if (
+        tuple(replacement["parents"]) != tuple(previous["parents"])
+        or replacement.get("witness") != previous.get("witness")
+        or support not in allowed
+        or support == frozenset(previous["elements"])
+    ):
+        raise ValueError("changed co-phases or unregistered shared elements")

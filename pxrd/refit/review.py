@@ -36,6 +36,7 @@ VARIANTS = (
     "overlap",
     "centering",
     "prefit",
+    "shared",
     "edit",
 )
 

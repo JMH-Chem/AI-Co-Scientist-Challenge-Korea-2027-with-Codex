@@ -54,6 +54,7 @@ class LineupTest(unittest.TestCase):
             "OVERLAP",
             "CENTERING",
             "PREFIT",
+            "SHARED",
         ):
             self.assertNotIn(method, PRIMARY)
             self.assertEqual(RUNS[method], (method.lower(), ""))
