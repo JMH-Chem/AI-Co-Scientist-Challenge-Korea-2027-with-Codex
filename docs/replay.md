@@ -336,3 +336,13 @@ python -m pxrd.refit.report comparison-80.html --registry scores-80.tsv \
 ```
 
 전체 실험은 `--registry "$repo/docs/official-scores.tsv"`와 새 출력 파일명을 지정한다. 일부만 가지고 있으면 위의 개별 `--arm` 방식으로 비교한다. `--phase-index`를 생략하면 상별 손익 및 재표집 구간, p값을 계산하지 않는다. 오답 분석 경로도 선택 사항이다.
+
+### N 및 J 재현의 추가 대조
+
+| 경로 | 시료 | 기존 실행과 비교 | SHA-256 |
+|---|---:|---|---|
+| N의 `balance-n.jsonl` | 2,000 | 동일 | `62b5d1f8306060b1b2fe4aa817233f6e89ea6715e24628649cba05ae67e2d2d8` |
+| J의 `rm-j.jsonl` | 2,000 | 동일 | `f70e27bdadf4bca431dbbac145d59eca2cbffe6a4bb2e0351275ce391d88fcd7` |
+| J의 `rm-j-pred.jsonl` | 2,000 | 동일 | `2f57002a875fa4d19af766353e3087968acd63a38c639fa013897d3cb155deb9` |
+
+각 단계가 끝난 뒤 추론 프로세스 밖에서 대조했다. 세 파일은 기존 실행과 각각 같은 바이트를 가졌다.

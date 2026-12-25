@@ -78,3 +78,9 @@ d7fba72396ef8daf983ff5a4e609ac7b2b24a588062368f3628c200bf5b32ac6	hdb/extendedm_g
 ab00d81e979bb80590575623bf74b95392eb3af8271aadb1433c60d5c895f92b	hdb/extendedfc-results.json	H · FC
 1073c9ce30005e46517b761ee0e1a4b42e3725e22218c93830a8b886fa7f9a1d	hdb/extendedfca-results.json	H · FCA
 1073c9ce30005e46517b761ee0e1a4b42e3725e22218c93830a8b886fa7f9a1d	hdb/extendedfcat-results.json	H · FCAT
+d9491ac3561bac89e4c457d94cb9753bec55515dd16ad0dd8ec5c7888aa5d39f	ldb/l_mixed-results.json	L · P
+b9f068189ed691d271121d05c98f80c4324dda8c14d06dfce99aff10d81bcabf	ldb/lfb_balanced-results.json	L · FB
+c4a6f1ed31037110be13ee875ba979a8ab52dfb1f09e2ccaaa989e844c3f20fe	ldb/lfbca-results.json	L · FBCA
+c4a6f1ed31037110be13ee875ba979a8ab52dfb1f09e2ccaaa989e844c3f20fe	ldb/lfbv-results.json	L · FBV
+30c6159585587a32f37de48a0a3bcdf4b6c7aa1fff936f60a6c2349e0beded77	ldb/lsubstitution-results.json	L · SUB
+590bfc469fcaadc4ace6434e62c669fec954438cb6d4ee3c7e57d0c1991f6f7c	ldb/lwindow-results.json	L · WINDOW
