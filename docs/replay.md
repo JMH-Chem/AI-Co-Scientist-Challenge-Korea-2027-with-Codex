@@ -377,3 +377,30 @@ echo '0d704a22cf292035de8172960dc41f4842510c06308df1d1b5e55010675b3e03  weak-sim
 tar --zstd --keep-old-files -xf weak-simulations.tar.zst
 sha256sum --check --quiet weak-simulations.sha256
 ```
+
+## RECONSIDER의 독립 재실행
+
+[생성 후보 추가와 재검사](pool.md)는 WINDOW를 재현한 새 작업 폴더에서 이어서 실행할 수 있다. [재실행 스크립트](../scripts/replay_reconsider.sh)는 이 연구에 사용한 개발용 입력 2개와 각 DB의 병합 목록, WINDOW 목록, 원형 및 제외 마스크의 해시를 확인한다. 이전의 7개 추가 후보 폴더, 생성 결과나 채점용 참조가 있으면 시작 전에 종료한다. 새 입력 또는 합성 연구에는 같은 입력 해시를 요구하지 않는 [일반 실험 스크립트](../scripts/pool_study.sh)를 사용한다.
+
+- [N 또는 J 재현](#j-window-재현)을 먼저 마친다. 아래에서 `proof/bank`에는 WINDOW까지의 출력이 있다. 원래 작업 폴더와 네이티브 빌드는 별개다. 빌드 때 생성한 `pxrd_rings`에는 [부분 구조 인자 계산](encyclopedia.md#재현-명령)이 필요하다.
+- 추가로 [AFLOW Prototype Encyclopedia에서 얻은 원형 1,483개](encyclopedia.md#원자료와-선정)의 `anrl.json`과 기존 마스크가 필요하다. 원형 자료와 원자료의 출처 및 라이선스를 확인한다. `proof/precision`에는 두 파일만 둔다. 추가 자료 보관본의 `proof/view/precision`과 구분한다.
+- `bank`는 `n` 또는 `j`다. X의 별도 검증에는 `x`와 그에 대응하는 합친 DB·WINDOW 동결 목록을 쓴다. `window_sha`는 [동결 기록](nomad.md)에서 가져온다. N은 `9e0df93919fd7fe8cfe38e9bda7104ef7a97581e95683852d6165d693423fefc`, J는 `2549012e95a37c4bd48d25882494bec80083986c2d9bcfd0a03914e0a2bec6eb`이다.
+
+```bash
+# 별도 작업 폴더의 WINDOW 재실행에서 사용한 guard와 환경을 그대로 두고 실행한다.
+mkdir "$proof/precision"
+cp "$proof/donor-mask.bin" "$source/precision/anrl.json" "$proof/precision/"
+(
+    cd "$proof/bank" || exit 2
+    export PXRD_AUDIT_SCOPE="$scope" PXRD_AUDIT_ALLOW="$proof:$native:$repo:$work"
+    export PYTHONPATH="$proof/guard:$native:$repo" PYTHONSAFEPATH=1
+    export PXRD_MAP_PARTS=1 PYTHONDONTWRITEBYTECODE=1
+    export XDG_CACHE_HOME="$proof/cache" MPLCONFIGDIR="$proof/cache"
+    export PATH="$work/bin:$PATH" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+    bash "$repo/scripts/replay_reconsider.sh" "$bank" "$window_sha" 1
+) >"$proof/reconsider.log" 2>&1
+grep -c PXRD_AUDIT_ACTIVE "$proof/reconsider.log"
+grep -cE 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$proof/reconsider.log" || true
+```
+
+예측 단계는 결과 파일이나 이전 조합의 정오를 받지 않는다. PROTECTED에서 추가한 7개 제안의 동결 목록, 기존 공개·생성 조합과의 비교, 최종 제출 ZIP까지 확인하고 `reconsider-<bank>/replay.sha256`에 남긴다. 사후 대조할 때는 별도 실험에서 만든 `runs/<bank>reconsider.sha256`과 제출 ZIP을 직접 비교한다. 최초 실행과 재실행 사이에 같은 내용을 가리키는 경로 문자열이 다른 경우, 경로를 해시 입력으로 쓰는 중간 목록은 달라질 수 있다.
