@@ -491,3 +491,13 @@ J의 WINDOW 기본 결과를 확인한 뒤, N의 SPREAD를 채점하기 전에 J
 # N의 SUB를 동결한 ndb 폴더에서
 bash "$repo/scripts/substitute_predict.sh" n orbit 1
 ```
+
+### N의 ORBIT 예측 동결
+
+입력 2,000건의 시료별 CIF를 순서와 무관하게 이전 예측과 대조했다. [등록한 비교](../pxrd/refit/lineup.py)의 SHA-256은 `a0f793d18f6d6287a6890baf77221c4a7be048aa8bd22c11d874223a5eb09474`다.
+
+| 방법 | 가장 가까운 앞선 비교 | 변경 시료 | 처리 | 동결 목록 SHA-256 |
+|---|---|---:|---|---|
+| ORBIT | N SUB | 1 | 보류 | `a8487b745d4b0c595e17deb31f1f5fca9891d2eac416cc3fe422095f416632e3` |
+
+ORBIT의 개발용 제출 구조는 기존 N SUB에서 단 1건이 달라졌다. 상 수는 모두 같았다. 사전 조건에 따라 개발용 개별 채점을 보류하고 이 1건의 정오를 확인하지 않았다. [다른 가설과의 공동 비교](pool.md)에서는 사전에 정해 둔 원시 제안 전체를 사용한다.
