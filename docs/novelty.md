@@ -92,3 +92,25 @@ score_sha=$(sha256sum novelty/score.json | cut -c1-64)
 (cd xdb && python -W ignore -m pxrd.refit.novelty_index ../novelty "$draw_sha" "$freeze_sha" \
     --score "$extra_sha" "$score_sha" --workers 1 > ../novelty/reindex-score.json)
 ```
+
+## 두 번째 보조 검증 계획 · 같은 유형 안의 원자 배치
+
+[개발용에서 VARIANTS를 확인한 뒤](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/92c6070) 추가한 탐색이다. 이 600건은 J와 X의 예측을 만드는 중이며 합성 점수를 하나도 산출하지 않은 시점이다. 앞선 여덟 예측의 주 비교와 REINDEX 한 가지의 첫 보조 비교를 바꾸지 않는다. 두 동결을 순서대로 마치고, 채점 전에 열 번째 예측 **J VARIANTS만** 따로 등록한다. 이후 이 자료로 방법을 더 고르거나 바꾸지 않는다.
+
+- [이미 정한 16,177개 원형과 선택 규칙](axial-index.md#variants--같은-결정-유형-안에서-원자-배치-더-찾기)을 J REINDEX의 예측에 적용한다. 익명 원형까지 분리한 시험은 아니다. 이 추가 분석을 기존 주 비교의 사전 예측력으로 소급하지 않는다.
+- J REINDEX 대비 J VARIANTS에서 누락된 400건의 완전 정답과 가린 상의 복원을 따로 비교한다. 조성만 존재하는 200건과 조성도 없는 200건으로 나눈 결과 및 공통 200건도 공개한다. 같은 시료에서 얻은 손익을 세고, 작은 차이나 변화가 없는 결과도 남긴다.
+- [별도 추론](../scripts/novelty_variants.sh)은 앞선 두 예측 목록과 입력을 확인하고 기존 채점 파일이 있으면 거부한다. [동결과 대조](../pxrd/refit/novelty_variants.py)는 첫 두 집계와 모든 선행 예측을 확인한다. 첫 보조 분석의 모든 집단별 집계가 일치해야 한다. 세 분석의 전체 예측 동결을 마치기 전에는 위 예시의 채점 명령도 실행하지 않는다.
+
+```bash
+# reindex.json을 등록한 뒤, 위 두 채점보다 먼저 실행한다.
+bash "$repo/scripts/novelty_variants.sh" "$root" "$draw_sha" "$freeze_sha" "$extra_sha" 1 \
+    > novelty/variants.log 2>&1
+grep -c PXRD_AUDIT_ACTIVE novelty/variants.log
+if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' novelty/variants.log; then exit 1; fi
+python -m pxrd.refit.novelty_variants novelty "$draw_sha" "$freeze_sha" "$extra_sha" --freeze
+# variants.json의 해시를 등록하고 variants_sha로 지정한 뒤 주 분석과 첫 보조 분석을 차례로 채점한다.
+previous_sha=$(sha256sum novelty/reindex-score.json | cut -c1-64)
+(cd xdb && python -W ignore -m pxrd.refit.novelty_variants ../novelty "$draw_sha" "$freeze_sha" \
+    "$extra_sha" --score "$variants_sha" "$score_sha" "$previous_sha" --workers 1 \
+    > ../novelty/variants-score.json)
+```
