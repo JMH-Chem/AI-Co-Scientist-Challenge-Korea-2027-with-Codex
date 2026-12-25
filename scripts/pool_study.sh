@@ -44,10 +44,10 @@ families=(exchange anchor partners co_phases orbit vacancy anrl)
 single=false
 case "$task" in
     anchorwindow) families=(anchor); single=true ;;
-    reanchor)
+    reanchor|alexwindow)
         sha256sum --quiet --check "$control/frozen.sha256"
         primary="$control/final.jsonl"
-        families=(reanchor)
+        if [[ "$task" == reanchor ]]; then families=(reanchor); else families=(alex); fi
         single=true ;;
 esac
 extra=()
@@ -59,6 +59,9 @@ for family in "${families[@]}"; do
     if [[ "$family" == anrl ]]; then
         donors="$masks/anrl.json"
         expected=57111dd924f608fe0498efadf4bf7fa1b87301d66ddf64bc6dff2953c7254015
+    elif [[ "$family" == alex ]]; then
+        donors="$masks/alex.json"
+        expected=2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081
     fi
     if [[ "$part" != predict ]]; then donors=${donors#./}; fi
     printf '%s  %s\n' "$expected" "$donors" | sha256sum --quiet --check -
@@ -72,7 +75,7 @@ for family in "${families[@]}"; do
         path="$cache/raw.jsonl"
         manifest="$cache/frozen.sha256"
     fi
-    if [[ "$family" == "$task" || "$task" == prepare ]]; then
+    if [[ "$family" == "$task" || "$task" == prepare || "$task" == alexwindow ]]; then
         if [[ ! -e "$manifest" ]]; then
             python -W ignore -m pxrd.prototypes.complete "$inputs" "$fit" "$picks" "$path" \
                 --donors "$donors" --family "$family" --preserve "$primary" --workers "$jobs"

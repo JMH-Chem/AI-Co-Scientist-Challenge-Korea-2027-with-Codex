@@ -122,3 +122,25 @@ ANRL에서 사용한 부분 구조 인자와 기기 응답을 사용한다. [WIN
 ### 압축 파일 이름 대조
 
 첫 변환에서는 20만 번째 이후 파일 이름 두 개가 경로 규칙과 달라 중단했다. CIF 경로 223,791개 전부를 대조했다. 8개 자리 종류로 분류된 19개 중 2개는 파일의 기호가 A~I로 아홉 종류였다. [읽기 코드](../pxrd/prototypes/alexandria.py)가 이 이름을 인식하고 폴더와 이름의 종류 수가 다르면 별도 집계해 제외하도록 했다. 1~4종의 선별 조건은 바꾸지 않았다. 다른 223,789개는 폴더와 이름의 종류 수가 일치했다.
+
+### 변환 결과 및 실행
+
+원본 223,791건에서 범위 밖 161,835건, 대칭 불일치 11,089건, 셀 표준화 검사에서 탈락한 3,266건, 크기 제한을 벗어난 3,245건과 이름 불일치 2건을 제외했다. 남은 44,354건을 14,970개 그룹으로 묶은 후 위의 조건으로 4,449개를 골랐다. 재사용할 파일의 SHA-256은 `2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081`이다.
+
+| 구조군 | 1종 | 2종 | 3종 | 4종 |
+|---|---:|---:|---:|---:|
+| 입방 | 37 | 168 | 177 | 75 |
+| 정방·삼방·육방 | 120 | 1,200 | 1,400 | 160 |
+| 사방 | 64 | 500 | 500 | 48 |
+
+```bash
+# native-screen과 기존 WINDOW 실험이 준비된 작업 경로에서 실행한다.
+mkdir -p surveys
+curl --fail --output surveys/alex-templates.tar.bz2 https://alexandria.icams.rub.de/data/pbe/prototypes.tar.bz2
+python -W ignore -m pxrd.prototypes.alexandria surveys/alex-templates.tar.bz2 precision/alex.json
+cd precision
+for bank in full miss cross; do
+    bash "$repo/scripts/pool_study.sh" tune "$bank" 1 alexwindow
+done
+# 조정을 통과해야 test에 같은 세 조건을 실행한다.
+```
