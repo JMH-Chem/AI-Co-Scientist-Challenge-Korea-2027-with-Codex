@@ -24,6 +24,7 @@ SOURCE = "alexandria-prototypes"
 EDITION = "cca31a777f3239a514a2e917f8237e37fe079afdcdcb89bea28694de4dc24d7c"
 SIZE = 60_559_936
 TOTAL = 223_791
+ALL_AXIAL = {"axial": [TOTAL] * 4}
 # Limits by arity. The number of assignments per motif grows factorially.
 LIMITS = {
     "cubic": [100, 400, 550, 260],
@@ -136,7 +137,7 @@ def select(groups, limits=LIMITS):
     return models
 
 
-def extract(path, output):
+def extract(path, output, *, axial=False):
     with path.open("rb") as src:
         if path.stat().st_size != SIZE or hashlib.file_digest(src, "sha256").hexdigest() != EDITION:
             raise ValueError("expected the pinned archive of anonymous Alexandria prototypes")
@@ -158,7 +159,12 @@ def extract(path, output):
             if arity != len(stoich):
                 omitted["name_arity"] += 1
                 continue
-            if arity > 4 or not 16 <= sg <= 230 or sum(stoich) > 24:
+            if (
+                arity > 4
+                or not 16 <= sg <= 230
+                or sum(stoich) > 24
+                or (axial and not 75 <= sg <= 194)
+            ):
                 omitted["scope"] += 1
                 continue
             if not 0 < member.size < 1_000_000:
@@ -175,14 +181,15 @@ def extract(path, output):
                 types[key].append((member.name, point, model))
     if total != TOTAL or total != sum(omitted.values()) + sum(map(len, types.values())):
         raise ValueError("incomplete archive")
-    models = select(types)
+    limits = ALL_AXIAL if axial else LIMITS
+    models = select(types, limits)
     if not models or len({v["identifier"] for v in models}) != len(models):
         raise ValueError("empty or repeated model identifiers")
     counts = Counter(m["family"] + str(len(set(m["sites"]))) for m in models)
     summary = dict(
         source=SOURCE,
         edition=EDITION,
-        limits=LIMITS,
+        limits=limits,
         total=total,
         excluded=omitted,
         groups=len(types),
@@ -199,5 +206,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("archive", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument("--axial", action="store_true", help="keep all accepted groups in SG 75–194")
     args = p.parse_args()
-    extract(args.archive, args.output)
+    extract(args.archive, args.output, axial=args.axial)

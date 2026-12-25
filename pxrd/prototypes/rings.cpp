@@ -154,8 +154,11 @@ static py::array_t<double> search(Array rings, Array observed, Array signal, Arr
 }
 
 #include "screen.hpp"
+#include "cells.hpp"
 
 PYBIND11_MODULE(pxrd_rings,m) {
     m.def("search",&search);
     m.def("screen",&screen);
+    m.def("index_cells",&powder_cells::index);
+    m.def("rank_cells",&powder_cells::rank);
 }

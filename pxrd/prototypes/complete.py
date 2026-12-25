@@ -176,7 +176,7 @@ def main(args):
         raise ValueError("pass public shard paths only for the shards family")
     method = args.method
     revisit = args.family in ("co_phases", "reanchor")
-    preserve_fraction = 0.60 if args.family in ("alex", "reanchor") else 0.90
+    preserve_fraction = 0.60 if args.family in ("alex", "reanchor", "axis") else 0.90
     analogues = (
         "substitution",
         "exchange",
@@ -187,7 +187,7 @@ def main(args):
         "orbit",
         "vacancy",
     )
-    if (args.family in ("public", "anrl", "ordered", "alex", *analogues)) != (
+    if (args.family in ("public", "anrl", "ordered", "alex", "axis", *analogues)) != (
         args.donors is not None
     ):
         raise ValueError("donor argument does not match proposal family")
@@ -226,6 +226,11 @@ def main(args):
             from pxrd.prototypes import shard_metric
 
             finder = shard_metric.search
+    elif args.family == "axis":
+        from pxrd.prototypes import cells
+
+        cells.initialize(args.donors)
+        finder = cells.search
     elif args.family in ("anrl", "ordered", "alex"):
         from pxrd.prototypes import screen
 
@@ -276,6 +281,7 @@ if __name__ == "__main__":
             "public",
             "anrl",
             "alex",
+            "axis",
             "ordered",
             "substitution",
             "exchange",
