@@ -35,6 +35,7 @@ VARIANTS = (
     "fisher",
     "overlap",
     "centering",
+    "prefit",
     "edit",
 )
 

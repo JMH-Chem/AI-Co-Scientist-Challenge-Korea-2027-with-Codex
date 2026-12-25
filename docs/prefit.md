@@ -23,3 +23,22 @@ OVERLAP과 비교하는 선별 진단과, 실제로 채택한 VARIANTS와 비교
 ```bash
 python -W ignore -m pxrd.prototypes.prefit_reach > prefit-reach.json
 ```
+
+## 선별 결과와 조정 시작 조건
+
+동일한 78건에서 대칭 보정으로 가중 점수가 높아진 후보는 4,354개였다. 여러 원형을 따로 세므로 시료 수와 다르다. 아래의 기존 오답은 VARIANTS가 제안한 생성 상이 가린 합성 원본과 맞지 않았다는 뜻이다.
+
+| 결정계 | 시료 | OVERLAP | PREFIT | 기존 오답 중 OVERLAP | 기존 오답 중 PREFIT |
+|---|---:|---:|---:|---:|---:|
+| 정방 | 17 | 12 | 13 | 1 | 1 |
+| 삼방·육방 | 23 | 13 | 14 | 4 | 5 |
+| 사방 | 38 | 13 | 13 | 4 | 4 |
+| 합계 | 78 | 38 | 40 | 9 | 10 |
+
+기존의 후보 일치를 잃은 시료는 없었다. 40건과 10건으로 선별 기준을 통과했다. 진단 SHA-256은 `fe081aeccec479359b083510e6c5fdc689745f21fc2106f3ac1cdce8398735bb`다. 예비 보정을 [전체 적합](../pxrd/prototypes/joint.py)에 연결해 교체까지 이어지는지 확인한다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 prefit || exit 1
+done
+```

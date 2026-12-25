@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,11 +54,11 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
-    if [[ "$task" =~ ^(root|fisher|overlap|centering)$ ]]; then
+    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit)$ ]]; then
         flags+=( "$lib/alex.json" "$lib/variants.json" )
         extra+=( "$lib/alex.json" "$lib/variants.json" )
         printf '%s  %s\n' 2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081 "$lib/alex.json" \

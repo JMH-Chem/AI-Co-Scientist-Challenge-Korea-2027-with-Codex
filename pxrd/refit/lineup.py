@@ -56,6 +56,7 @@ RUNS.update(
     FISHER=("fisher", ""),
     OVERLAP=("overlap", ""),
     CENTERING=("centering", ""),
+    PREFIT=("prefit", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
     EDIT=("edit", ""),

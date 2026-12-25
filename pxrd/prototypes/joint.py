@@ -273,12 +273,12 @@ def main(args):
         ortho.initialize(rect)
         family = centering.libraries((ortho, variants.libraries(extra)[1]))
         solver = reindex
-    elif args.root or args.fisher or args.overlap:
+    elif args.root or args.fisher or args.overlap or args.prefit:
         from functools import partial
 
         from pxrd.prototypes import ortho, variants
 
-        rect, extra = args.root or args.fisher or args.overlap
+        rect, extra = args.root or args.fisher or args.overlap or args.prefit
         cells.initialize(args.library)
         ortho.initialize(rect)
         family = (cells, ortho, *variants.libraries(extra))
@@ -288,6 +288,10 @@ def main(args):
             from pxrd.prototypes import overlap
 
             family = overlap.libraries(family)
+        elif args.prefit:
+            from pxrd.prototypes import prefit
+
+            family = prefit.libraries(family)
         solver = partial(reindex, simultaneous=bool(args.fisher))
     elif args.ablation:
         from pxrd.prototypes import ablation
@@ -350,6 +354,9 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--overlap", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="full-grid screening"
+    )
+    metrics.add_argument(
+        "--prefit", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="rank by brief relaxation"
     )
     metrics.add_argument(
         "--centering", type=Path, nargs=2, metavar=("ORTHO", "EXTRA"), help="centered cells"
