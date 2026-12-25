@@ -425,3 +425,9 @@ python -m pxrd.refit.batch ablation-earlier.tsv \
     --candidate n ABLATION ed8b2adcf18ab6cb9282e78f049cef2e8069eda34f5244ba2f2fe8e257f43763 > ablation-plan.json
 sha256sum ablation-plan.json
 ```
+
+### 대칭 원형·결합·두 구간 검사의 예정 순서
+
+현재까지 개발용 채점을 마친 107개 동결 기록과 함께 [기존의 공동 대조](../pxrd/refit/batch.py)를 유지한다. 이번의 비교 순서를 사전에 **J WYCKOFF → N WYCKOFF → J COMBINED → N COMBINED → J BANDS → N BANDS**로 고정한다. [WYCKOFF](wyckoff.md), [COMBINED](combined.md), [BANDS](bands.md)에서 각각 합성 조정과 별도 점검을 모두 통과한 경우만 순서에 남긴다. 공동 대조 중에는 이전에 채점했거나 앞에서 채점 대상으로 지정된 모든 예측과 시료별 제출 CIF 다중집합이 각각 최소 두 건 달라야 한다. 한 건 차이 또는 같은 답은 보류한다.
+
+현재 ABLATION이 두 합성 분할을 통과했지만 J와 N 모두 한 건만 달라 개발용 채점을 보류한 상태다. ABLATION은 공개 조합만 바꾸고 WYCKOFF는 생성물을 쓴 시료만 바꾼다. 따라서 두 방법만 결합했을 때, 같은 DB의 WYCKOFF가 먼저 채점 대상으로 지정된다면 해당 COMBINED는 한 건 차이로 보류될 수 있다. 이 경우에도 다른 방법의 결과를 보고 순서를 바꾸지 않는다. 이 순서를 정할 때 WYCKOFF는 출처 제외 별도 점검 중이었고 BANDS는 조정 중이었다.
