@@ -449,3 +449,14 @@ done
 # ndb에서는 bank=n, jdb에서는 bank=j다.
 bash "$repo/scripts/nearby_predict.sh" "$bank" "$method" 1
 ```
+
+### DISPERSION과 TREND의 마지막 별도 합성 점검
+
+| 조건 | 보정 | FB | 보정 후 | 변경 | 얻음 / 잃음 | 동결 목록 SHA-256 |
+|---|---|---:|---:|---:|---:|---|
+| 상대 높이 제한 | DISPERSION | 1,485 | 1,485 | 13 | 0 / 0 | `9224b2acfc771929aa28771243a81be29a10788f582a0b8ca92b9b0b29fe12d7` |
+| 출처 구성 변경 | DISPERSION | 1,477 | 1,477 | 15 | 1 / 1 | `2b0c3fbd477ef714ff6b3c82a259581bca46c95c97c30bca0065361cd86e13ff` |
+| 상대 높이 제한 | TREND | 1,485 | 1,484 | 26 | 2 / 3 | `1daefdfe15ab8eb4e4f0e4ebbc8d29dd4b311b83e6b6dbc0eea641374c771cd4` |
+| 출처 구성 변경 | TREND | 1,477 | 1,476 | 31 | 2 / 3 | `8d3e7defc84993f9648437174343f783c3575f4d26dbc723bcd04acac779af6a` |
+
+각 조건은 1,600건이다. 다섯 조건을 더하면 FB와 두 보정 모두 6,696/7,200건이다. DISPERSION의 조정 이득 1건은 반복되지 않았다. TREND는 처음 세 조건에서 얻은 2건을 마지막 두 조건에서 잃었다. 총합 증가 및 각 조건 비감소 기준을 적용해 두 보정 모두 공식 개발용 채점에서 제외한다.
