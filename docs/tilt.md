@@ -22,3 +22,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 tilt || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+공개 조합 143건 중 기기 재적합 기준을 넘은 122건에서 15건을 선택했다. 이 수는 [다른 결정계를 사용한 경우](replace.md#원본-포함-합성-조정)와 같다. 단사정계 지표화를 29회 요청해 115개를 적합했고 좌표 보정에 남은 후보가 없었다. TILT와 상한 대조, BANDS 모두 1,181/1,200건(594·197·195·195건)으로 같았다. TILT와 BANDS의 최종 예측 해시도 일치했다. TILT 동결 목록 SHA-256은 `d03c78138ad75d0edbe97ef4a57bfa5831c904b1bf0a52db5e1b5c4f149a5ea2`이다.

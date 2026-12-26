@@ -26,3 +26,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 wide || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+재검사 2건에서 133개를 정밀 적합하고 36개를 선별해 36번 확인했다. 공개 조합에 대한 비교를 통과한 두 후보 모두 기존 생성물과의 비교에서 탈락했다. 같은 BANDS의 50개 적합과 12개 선별에서 조사 범위가 늘었으나, WIDE와 BANDS의 최종 예측은 같은 SHA-256 `35f073b711e3f109a7f728e67cbf84d74590a7fa4fc7dc59458c072a4780f62e`이었다. 1,181/1,200건(594·197·195·195건)을 맞혔고 얻거나 잃은 정답은 없었다. WIDE 동결 목록 SHA-256은 `cdc18db98aef013ada44361184bb585cb62ea5c467c774dbbb77bd5132e95eb0`이다.
