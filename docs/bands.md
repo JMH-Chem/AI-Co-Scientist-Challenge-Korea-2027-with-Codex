@@ -51,3 +51,30 @@ done
 | BANDS | `58335cc6ced364ff26a5a6d9ad6dcb2d154248d943c04016a5b93bb48ea78ef0` |
 | VARIANTS 대비 판정 | `a9e7a7db3c9cb0b9ff801db8bf49df9faded6db08fc94d6c6aae156ba75178af` |
 | 상한 대조 대비 판정 | `db4d7b8e9a18835663034d8e5986fef7de9b60d2dbd3dbfdf207fabeb84f1118` |
+
+## 출처 제외 조정과 별도 점검 결정
+
+기준을 넘는 생성물 86건 중 78건을 다시 열었다. 후보 2,211개를 계산하고 391개를 선별했다. 정밀 확인 550회, 공개 조합 대비 상대 검사 통과 61건이었다. 최종 교체한 15건은 상한 이내 4건, 상한 초과 11건이다.
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 600 | VARIANTS 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|
+| VARIANTS | 250 | 65 | 66 | 64 | 445 | 0 / 0 |
+| 상한 유지 대조 | 252 | 65 | 66 | 64 | 447 | 2 / 0 |
+| BANDS | 255 | 65 | 68 | 64 | 452 | 7 / 0 |
+
+상한만 제거한 추가 효과는 11건 변경, 5건 획득, 0건 손실이다. 1상 3건과 3상 2건이 추가됐다. 세 조정 자료를 모두 통과했다. 원본 포함과 한 원본 제외는 같은 관측 신호에서 DB만 다르게 하므로 독립 표본으로 합산하지 않는다.
+
+| 출처 제외 | SHA-256 |
+|---|---|
+| 동결 목록 | `e4bc7793f51df23606b0611fe46df0f14961220a14781bbf200ffe010c373d5f` |
+| 상한 대조 | `9b7f15ec5e37760e92d38851ff8f90dd01355a4ba1aa08ae47ec982efea6f8b4` |
+| BANDS | `90458d97b4daf43d32c8adf82056437e736c8046132dabaad8801a516eadceef` |
+| VARIANTS 대비 판정 | `a3a5bf7bcce069dcce42f7aeaa48040bfae7f13db4b28b4ee06e6dd827f85c78` |
+| 상한 대조 대비 판정 | `c80824814c4a55dae724bc00da2e48ea940ed4a054a5a8a7e0f8b0c2ad6dc824` |
+
+```bash
+# 조정과 동일한 조건을 사용하며, 이 분할도 이전 비교에 사용한 자료다.
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" test "$bank" 1 bands || exit 1
+done
+```
