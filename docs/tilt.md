@@ -101,3 +101,18 @@ BANDS에서 단일상 10건을 바꿔 2건을 얻고 1건을 잃었다. 2~4상�
 | 상한 대조와 비교 | `0a7acbd86edeaa9c82b2810bf5aeecedb749688754facc30f4dabd0fd53dba18` |
 
 다른 계산과 병행한 별도 점검의 총 경과는 46분 17초, 사용자 CPU 시간은 22분 30초였다. 원본 포함·하나 제외·출처 제외에서 1,190·622·425건으로 BANDS 대비 0·+7·+3건이고 상한 유지 대비 0·+3·+3건이다. **여섯 합성 조건을 모두 통과**했다. J와 N의 무표지 예측을 만들고 사전 순서에 따라 기존 예측과의 차이를 검사한다. 개발용 결과가 나오기 전에 결정한 [추가 원형 비교](inclined.md)도 진행한다.
+
+## 단사정계 원형 재현 보관본
+
+[공개 원형의 출처·가공 및 이용 조건](monoclinic-sources.md)과 15,470개 원형을 로컬의 `pxrd-monoclinic-templates.tar.zst`에 담았다. 4,351,720바이트이며 SHA-256은 `46335dd590274a30a4394645670f86ef022db1acc2faeb8e40cd1c1f3bf0c2dd`이다. 원본 배포본과 익명 사전의 해시를 대조한 뒤, 두 파일을 압축본에서 다시 읽어 원래 바이트와 같음을 확인했다. 기존 BANDS까지만 재현할 때에는 이 추가 자료가 필요 없다.
+
+```bash
+# 원래 mono.json이 없는 새 분리 실행 디렉터리에서만 푼다.
+(
+    set -euo pipefail
+    archive="$archives/pxrd-monoclinic-templates.tar.zst"
+    printf '%s  %s\n' 46335dd590274a30a4394645670f86ef022db1acc2faeb8e40cd1c1f3bf0c2dd "$archive" | sha256sum -c -
+    tar --zstd -xkf "$archive" precision/mono.json
+    echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  precision/mono.json" | sha256sum -c -
+)
+```
