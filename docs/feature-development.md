@@ -46,3 +46,28 @@ bash "$repo/scripts/grade_feature_development.sh" "$registration" "$dev" "$score
 # 모든 적격 방법의 공식 채점을 마친 뒤 실험 폴더에서만 실행
 python -W ignore -m pxrd.search.feature_audit "$registration" --workers 1 > devfeatures/summary.json
 ```
+
+## 공식 채점 전 등록 결과
+
+네 모형은 같은 합성 부분 경로 집단 3,600개 중 정답과 오답 후보가 함께 남은 집단 1,237개를 확인했다. C0와 D0는 12열, C40과 D40은 17열을 사용했다. 작업자 하나로 학습과 675건 재탐색 및 동결에 경과 209분 38초, 사용자 CPU 52분 31초가 걸렸다. CPython 관찰기가 켜졌고 금지 경로 접근이나 설정 오류는 보고되지 않았다.
+
+[등록 검사](../pxrd/search/feature_register.py)에서 기존 B40·D40의 재탐색 대상과 모든 깊이별 순위 목록, 제출 JSON의 바이트, 시료별 CIF 바이트의 다중집합이 일치했다. 111개 기존 제출 및 먼저 등록한 새 제출과 대조한 결과 세 대상 모두 채점 가능하다. 시료의 상 수가 바뀐 경우는 아래의 가장 가까운 제출과 비교할 때 각각 0건이다.
+
+| 순서 | 대상 | 가장 가까운 제출 | 달라진 시료 / 2,000 | 판정 | 제출 파일 목록 SHA-256 |
+|---:|---|---|---:|---|---|
+| 1 | D0 | 기존 4번째 D40 | 52 | 채점 | `cc86f15a9b3a2cb2730cb1b633d08ddcd5701595337d6fc0d95f6643e0a5f911` |
+| 2 | C40 | 기존 4번째 D40 | 65 | 채점 | `b68cac34e5b3b517beeda2598d2dab9de77a9a54a437928ecbe50589ae6e67c1` |
+| 3 | C0 | 새 C40 | 53 | 채점 | `7c5f8394d90505e91a84d8cc56fd4c912c5cf079d2ca4f131c1e4cbd5441c947` |
+
+| 등록 자료 | SHA-256 |
+|---|---|
+| 기존 111개 목록 | `05f40db074bd16d5f5d7e72e1877d34550e0f6933960172a71910324c125eb8f` |
+| 입력 목록 | `517dbc016e5936b100c3e7e72167f370435940608c9b00cbca0b0c5b41dd5092` |
+| 추론 로그 | `436dc8e79ec8bcd85e3b59149fe780ab99b4391b6cd5f20f90b03014f0c3d263` |
+| 675건 전체 경로 | `00c52785a13f0fdd6265f081e3e3b5bd5fd6564ec7ad744cf2290ebbeb33adb3` |
+| 재실행 B40 목록 | `46e9edf345355a2f67a5c5fca97067e4720e33ead5c8fdb3caa2be1faf7092ad` |
+| 재실행 D40 목록 | `d29302bfad337dd3e1a37b65bfa33ac79dff35f3f9402637267865368bae6ae1` |
+| 다섯 방법의 동결 목록 | `4a04cd3feaa656b63bc1c0110223228a382ef73b85bcf8789cd65fbe51195eaf` |
+| 공식 채점 대상 `registration.json` | `36c4c3f9f218299732d9cc8511c9f7b2d8523d98687df1c72bb48790b2dde43f` |
+
+위 마지막 해시를 [별도 공식 채점 과정](../scripts/grade_feature_development.sh)에 전달한다. 기존 점수와 가까워도 세 건 모두 기록하며 두 대조는 다시 채점하지 않는다.
