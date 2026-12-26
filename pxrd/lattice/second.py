@@ -168,7 +168,7 @@ def start():
     model = lgb.Booster(model_file=str(model_path))
 
 
-def select(a):
+def select(a, *, observe=None):
     global names, observed, supports, fits, previous, model_path, atlas, usable
     global pool, arity, chem, projected, proxy_lookup
     started = time.monotonic()
@@ -206,7 +206,10 @@ def select(a):
     ids = set()
     with Pool(a.workers, initializer=start) as workers:
         for j, (picked, estimated, wide) in enumerate(workers.imap(worker, range(len(names))), 1):
-            ids.update(metadata["id"][k].decode() for k in picked)
+            labels = tuple(metadata["id"][k].decode() for k in picked)
+            ids.update(labels)
+            if observe is not None:
+                observe(names[j - 1], labels)
             stats.update(
                 wide=wide,
                 nonempty=int(bool(picked)),
