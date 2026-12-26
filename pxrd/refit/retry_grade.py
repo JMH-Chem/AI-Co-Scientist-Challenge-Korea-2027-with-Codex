@@ -1,6 +1,6 @@
-"""Regrade the seven standalone retry forecasts under an isolated scoring interpreter.
+"""Regrade the original retry or feature controls under an isolated scoring interpreter.
 
-The first seven ledger digests are used only to verify the new outputs.
+Pinned ledger blocks are used only to verify the new outputs.
 Neither old scores nor any development answers are stored in the input ZIP.
 """
 
@@ -14,11 +14,14 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from pxrd.refit.retry_pack import ARMS, member, validate
+from pxrd.refit.retry_pack import ARMS, CONTROLS, member, validate
 
 ARCHIVE = "36396cb023208a831ac7922da785abb04de5d2bbf43ec7a3cd67e1aa373544ad"
 OFFICIAL = "fd340ff524320a5d2e6aad587dec7a0e18d43f39e3e71bb3224dfcee6e371d3f"
 LEDGER = "e02083c7e671a1e3e31f39aa4896541212e32de51dec1857476c066a85be4d28"
+
+CONTROL_ARCHIVE = "4c1179a2e802cdc47b86e3b8c8f913521bced2b550c6667ced0349029f6959b8"
+CONTROL_LEDGER = "9a8fd6afb6b12d40d744b1be6b4b1e83bfb6fe6665c1a6dda8149a5d0adfff79"
 
 
 def file_hash(path):
@@ -26,20 +29,21 @@ def file_hash(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def expected():
+def expected(*, features=False):
     path = Path(__file__).resolve().parents[2] / "docs" / "official-scores.tsv"
-    prefix = path.read_text().splitlines()[: len(ARMS)]
+    methods, start, pin = (CONTROLS, 111, CONTROL_LEDGER) if features else (ARMS, 0, LEDGER)
+    prefix = path.read_text().splitlines()[start : start + len(methods)]
     raw = ("\n".join(prefix) + "\n").encode()
-    if hashlib.sha256(raw).hexdigest() != LEDGER:
-        raise ValueError("changed original score registry")
+    if hashlib.sha256(raw).hexdigest() != pin:
+        raise ValueError("changed score registry block")
     entries = [row.split("\t") for row in prefix]
-    if tuple(row[-1] for row in entries) != ARMS:
-        raise ValueError("wrong original comparison order")
+    if tuple(row[-1] for row in entries) != methods:
+        raise ValueError("wrong comparison order")
     return {name: digest for digest, _, name in entries}
 
 
-def extract(packed, name, destination):
-    if packed.namelist() != list(map(member, ARMS)):
+def extract(packed, name, destination, *, methods=ARMS):
+    if name not in methods or packed.namelist() != list(map(member, methods)):
         raise ValueError("unexpected set of submissions")
     with zipfile.ZipFile(io.BytesIO(packed.read(member(name)))) as inner:
         validate(inner)
@@ -60,15 +64,16 @@ def result(path, pin):
     return score["correct"]
 
 
-def run(archive, dev, interpreter, out, arms):
-    if len(set(arms)) != len(arms) or not arms or not set(arms) <= set(ARMS):
+def run(archive, dev, interpreter, out, arms, *, features=False):
+    methods, pin = (CONTROLS, CONTROL_ARCHIVE) if features else (ARMS, ARCHIVE)
+    if len(set(arms)) != len(arms) or not arms or not set(arms) <= set(methods):
         raise ValueError("expected distinct registered methods")
-    if file_hash(archive) != ARCHIVE or file_hash(dev / "SHA256SUMS-val") != OFFICIAL:
+    if file_hash(archive) != pin or file_hash(dev / "SHA256SUMS-val") != OFFICIAL:
         raise ValueError("unregistered package")
     if not interpreter.is_file() or out.exists() or out.is_symlink():
         raise ValueError("expected score interpreter and a new output folder")
     subprocess.run(["sha256sum", "--quiet", "--check", "SHA256SUMS-val"], check=True, cwd=dev)
-    pins = expected()
+    pins = expected(features=features)
     out.mkdir(mode=0o700)
     env = dict(os.environ)
     for key in ("PYTHONHOME", "PYTHONPATH"):
@@ -85,7 +90,7 @@ def run(archive, dev, interpreter, out, arms):
             path = out / (name + ".json")
             log = out / (name + ".log")
             with tempfile.TemporaryDirectory(dir=out) as submitted:
-                extract(packed, name, submitted)
+                extract(packed, name, submitted, methods=methods)
                 with path.open("xb") as report, log.open("xb") as warnings:
                     subprocess.run(
                         [str(interpreter), "-I", str(dev / "score_submission.py"), submitted],
@@ -103,7 +108,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for item in ("archive", "dev", "interpreter", "output"):
         p.add_argument(item, type=Path)
-    p.add_argument("--only", nargs="+", choices=ARMS, default=ARMS)
+    p.add_argument("--features", action="store_true", help="D0, C40 and C0 control archive")
+    p.add_argument("--only", nargs="+", choices=(*ARMS, *CONTROLS))
     args = p.parse_args()
     # Preserve the virtualenv executable's symlink to the base interpreter.
     run(
@@ -111,5 +117,6 @@ if __name__ == "__main__":
         args.dev.resolve(strict=True),
         args.interpreter.absolute(),
         args.output.absolute(),
-        args.only,
+        args.only or (CONTROLS if args.features else ARMS),
+        features=args.features,
     )

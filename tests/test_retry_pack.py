@@ -42,6 +42,18 @@ class RetryPackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "distinct"):
             retry_grade.run(None, None, None, None, ["B80", "B80"])
 
+    def test_separate_control_registry_and_archives(self):
+        self.assertEqual(tuple(retry_grade.expected(features=True)), ("D0", "C40", "C0"))
+        self.assertFalse(set(retry_pack.ARMS) & set(retry_pack.CONTROLS))
+        self.assertEqual(retry_pack.source("C40"), Path("runs/retry_c40"))
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            retry_grade.run(None, None, None, None, ["D0"])
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            retry_grade.run(None, None, None, None, ["D40"], features=True)
+        with example(["cifs/union_1.cif"]) as fake:
+            with self.assertRaisesRegex(ValueError, "submissions"):
+                retry_grade.extract(fake, "D0", None, methods=retry_pack.CONTROLS)
+
     def test_pinned_score_and_internal_tallies(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp, "grade.json")

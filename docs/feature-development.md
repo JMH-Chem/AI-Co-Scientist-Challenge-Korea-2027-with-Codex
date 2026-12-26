@@ -71,3 +71,37 @@ python -W ignore -m pxrd.search.feature_audit "$registration" --workers 1 > devf
 | 공식 채점 대상 `registration.json` | `36c4c3f9f218299732d9cc8511c9f7b2d8523d98687df1c72bb48790b2dde43f` |
 
 위 마지막 해시를 [별도 공식 채점 과정](../scripts/grade_feature_development.sh)에 전달한다. 기존 점수와 가까워도 세 건 모두 기록하며 두 대조는 다시 채점하지 않는다.
+
+## 실제 개발용 공식 채점
+
+[등록 시점](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/85273e8) 이후 로컬 공식 채점기로 2,000건을 평가했다. [기록 112~114행](official-scores.tsv)에 D0, C40, C0의 결과 해시를 순서대로 추가했다. 기존 B40과 D40은 최초 평가를 유지했다.
+
+| 방법 | 1상 / 1,000 | 2상 / 334 | 3상 / 333 | 4상 / 333 | 전체 / 2,000 | 완전 정답률 |
+|---|---:|---:|---:|---:|---:|---:|
+| B40 | 872 | 227 | 180 | 121 | 1,400 | 70.00% |
+| C0 | 872 | 227 | 183 | 124 | 1,406 | 70.30% |
+| C40 | 872 | 227 | 184 | 129 | 1,412 | 70.60% |
+| D0 | 872 | 227 | 185 | 133 | 1,417 | 70.85% |
+| D40 | 872 | 227 | 188 | 133 | 1,420 | 71.00% |
+
+D40과 D0의 순증 3건은 3상에서, C40과 C0의 순증 6건 중 5건은 4상에서 나왔다. 1·2상 정답 수는 다섯 방법이 같았다. 약한 피크 특징이 있는 D40의 B40 대비 순증 20건 중 17건은 특징을 뺀 D0와 B40의 차이다. 피크 특징만으로 20건 증가를 설명할 수 없다.
+
+### 제출 파일 재구성
+
+[포장 모듈](../pxrd/refit/retry_pack.py)의 `--features`는 위 세 건의 등록 목록과 제출 해시를 확인한다. 각 내부 ZIP은 시료 2,000건과 4,026개의 상을 가리키는 예측 JSON 및 그 CIF만 담는다. 처음 일곱 방법과 구분해 [공식 재채점 모듈](../pxrd/refit/retry_grade.py)의 동일 옵션으로 개별 결과 전체와 대조할 수 있다. [시험](../tests/test_retry_pack.py)은 두 묶음의 혼용을 거부한다.
+
+| 파일 | 고유 CIF | SHA-256 |
+|---|---:|---|
+| `pxrd-D0-dev.zip` | 4,012 | `cca202f5b39adfdd98b2e1ee20e3c665151b67a7f2712a49320f678bd60904a4` |
+| `pxrd-C40-dev.zip` | 4,012 | `db2d884bb279f94ff4f2c124199dc2d450c733c79a3506ec8135ae43509f4fb4` |
+| `pxrd-C0-dev.zip` | 4,010 | `de7502316c57aa355be6acaa0b2574b98fc4a32865d97e2c0a5c74b1fb736e04` |
+| `pxrd-feature-controls.zip` 8,856,990바이트 | 세 제출 묶음 | `4c1179a2e802cdc47b86e3b8c8f913521bced2b550c6667ced0349029f6959b8` |
+
+```bash
+# 예측 자료가 있는 작업 폴더에서 생성한다.
+(cd devfeatures && python -m pxrd.refit.retry_pack --features ../../pxrd-feature-controls.zip)
+# 보관본이 있으면 다음 명령만 실행한다. 마지막 인자는 새 출력 폴더다.
+python -m pxrd.refit.retry_grade --features ../pxrd-feature-controls.zip "$dev" "$score_python" devfeatures-regraded
+```
+
+114건 전체 목록의 SHA-256은 `f71b68d6ec3563bdeb9d00e2b9f1f9de025b4f914d8a4299ce58214845cf3a18`이다. [개발용 비교](development.md)는 개별 정오 91가지를 포함한다. 비교 화면의 너비 1,180px와 380px에서 검색, 6,441쌍 집계, 기준 변경, 표시 범위를 점검했다.
