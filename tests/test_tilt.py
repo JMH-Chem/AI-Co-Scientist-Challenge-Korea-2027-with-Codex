@@ -9,11 +9,17 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from pxrd.prototypes import ablation, joint, mono, replace
+from pxrd.prototypes import ablation, joint, mono, mono_sources, replace
 
 
 class TiltTest(unittest.TestCase):
     def test_separate_public_library_and_guard(self):
+        self.check_trial(None)
+
+    def test_inclined_checks_both_libraries_before_opening_the_same_candidates(self):
+        self.check_trial(Path("inclined.json"))
+
+    def check_trial(self, inclined):
         frozen = {
             "same": dict(original=[1], dev=13000, model=None),
             "fb": dict(original=[2], dev=14000, model=None),
@@ -32,6 +38,7 @@ class TiltTest(unittest.TestCase):
             patch.object(joint.run, "read", return_value=data),
             patch.object(joint, "read", side_effect=[logs, frozen, fallback]),
             patch.object(mono, "initialize") as init,
+            patch.object(mono, "independent", return_value=("a", "b")) as pair,
             patch.object(replace, "libraries") as other,
             patch.object(joint, "Pool") as pool,
             patch.object(ablation, "ablation", return_value=(frozen["same"], {})) as solve,
@@ -44,7 +51,8 @@ class TiltTest(unittest.TestCase):
                 window="bands",
                 public="fb",
                 library="mono",
-                tilt=True,
+                tilt=inclined is None,
+                inclined=inclined,
                 supported=None,
                 excess=None,
                 witness=None,
@@ -53,10 +61,21 @@ class TiltTest(unittest.TestCase):
                 output=Path(folder) / "output.jsonl",
             )
             joint.main(args)
-            init.assert_called_once_with("mono")
+            if inclined is None:
+                init.assert_called_once_with("mono")
+                pair.assert_not_called()
+            else:
+                init.assert_not_called()
+                pair.assert_called_once_with("mono", inclined, mono_sources.INCLINED)
             other.assert_not_called()
             solve.assert_called_once_with(
-                1.0, None, logs["same"], {"O"}, frozen["same"], generator=(mono,), wide=True
+                1.0,
+                None,
+                logs["same"],
+                {"O"},
+                frozen["same"],
+                generator=(mono,) if inclined is None else ("a", "b"),
+                wide=True,
             )
             output = dict(map(json.loads, args.output.read_text().splitlines()))
             self.assertEqual(output, frozen)

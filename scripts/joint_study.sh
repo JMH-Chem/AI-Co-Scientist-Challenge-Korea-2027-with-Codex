@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|supported|excess|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|supported|excess|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|inclined|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,7 +54,7 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|supported|excess|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|supported|excess|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|inclined|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
@@ -64,13 +64,19 @@ elif [[ "$task" =~ ^(mono|ablation|supported|excess|root|fisher|overlap|centerin
         if [[ "$part" == predict ]]; then
             sha256sum --check --quiet "runs/${bank}bands.sha256"
         fi
-    elif [[ "$task" =~ ^(replace|tilt|triclinic|isotropic|witness)$ ]]; then
+    elif [[ "$task" =~ ^(replace|tilt|triclinic|isotropic|witness|inclined)$ ]]; then
         control="bands-$key"
         extra=("$control/frozen.sha256")
+        if [[ "$task" == inclined ]]; then
+            flags+=("$lib/inclined.json")
+            extra+=("$lib/inclined.json")
+            pin=$(python -c 'from pxrd.prototypes.mono_sources import INCLINED; print(INCLINED)')
+            printf '%s  %s\n' "$pin" "$lib/inclined.json" | sha256sum --quiet --check -
+        fi
         if [[ "$part" == predict ]]; then
             sha256sum --check --quiet "runs/${bank}bands.sha256"
             extra+=( "balance-$key.jsonl" )
-            if [[ "$task" =~ ^(tilt|isotropic|triclinic)$ ]]; then flags+=( --public "balance-$key.jsonl" ); fi
+            if [[ "$task" =~ ^(tilt|isotropic|triclinic|inclined)$ ]]; then flags+=( --public "balance-$key.jsonl" ); fi
         fi
     fi
     if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|fine|supported|excess|replace|witness)$ ]]; then
@@ -138,7 +144,7 @@ elif [[ "$task" == symprec ]]; then
 elif [[ "$task" == wyckoff ]]; then
     donors="$lib/wyckoff.json"
     expected=$(python -c 'from pxrd.prototypes.wyckoff import DIGEST; print(DIGEST)')
-elif [[ "$task" == mono || "$task" == tilt ]]; then
+elif [[ "$task" =~ ^(mono|tilt|inclined)$ ]]; then
     donors="$lib/mono.json"
     expected=$(python -c 'from pxrd.prototypes.mono_sources import DIGEST; print(DIGEST)')
 elif [[ "$task" == variants || "$task" == ablation ]]; then
@@ -203,6 +209,16 @@ else
         head -n -1 "$out/frozen.sha256" | cmp - <(head -n -2 "$list")
         grep -Fqx "$(sha256sum "$peer/final.jsonl")" "$list"
         previous=$(realpath "$peer/final.jsonl")
+    elif [[ "$task" == inclined ]]; then
+        # Compare with the original TILT only after both lists are frozen.
+        peer="tilt-$key"
+        list="$peer/frozen.sha256"
+        grep -Fqx "$(sha256sum "$list")" "$(dirname "$0")/../docs/tilt-inputs.sha256"
+        sha256sum --check --quiet "$list"
+        # Remove extra library and prediction vs TILT prediction and its control.
+        head -n -2 "$out/frozen.sha256" | cmp - <(head -n -2 "$list")
+        grep -Fqx "$(sha256sum "$peer/final.jsonl")" "$list"
+        previous=$(realpath "$peer/final.jsonl")
     fi
     proposal=$(realpath "$out/final.jsonl")
     evidence=$(realpath "$fit")
@@ -211,6 +227,14 @@ else
         python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$proposal" "$evidence" \
             --shift "$shift_kind" --workers "$jobs"
     ) >"$out/summary.json"
+    if [[ "$task" == inclined ]]; then
+        reference=$(realpath "$primary")
+        (
+            if [[ "$bank" == cross ]]; then cd ../afdb; fi
+            python -W ignore -m pxrd.prototypes.paired "$manifest" "$reference" "$proposal" "$evidence" \
+                --shift "$shift_kind" --workers "$jobs"
+        ) >"$out/bands.json"
+    fi
     if [[ "$task" =~ ^(bands|replace|tilt|isotropic|triclinic)$ ]]; then
         ceiling=$(realpath "$out/ceiling.jsonl")
         (

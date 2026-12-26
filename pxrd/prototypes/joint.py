@@ -312,7 +312,14 @@ def main(args):
         raise ValueError("unmatched observations")
     solver = propose
     preserve = set()
-    public_trial = args.replace or args.tilt or args.isotropic or args.witness or args.triclinic
+    public_trial = (
+        args.inclined
+        or args.replace
+        or args.tilt
+        or args.isotropic
+        or args.witness
+        or args.triclinic
+    )
     public_trial = public_trial or args.supported or args.excess
     if args.public is not None and not public_trial:
         raise ValueError("the public fallback check is specific to public replacement trials")
@@ -323,7 +330,11 @@ def main(args):
 
         if args.public is not None:
             preserve = replace.protected(frozen, read(args.public))
-        if args.tilt:
+        if args.inclined:
+            from pxrd.prototypes import mono, mono_sources
+
+            family = mono.independent(args.library, args.inclined, mono_sources.INCLINED)
+        elif args.tilt:
             from pxrd.prototypes import mono
 
             mono.initialize(args.library)
@@ -524,6 +535,12 @@ if __name__ == "__main__":
         nargs=3,
         metavar=("ORTHO", "EXTRA", "WYCKOFF"),
         help="require broad support when replacing a public component",
+    )
+    metrics.add_argument(
+        "--inclined",
+        type=Path,
+        metavar="LIBRARY",
+        help="screen a second monoclinic library independently for public replacements",
     )
     metrics.add_argument(
         "--tilt", action="store_true", help="test a monoclinic phase in a public-only mixture"
