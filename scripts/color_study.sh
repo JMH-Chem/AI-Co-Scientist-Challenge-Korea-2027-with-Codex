@@ -43,6 +43,18 @@ case "$task" in
                 sha256sum --quiet --check "runs/$bank$stage.sha256"
             done
         fi ;;
+    contact)
+        control="bands-$key"
+        table=./contacts.json
+        if [[ "$part" == predict ]]; then
+            table=../precision/contacts.json
+            for stage in protected reconsider reindex variants bands; do
+                sha256sum --quiet --check "runs/$bank$stage.sha256"
+            done
+        fi
+        pin=$(python -c 'from pxrd.prototypes.contact_stats import DIGEST; print(DIGEST)')
+        printf '%s  %s\n' "$pin" "$table" | sha256sum --quiet --check -
+        extra=("$control/frozen.sha256" "$table") ;;
     fourier|geometry|coupled)
         if [[ "$task" == geometry ]]; then
             [[ "$part" == tune ]] || exit 2
@@ -69,7 +81,13 @@ done
 out="$task-$key"
 mkdir "$out"
 sha256sum "$fit" "$primary" "$inputs"/{samples.json,profiles.npz} "${extra[@]}" >"$out/frozen.sha256"
-python -W ignore -m pxrd.prototypes.color "$inputs" "$fit" "$primary" "$out/final.jsonl" "${flags[@]}"
+if [[ "$task" == contact ]]; then
+    python -W ignore -m pxrd.prototypes.contact "$inputs" "$fit" "$primary" "$table" \
+        "$out/control.jsonl" "$out/final.jsonl" "$pin"
+    sha256sum "$out/control.jsonl" >>"$out/frozen.sha256"
+else
+    python -W ignore -m pxrd.prototypes.color "$inputs" "$fit" "$primary" "$out/final.jsonl" "${flags[@]}"
+fi
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
@@ -89,4 +107,17 @@ else
         python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$proposal" "$evidence" \
             --shift "$shift_kind" --workers "$jobs"
     ) >"$out/summary.json"
+    if [[ "$task" == contact ]]; then
+        unfiltered=$(realpath "$out/control.jsonl")
+        (
+            if [[ "$bank" == cross ]]; then cd ../afdb; fi
+            python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$unfiltered" "$evidence" \
+                --shift "$shift_kind" --workers "$jobs"
+        ) >"$out/control.json"
+        (
+            if [[ "$bank" == cross ]]; then cd ../afdb; fi
+            python -W ignore -m pxrd.prototypes.paired "$manifest" "$unfiltered" "$proposal" "$evidence" \
+                --shift "$shift_kind" --workers "$jobs"
+        ) >"$out/increment.json"
+    fi
 fi

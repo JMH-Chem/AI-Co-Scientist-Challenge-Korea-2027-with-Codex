@@ -22,6 +22,7 @@ from pymatgen.core import Lattice
 from pxrd.library import SYMBOL, decode
 from pxrd.prototypes import wyckoff
 
+DIGEST = "926813a753d5606789c2e09d2a26da0bd3e70f61a5a3e96d93fa8ad47eac98b5"
 MINIMUM = 24
 FLOOR = 0.05
 LIMIT = 25.0
