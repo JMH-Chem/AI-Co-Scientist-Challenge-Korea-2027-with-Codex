@@ -57,3 +57,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 tilt || exit 1
 done
 ```
+
+## 원본 포함 별도 합성 점검
+
+표시된 141건과 기기 재적합 뒤의 127건에서 8건을 골라 16회 탐색하고 77개를 적합했다. 더 확인할 후보는 남지 않았다. 제출한 결정 파일을 바이트 단위로 비교해 TILT·상한 유지·BANDS가 모두 같음을 확인했다. 점수는 1~4상에서 600·200·196·194건, 전체 1,190/1,200건이었다. 동결 목록 SHA-256은 `cb971548bec2a37d513f70cd7ad777b995992d7e668f7cba0163c83467226077`이다.
