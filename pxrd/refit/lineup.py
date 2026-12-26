@@ -61,6 +61,7 @@ RUNS.update(
     WYCKOFF=("wyckoff", ""),
     PARTITIONS=("partitions", ""),
     BANDS=("bands", ""),
+    TILT=("tilt", ""),
     COMBINED=("combined", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),

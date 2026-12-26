@@ -40,6 +40,7 @@ VARIANTS = (
     "wyckoff",
     "partitions",
     "bands",
+    "tilt",
     "combined",
     "edit",
 )

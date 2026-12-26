@@ -58,6 +58,7 @@ class LineupTest(unittest.TestCase):
             "WYCKOFF",
             "PARTITIONS",
             "BANDS",
+            "TILT",
             "COMBINED",
         ):
             self.assertNotIn(method, PRIMARY)
