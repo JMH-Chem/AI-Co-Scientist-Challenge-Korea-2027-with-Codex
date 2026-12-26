@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt|replace|ensemble|excess|routed|branches|fine|contact|symprec) upstream=bands ;;
+    tilt|replace|ensemble|inclined|excess|routed|branches|fine|contact|symprec) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -130,6 +130,15 @@ case "$1" in
         freeze=a067ec806380e64ca7c6ff8b07ec5270eb61878399ff13a891e7d2a30db5ab7c
         result=baa5ec5ef37fffcd8c24847d81bc30ac14d232a59f4d3e0ddadad74ba01d996a
         zip=79d1f7df806b079c2d8ddcf35287f3f7e3da8e322a4a43bb7b401fccecf7b5ad ;;
+    jinclined)
+        freeze=19673ada4b2f04d4fe41e77c8e71deda96a1c3e1332ae568c026001c31e16fc9
+        result=1bf6d76d4292b87736ca9e3baaba47585fc2645bb1c363c557ee1c7934e3409b
+        zip=b7894a1ac34b9f789ac4524f350b6adca88c4ca7761e6865f0489914029653f7 ;;
+    ninclined)
+        replayed=e5e3a82a5c5461213b82756b0fa4ab082c2bdd9e6d7d0f7e4702da5867297d93
+        freeze=d98ca85d4d5171700b7ad10c436951b3b0e35cba8ef0add1b95af38c4985ad2d
+        result=71b83ea1f0d830560503296d03ac324f1a2559ec97597c285c71ef02a2a3d78a
+        zip=b78bc5c7fbc1bf4225abb968a45e47a034ccd52d52ffbc9cfd12615729303e20 ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
@@ -163,7 +172,7 @@ sha256sum --quiet --check union.sha256 "$before" "${upstream}-$bank/frozen.sha25
 for file in "rm-$bank.jsonl" "${upstream}-$bank/final.jsonl" "f-$bank.jsonl" "balance-$bank.jsonl"; do
     grep -Fqx "$(sha256sum "$file")" "$before"
 done
-if [[ "$arm" == excess || "$arm" == tilt ]]; then
+if [[ "$arm" == excess || "$arm" == inclined || "$arm" == tilt ]]; then
     echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  ../precision/mono.json" | sha256sum --check --quiet -
 fi
 if [[ "$arm" == symprec ]]; then
@@ -171,6 +180,9 @@ if [[ "$arm" == symprec ]]; then
 fi
 if [[ "$arm" == contact ]]; then
     echo "926813a753d5606789c2e09d2a26da0bd3e70f61a5a3e96d93fa8ad47eac98b5  ../precision/contacts.json" | sha256sum --check --quiet -
+fi
+if [[ "$arm" == inclined ]]; then
+    echo "39a531232a5e0b00664474f0f3ded215cac9452573962d66691b3d216d896a2e  ../precision/inclined.json" | sha256sum --check --quiet -
 fi
 parents=()
 case "$arm" in

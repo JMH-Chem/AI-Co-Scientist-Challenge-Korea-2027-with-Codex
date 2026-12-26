@@ -98,6 +98,11 @@ class OpenReview(unittest.TestCase):
         self.assertTrue(self.report([resource])["accepted"])
         self.config = observe.groups("excess", *roots)
         self.assertTrue(self.report([mono])["accepted"])
+        self.config = observe.groups("inclined", *roots)
+        resource = line("/work/pxrd-inclined-templates.tar.zst")
+        self.assertFalse(self.report([mono])["accepted"])
+        self.assertFalse(self.report([resource])["accepted"])
+        self.assertTrue(self.report([mono, resource])["accepted"])
         with self.assertRaisesRegex(ValueError, "unknown"):
             observe.groups("last", *roots)
 
