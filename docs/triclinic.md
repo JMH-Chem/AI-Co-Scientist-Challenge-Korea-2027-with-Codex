@@ -22,3 +22,15 @@
 # precision 폴더에서 공개 보관본으로 추출한다.
 python -W ignore -m pxrd.prototypes.triclinic ../surveys/alex-templates.tar.bz2 triclinic.json
 ```
+
+## 합성 비교 전 고정한 원형
+
+익명 공개 CIF 223,791개에서 공간군·원소 수·조성 범위 밖 168,427개, 이름상의 원소 수 2개, 크기 조건 1,260개, 대칭 확인 775개를 제외했다. spglib 대칭 탐색 경고가 있었으며 요구한 대칭이 확인된 셀만 남겼다. 53,327개를 3,873개 유형으로 나눠 12,288개를 선택했다. 공간군 1이 3,813개, 공간군 2가 8,475개다. 1~4원소별로 101·2,262·6,833·3,092개다. 추출에 15분 25초가 걸렸다.
+
+`triclinic.json`은 12,992,276바이트이고 SHA-256은 `8241285864fe60827f912820a2e53645c9111d141998df1cc1695cf7083e20da`이다. 읽어 들인 12,288개 식별자가 모두 달랐고, 정규화한 격자 행렬식의 1에 대한 최대 절대 오차는 2.0×10⁻¹⁵ 이하였다. 이 시점에 합성 관측은 아직 대조하지 않았다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" tune "$bank" 1 triclinic || exit 1
+done
+```

@@ -14,6 +14,7 @@ from pathlib import Path
 from pxrd.prototypes import alexandria, decorate, isotropic, screen, variants
 from pxrd.refit.lineup import digest
 
+DIGEST = "8241285864fe60827f912820a2e53645c9111d141998df1cc1695cf7083e20da"
 CAP = 12_288
 PER_TYPE = 12
 MIN_PEAKS = 8
@@ -104,6 +105,11 @@ def prepare(items):
     if any(m["spacegroup"] not in (1, 2) or m["family"] != "triclinic" for m in items):
         raise ValueError("unexpected geometry family")
     return screen.prepare([decorate.from_json(m) for m in items])
+
+
+def initialize(path):
+    global library
+    library = prepare(read(path, DIGEST))
 
 
 def proposals(co, elements, bank, limit=12):

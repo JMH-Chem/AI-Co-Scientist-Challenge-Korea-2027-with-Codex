@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|fine|replace|tilt|isotropic|witness|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,7 +54,7 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|fine|replace|tilt|isotropic|witness|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
@@ -64,13 +64,13 @@ elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|w
         if [[ "$part" == predict ]]; then
             sha256sum --check --quiet "runs/${bank}bands.sha256"
         fi
-    elif [[ "$task" =~ ^(replace|tilt|isotropic|witness)$ ]]; then
+    elif [[ "$task" =~ ^(replace|tilt|triclinic|isotropic|witness)$ ]]; then
         control="bands-$key"
         extra=("$control/frozen.sha256")
         if [[ "$part" == predict ]]; then
             sha256sum --check --quiet "runs/${bank}bands.sha256"
             extra+=( "balance-$key.jsonl" )
-            if [[ "$task" == tilt || "$task" == isotropic ]]; then flags+=( --public "balance-$key.jsonl" ); fi
+            if [[ "$task" =~ ^(tilt|isotropic|triclinic)$ ]]; then flags+=( --public "balance-$key.jsonl" ); fi
         fi
     fi
     if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|fine|replace|witness)$ ]]; then
@@ -119,6 +119,9 @@ expected=0c6f75ca0b6adbb6e6541dc98bf4361ceb78e5dbd7793ce954d1b2b7c87bc130
 if [[ "$task" == ortho || "$task" == isotropic ]]; then
     donors="$lib/alex.json"
     expected=2cebcac0f298e13b8a5a12183eebb50dea6d8f4a8487c30ad0ba5fe1b143c081
+elif [[ "$task" == triclinic ]]; then
+    donors="$lib/triclinic.json"
+    expected=$(python -c 'from pxrd.prototypes.triclinic import DIGEST; print(DIGEST)')
 elif [[ "$task" == partitions ]]; then
     donors="$lib/partitions.json"
     expected=$(python -c 'from pxrd.prototypes.partitions import DIGEST; print(DIGEST)')
@@ -163,9 +166,9 @@ else
         "$out/final.jsonl" --workers "$jobs" "${flags[@]}"
 fi
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
-if [[ "$task" =~ ^(bands|replace|tilt|isotropic)$ && "$part" != predict ]]; then
+if [[ "$task" =~ ^(bands|replace|tilt|isotropic|triclinic)$ && "$part" != predict ]]; then
     compare=()
-    if [[ "$task" =~ ^(replace|tilt|isotropic)$ ]]; then compare=(--replace); fi
+    if [[ "$task" =~ ^(replace|tilt|isotropic|triclinic)$ ]]; then compare=(--replace); fi
     python -m pxrd.prototypes.bands "$fit" "$primary" "$out/final.jsonl" "$out/ceiling.jsonl" "${compare[@]}"
     sha256sum "$out/ceiling.jsonl" >>"$out/frozen.sha256"
 fi
@@ -198,7 +201,7 @@ else
         python -W ignore -m pxrd.prototypes.paired "$manifest" "$previous" "$proposal" "$evidence" \
             --shift "$shift_kind" --workers "$jobs"
     ) >"$out/summary.json"
-    if [[ "$task" =~ ^(bands|replace|tilt|isotropic)$ ]]; then
+    if [[ "$task" =~ ^(bands|replace|tilt|isotropic|triclinic)$ ]]; then
         ceiling=$(realpath "$out/ceiling.jsonl")
         (
             if [[ "$bank" == cross ]]; then cd ../afdb; fi
