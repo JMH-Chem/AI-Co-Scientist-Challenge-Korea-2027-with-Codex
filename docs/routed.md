@@ -72,3 +72,17 @@ BRANCHES 대비 한 원본 제외, 출처 제외에서 각각 한 관측의 정�
 
 - J·N의 BRANCHES와 SYMPREC 입력을 확인하고 [동결 목록](routed-inputs.sha256)에 네 행을 추가했다. 16행의 SHA-256은 `6ddb107e51a765a543b6978e040e4a5e1034e75635d7af4c8c4925bba9104db5`이다. 해당 개발용 DB에서 `bash "$repo/scripts/ensemble_study.sh" predict "$bank" 1 routed`를 실행한다. 공동 채점 전에 예측과 검토 집단을 고정한다.
 - 새 조성 600건 추출을 시작한다. 최초의 원본 조성 중복 제외에는 [한 상 추가](extra-phase.md), [일반](holdout.md), [단사정계](oblique-check.md), [계수 비교](counting.md)에 기록한 원본 목록 해시 네 개를 이 순서대로 사용한다. 각 조성 시험의 채점 결과에는 접근하지 않는다.
+
+## 개발용 예측 동결
+
+J에서 ENSEMBLE 20건, FINE 9건, SYMPREC 4건을 합쳐 33건이 BANDS와 달랐다. N에서는 19·9·4건으로 합계 32건이었다. 각 DB에서 경로 간 중복은 없었고 바뀐 시료 중 J·N 양쪽에 공통인 관측이 30건이었다. 두 DB에서 각각 기존 제출 상 수를 유지했다. J는 예측 4,004상과 고유 CIF 4,000개, N은 4,008상과 4,004개이다. CPython 관찰기는 각각 두 번 시작했으며 접근 거부나 설정 오류가 없었다. 병행 경과 시간은 J 1분 30초, N 1분 36초였다.
+
+| 대상 | J SHA-256 | N SHA-256 |
+|---|---|---|
+| 추론 동결 목록 | `afd91b3ebcf0b830e38538e7cc306076c307b2ca351c1b6c01f5f5bad44ce538` | `72ab054f19fcb8b8a4c501b516a721d281f959a8e38c797efa3f662bebaa280a` |
+| 최종 결정 | `fe6d906d1257b14eb9dce0d1d26b593f608ad55fd7a9f0c2b7696bf29fda6284` | `82b9576b29798824f764ab924f932521d0e1c8ba93f96cc6d34585f52762063a` |
+| 제출 목록 | `6667b1a5820f7f25b51cbdf895d165a0de6694c694c129949def1104ccfc9567` | `1f8861b61c7de332baf7f05b96bc6585fbe16bceb3ebcaa88038329d5d9d5d10` |
+| 예측 ZIP | `63c17165e8b587cbca85b9861a2f422df9bab22c9eb71509d438ab376021c7f1` | `ff1c87128ec6e08bc427f762216c61d4db98b5d978b19c21ea17744467dc2606` |
+| 오답 검토 집단 배정 | `ff8126c5ce36350e44ea12c7e334a9582edee9c77634616c568edfe5a7ce411d` | `1db8b6b9615b752777c04fb7fee66167f0e88711a8c9505959f1677779606f97` |
+
+[분리 실행기](../scripts/replay_motifs.sh)는 J와 N의 BANDS, BRANCHES와 SYMPREC 목록의 경로와 해시를 각각 검사한다. [N 독립 재현의 입력 해시](routed-replay-n.sha256)로 예상한 동결 목록의 SHA-256은 `cd363c1c67e1676cce71fa0f8bbafa6adec57c8869345430938ac31fb5ab9da9`이다. [전체 실행기](../scripts/replay_j_study.sh)는 `check-routed`, `routed`, `routed-compact`를 지원한다. BANDS의 여섯 보관본과 [단사정계](tilt.md), [대칭 허용차](symprec.md) 보관본을 요구한다. 독립 실행에서는 BANDS 뒤에 REPLACE·TILT·ENSEMBLE·FINE·BRANCHES·SYMPREC·ROUTED 순으로 재현한다.

@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt|replace|ensemble|branches|fine|contact|symprec) upstream=bands ;;
+    tilt|replace|ensemble|routed|branches|fine|contact|symprec) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -112,6 +112,15 @@ case "$1" in
         freeze=2511b2ad9c343013c5270ff7897785dc3793f512d1a869fc33cec226ccdbd632
         result=f501df06a74a9e293d8a5ef0a6a8c328ebb77e55ae223326dcec03714ba4cce5
         zip=7ada59fee7ef4641ee340c0f734c5ee1620b974a86a44a1a690baf46d1c4d9e8 ;;
+    jrouted)
+        freeze=afd91b3ebcf0b830e38538e7cc306076c307b2ca351c1b6c01f5f5bad44ce538
+        result=6667b1a5820f7f25b51cbdf895d165a0de6694c694c129949def1104ccfc9567
+        zip=63c17165e8b587cbca85b9861a2f422df9bab22c9eb71509d438ab376021c7f1 ;;
+    nrouted)
+        replayed=cd363c1c67e1676cce71fa0f8bbafa6adec57c8869345430938ac31fb5ab9da9
+        freeze=72ab054f19fcb8b8a4c501b516a721d281f959a8e38c797efa3f662bebaa280a
+        result=1f8861b61c7de332baf7f05b96bc6585fbe16bceb3ebcaa88038329d5d9d5d10
+        zip=ff1c87128ec6e08bc427f762216c61d4db98b5d978b19c21ea17744467dc2606 ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
@@ -157,6 +166,7 @@ fi
 parents=()
 case "$arm" in
     branches) parents=(fine ensemble) ;;
+    routed) parents=(branches symprec) ;;
     ensemble) parents=(replace tilt) ;;
 esac
 links=
