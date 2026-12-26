@@ -81,7 +81,7 @@ def cases(target, pred, scores):
         raise ValueError("missing beam records")
 
 
-def diagnose(item):
+def diagnose(item, *, names=NAMES, pairs=PAIRS):
     paths, rows, chosen, hits = item
     k = len(paths)
     count_ok = len(chosen["A"]) == k
@@ -98,14 +98,14 @@ def diagnose(item):
     # class only for cases where all shortlists missed the reference.
     in_db = any(available.values()) or bool(audit.evaluate(paths)[1]["structure"])
     out = Counter(n=1, retried=int(len(rows) > 1), db=int(in_db), count_ok=int(count_ok))
-    for a in NAMES:
+    for a in names:
         kept = available.get(a, available["A"])
         out[a + "_retained"] = int(kept)
         out[a + "_correct"] = int(hits[a])
         out[a + "_search"] = int(in_db and not kept)
         out[a + "_count"] = int(kept and not count_ok)
         out[a + "_rank"] = int(kept and count_ok and not hits[a])
-    for a, b in PAIRS:
+    for a, b in pairs:
         pair = a + "-" + b
         gain, loss = hits[a] and not hits[b], hits[b] and not hits[a]
         out[pair + "_gain"] = int(gain)
@@ -115,11 +115,11 @@ def diagnose(item):
     return k, out
 
 
-def summarize(row):
+def summarize(row, *, names=NAMES, pairs=PAIRS):
     n = row["n"]
     result = {key: row[key] for key in ("n", "db", "count_ok", "retried")}
     result["outside_db"] = n - row["db"]
-    for a in NAMES:
+    for a in names:
         arm = {
             key: row[a + "_" + key] for key in ("retained", "search", "count", "rank", "correct")
         }
@@ -127,7 +127,7 @@ def summarize(row):
         assert row["db"] == arm["search"] + arm["retained"]
         result[a] = dict(arm, pct=round(100 * arm["correct"] / n, 4))
     result["paired"] = {}
-    for a, b in PAIRS:
+    for a, b in pairs:
         name = a + "-" + b
         gain, loss = row[name + "_gain"], row[name + "_loss"]
         assert gain - loss == result[a]["correct"] - result[b]["correct"]

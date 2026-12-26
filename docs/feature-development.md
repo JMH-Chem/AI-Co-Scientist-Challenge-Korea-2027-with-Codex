@@ -35,3 +35,14 @@ sha256sum devfeatures/registration.json
 # 등록 문서에 위 해시와 적격 방법을 남긴 뒤 실행한다.
 bash "$repo/scripts/grade_feature_development.sh" "$registration" "$dev" "$score_python"
 ```
+
+## 결과 해석과 교차 확인
+
+[오답 집계](../pxrd/search/feature_audit.py)는 승인된 새 방법의 결과 파일과 이전의 A·B40·D40 공식 결과만 읽는다. 제출을 고른 깊이와 실제 깊이가 다르더라도 보존은 실제 깊이에서 센다. 재탐색하지 않은 경우에는 A의 후보 목록과 제출을 모든 방법에 공통으로 사용한다. [초기 오답 분석](../pxrd/search/paired_audit.py)의 구조 대조와 집계 함수에 비교할 방법을 지정할 수 있게 했다. 기존 기본값을 변경하지 않았다.
+
+짝지은 두 방법이 얻은 정답 중 이전에 정답 후보가 남지 않았던 경우를 따로 센다. 보존과 최종 정답의 순증이 다를 수 있다. 상 수별 획득·손실·불변 건수에 따른 다항 복원 추출로 주 비교의 구간을 구한다. [시험](../tests/test_feature_audit.py)에서 두 건을 모두 새로 맞혔지만 보존은 한 건에서만 바뀐 예와 층별 집계의 경계를 확인했다.
+
+```bash
+# 모든 적격 방법의 공식 채점을 마친 뒤 실험 폴더에서만 실행
+python -W ignore -m pxrd.search.feature_audit "$registration" --workers 1 > devfeatures/summary.json
+```
