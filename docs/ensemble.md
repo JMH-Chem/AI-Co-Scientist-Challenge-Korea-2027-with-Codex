@@ -99,3 +99,16 @@ done
 | N | `e8186614aa50ae25d304d5ce06f69b99de653abaaeedb0aa4eb3c942a242342b` | `a7db5f8e6dee8ba23e3294097207a3ee30b6909821bb5aad1c1d8b0a77c74ade` |
 
 [분리 재실행](../scripts/replay_motifs.sh)은 BANDS, REPLACE, TILT의 재실행 동결 목록을 각각 확인한다. [N 전용 목록](ensemble-replay-n.sha256)은 기존 [상위 경로명 차이](replay.md)를 정확히 전파해 예측한 해시만 허용한다. 일반 실행의 입력과 섞지 않는다. N의 세 줄에서 각각 한 번만 해시를 대체해 메모리에서 원래 목록의 SHA-256을 계산한다. 누락·반복·다른 경로나 순서 변경은 거부한다. J에서는 변경할 해시가 없다. J 전체 재실행은 [단사정계 사전까지 일곱 압축본](tilt.md)과 `ensemble` 또는 `ensemble-compact`를 쓴다.
+
+## J와 N의 분리 실행 대조
+
+이전 공통 예측을 독립적으로 생성한 두 작업 폴더에서 BANDS부터 REPLACE를 다시 실행했다. 미리 재현한 TILT와 REPLACE를 검증한 후 ENSEMBLE로 결합했다. **네 경로 모두 최종 결정 JSONL, 제출 목록과 ZIP을 실험 원본과 바이트 단위로 대조해 일치를 확인했다.** 각 경로에서 CPython 접근 관찰기는 3회 시작했고 금지 경로 접근이나 구성 오류는 보고되지 않았다. 전체 DB 구축 시간은 아래에 포함하지 않는다.
+
+| 실행 | 경과 시간 | 사용자 CPU | 재실행 확인 목록 `replay.sha256`의 SHA-256 |
+|---|---:|---:|---|
+| J REPLACE | 55분 10초 | 13분 55초 | `ace1ff5c1f947add7dd825661e4d8dd159b08f0a20eafbc0ec3017cf40aa0dd8` |
+| J ENSEMBLE | 2분 2초 | 24초 | `7ea743f4d38e70c387d558d6396bb9973d8ef65afd0104b4d2a32754f5f1cd2d` |
+| N REPLACE | 66분 27초 | 13분 49초 | `430c4d3f8eea23e2ff23ff164230c564b85bf51de49341ff00cadfd839518bcb` |
+| N ENSEMBLE | 2분 44초 | 29초 | `4a51cf329121e1f37fddd6d75354e457d8c97f182dd71847fd036f7f2e5f45f2` |
+
+공식 개발용 점수는 비교 대상의 제출물을 모두 동결한 뒤 따로 확인한다. 같은 결정의 재생성은 새로운 정답 사례를 더하지 않는다.
