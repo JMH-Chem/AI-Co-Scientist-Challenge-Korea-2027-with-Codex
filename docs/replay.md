@@ -732,3 +732,18 @@ done
 |---|---|
 | REINDEX | `1bdb7b78e5b88ac95c05a7149fc669bef92dcc90ed367a58c247b9c964067c3c` |
 | VARIANTS | `d2ab0a6ba53d6589c1a5fca7a53bc19ed3e862a938f3afdf491003084aa0dec7` |
+
+## J와 N의 대칭 원형 단계 재현
+
+이전 단계에서 추론한 VARIANTS로부터 [두 방법을 각각 시작](#여섯-보관본으로-j-bands-재생성)했다. J BANDS는 경과 11분 56초, J WYCKOFF는 7분 20초였다. CPython 관찰기는 각 3회와 4회 초기화됐고 거부·설정 오류가 없었다. 두 방법 모두 최초 예측 기록과 제출 목록·ZIP의 바이트가 일치했다.
+
+| 재현 단계 | 재현 확인 목록 SHA-256 |
+|---|---|
+| J BANDS | `9c4448736228e5bb6921c538c353c79155516f3b764af5aac4437a5094a9d9cf` |
+| J WYCKOFF | `37f0f83d92d54477f12d6d9284e1e4c1c34073e0fed0c302ec34cb02b2f7dce1` |
+
+### N의 경로 차이와 검증 방식
+
+첫 N BANDS 실행은 예측과 제출 목록까지 맞았고 ZIP 생성 직전의 중간 목록 검사에서 중단됐다. [PROTECTED와 RECONSIDER](#n-생성-단계의-분리-재현)에서 `exchange-n/raw.jsonl`, `orbit-n/raw.jsonl`, `anrl-n/raw.jsonl`의 이름이 재현용 폴더에서는 각각 `pool-raw-n/<이름>.jsonl`이다. 각 실제 파일은 같았다. 경로 문자열이 달라진 목록의 해시가 뒤 단계의 입력으로 이어졌다. 두 경로에서 PROTECTED→RECONSIDER→REINDEX→VARIANTS→BANDS 순서로, 앞 단계의 목록 자체를 제외하고 16·17·9·8·11개 항목의 바이트와 해시를 대조해 모두 일치했다. 단계 사이에 같은 파일을 다시 검사한 경우가 있다.
+
+[재현 스크립트](../scripts/replay_motifs.sh)는 N VARIANTS의 분리 실행 목록 해시 `2e6ead1cc4ba88688ef0079132ee3fbce1578f22c32329373e2dc72dd4ddef5a`를 먼저 확인한다. 그다음 재현 경로의 목록 해시와 실제 파일을 검사한다. 이 목록에서 앞 단계 해시가 들어간 정확히 한 줄만 최초 VARIANTS의 `36b0f84ffeb0cfc1051b3c1dfc5323b2c5075079b1bba7a3ab53373de6e92bd3`로 바꿔 메모리에서 계산한 해시가 원래 등록값과 같아야 한다. 실제 파일은 쓰지 않는다. 이중 검증에서 대상 줄의 누락·중복·오류, 다른 줄의 변경을 거부하는지 [시험](../tests/test_replay_j_study.py)했다. 최초 예측, 제출 목록·ZIP과 채점 해시는 변경하지 않는다.

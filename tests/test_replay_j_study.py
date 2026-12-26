@@ -1,5 +1,6 @@
 """Reject unpinned data and pre-existing destinations before a long rebuild."""
 
+import hashlib
 import re
 import subprocess
 import sys
@@ -94,6 +95,32 @@ class RegisteredReplayTest(unittest.TestCase):
                 self.assertIn(b"Unexpected file", status.stderr)
                 self.assertNotEqual(status.returncode, 0)
                 self.assertTrue(path.is_symlink())
+
+    def test_replay_checks_only_one_upstream_path_change(self):
+        script = (ROOT / "scripts/replay_motifs.sh").read_text()
+        block = script[
+            script.index('entry="  variants-') : script.index("python -m pxrd.refit.bundle")
+        ]
+        record = "a" * 64 + "  variants-n/frozen.sha256\n"
+        other = "c" * 64 + "  bands-n/final.jsonl\n"
+        digest = hashlib.sha256(("b" * 64 + record[64:] + other).encode()).hexdigest()
+        setup = f"set -euo pipefail; out=.; source={'a' * 64}; original={'b' * 64}; bank=n; freeze={digest}\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "frozen.sha256"
+            for body, valid in [
+                (record + other, True),
+                (other, False),
+                (record * 2 + other, False),
+                (record.replace("variants", "unregistered") + other, False),
+                (record + other.replace("final", "changed"), False),
+            ]:
+                with self.subTest(body=body):
+                    manifest.write_text(body)
+                    result = subprocess.run(
+                        ["bash", "-c", setup + block], cwd=tmp, capture_output=True
+                    )
+                    self.assertEqual(result.returncode == 0, valid)
+                    self.assertEqual(manifest.read_text(), body)
 
     def test_only_registered_banks_enter_grading(self):
         script = SCORE.read_text()

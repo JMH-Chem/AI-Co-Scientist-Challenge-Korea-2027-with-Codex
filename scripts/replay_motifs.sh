@@ -11,14 +11,18 @@ case "$bank" in
     n)
         database=b8034e8e37ee3221475c4b14d78bf1ad620bf6c191d3c89ba5cde037234a7fb4
         prior=8122b5d13f0945c9d242b342159f0f0d7bf4bf0c99059eb6c5d2e0f978dfbd9f
-        source=2e6ead1cc4ba88688ef0079132ee3fbce1578f22c32329373e2dc72dd4ddef5a ;;
+        # Three generator paths upstream of VARIANTS are different in the standalone replay.
+        source=2e6ead1cc4ba88688ef0079132ee3fbce1578f22c32329373e2dc72dd4ddef5a
+        original=36b0f84ffeb0cfc1051b3c1dfc5323b2c5075079b1bba7a3ab53373de6e92bd3 ;;
     j)
         database=4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb
         prior=3595c02c2928c30545bc8c8c747770179b4d321579d8821c0d4ef65029eed685
-        source=4de7e492b99652d2177418b2c33ad767572d24c91f751e1393520666f193c8c6 ;;
+        source=4de7e492b99652d2177418b2c33ad767572d24c91f751e1393520666f193c8c6
+        original="$source" ;;
     *) exit 2 ;;
 esac
 tag="$bank$arm"
+replayed=
 case "$tag" in
     jwyckoff)
         freeze=0baba32f560d93181779640f4aed0da4fae31ed0ba35ffab8645a626977a0fcd
@@ -29,10 +33,12 @@ case "$tag" in
         result=235d2882e57accd3963c4735550e1f60db8d96d94a64195232cad7568ed730dd
         zip=56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859 ;;
     nwyckoff)
+        replayed=e2d14403758b71b1c8a297706df5964717a2d5c41385645f8d66c9a070371b27
         freeze=a345f48ad123e13f3f2e3490b5d5223b9c52d14206eaa56c98aeda37c2e76364
         result=93d2322395f231c2b10f2614acba3b6c4394031b40a5bcf88f1b2e2a052a79ed
         zip=fe6a1e2c295e757a6ce512f20aecc182fb67f61736dfedde1ad5047b9a3af137 ;;
     nbands)
+        replayed=2190d969df3f16afe30038429e06392104f8738c8833c32795e05eae3313cec3
         freeze=8f4c4148e98aa58a59474fdb6b02f7480f17090a5db303ad6ea85987e0ceb711
         result=f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7
         zip=3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4 ;;
@@ -59,7 +65,17 @@ for file in "rm-$bank.jsonl" "variants-$bank/final.jsonl" "f-$bank.jsonl" "balan
     grep -Fqx "$(sha256sum "$file")" "$before"
 done
 bash "$repo/scripts/joint_study.sh" predict "$bank" "$workers" "$arm"
-printf '%s  %s\n' "$freeze" "$out/frozen.sha256" "$result" "runs/$tag.sha256" | sha256sum --quiet --check -
+# Check the actual replay as written. Independently reproduce the original digest
+# by replacing exactly one verified upstream digest in memory, never in a file.
+printf '%s  %s\n' "${replayed:-$freeze}" "$out/frozen.sha256" "$result" "runs/$tag.sha256" | sha256sum --quiet --check -
+sha256sum --quiet --check "$out/frozen.sha256"
+entry="  variants-$bank/frozen.sha256"
+canonical=$(awk -v observed="$source$entry" -v previous="$original$entry" '
+    $0 == observed { print previous; count++; next }
+    { print }
+    END { if (count != 1) exit 2 }
+' "$out/frozen.sha256" | sha256sum | cut -c1-64)
+[[ "$canonical" == "$freeze" ]] || exit 2
 python -m pxrd.refit.bundle "runs/$tag" "runs/$tag.sha256" "$tag.zip"
 printf '%s  %s\n' "$zip" "$tag.zip" | sha256sum --quiet --check -
 record="$out/replay.sha256"
