@@ -93,3 +93,15 @@ python -W ignore -m pxrd.refit.extra_panel_score extra-trial "$pin" "$forecast" 
 | `inputs/profiles.npz` | `20f666efc60150f33181a77a3101fbe517a909fee79c439a80d39fd280fd863e` |
 | `cases.json` | `7c2e56e464670893d134846f2fc79c170a5caf20aa8ca221b5d24f590dd3516e` |
 | `conditions.json` | `0dd6feefcd96d0fa7a5f9efe88d705fc246dc78e32eefd01baefa280e6ce9ea2` |
+
+## 800건의 예측 동결
+
+별도 실행에서 원소와 관측 곡선으로 RM 및 상 추가를 끝냈다. 채점하기 전에 동결 목록의 해시를 등록한다. 800건 중 766건에 총 103,509개의 추가 후보를 검토해 194건에서 한 상을 넣었다. 이 수는 정답 변화가 아니다. 작업자 하나에서 경과 66분 21초, 사용자 CPU 22분 55초였고 CPython 접근 관찰기는 8회 시작해 거부 기록이 없었다. 조성 중복 제거를 위해 다음 [독립 점검](holdout.md)에서는 앞서 등록한 원본 행 목록의 합집합만 사용한다.
+
+| 예측 파일 | SHA-256 |
+|---|---|
+| `inference/frozen.sha256` | `662e361664e20ac4de50fd1c0509dd2794dd412f47747434ea1ec979e87f63bd` |
+| `rm.jsonl` | `d9f6a30098e7b5cc585f10e8c67c0b32b920bc74ad9e0d1211d3001df56bcd04` |
+| `rm-final.jsonl` | `bab7f98f6a38c5d6e028260e95e22edfb29ce88084051a91ec81122e2a5ab3be` |
+| `addition.jsonl` | `2268c3a41d696f22c7c32268abeab05798202ff3501c2c5494d132ea45b6deb2` |
+| `predict.log` | `bb8a6993347c66a439f8f91cf343667efa8f9096791ec3e8d527db7edc0d08c2` |
