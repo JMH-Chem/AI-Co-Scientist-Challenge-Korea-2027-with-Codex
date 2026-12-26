@@ -2,6 +2,46 @@
 
 공개 구조 DB와 합성 학습 중간 결과가 있는 경우의 실행 절차다. [원래 DB](expanded-db.md), [합성 생성과 모델 학습](refit.md), [공개 자료의 선별 조건](public-search.md), [원형 추출과 보정](extension.md)에서 과정을 확인할 수 있다. 본선 자료는 공개되지 않았다. 여기서 사용한 원소 필터와 격자 선별 결과는 개발용 2,000건에 맞춰 만들어졌다. 새 입력에서는 원소 조건과 격자 검색부터 다시 계산한다.
 
+## J BANDS 빠른 확인
+
+[공식 개발용 1,769/2,000건(88.45%)](bands.md)과 [첫 실패 구분](bands.md#j-bands의-첫-실패와-개별-상-대응)을 확인할 때 쓴 ZIP은 `pxrd-JBANDS-dev.zip`이다. 대회 패키지와 채점용 Python은 [환경](#환경)에 맞춘다. 저장 경로는 기존 파일이나 폴더와 겹치지 않게 정한다. 한 개의 예측 ZIP만 다시 채점하려면 공개 검색 DB나 추론 환경은 필요 없다.
+
+```bash
+bash "$repo/scripts/grade_j_reindex.sh" "$archive_dir/pxrd-JBANDS-dev.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-j-bands" bands
+```
+
+| DB·방법 | 예측 ZIP 크기 | 제출 상 / CIF | 예측 ZIP SHA-256 | 채점 인자 |
+|---|---:|---:|---|---|
+| J BANDS | 2,852,998 | 4,004 / 4,000 | `56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859` | `bands` |
+| J WYCKOFF | 2,852,610 | 4,004 / 4,000 | `72abe11988f86d735ae3ff8091b4d3934f6b68390db69a109b700fb0af19829c` | `wyckoff` |
+| N BANDS | 2,856,569 | 4,008 / 4,004 | `3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4` | `n-bands` |
+| N WYCKOFF | 2,856,132 | 4,008 / 4,004 | `fe6a1e2c295e757a6ce512f20aecc182fb67f61736dfedde1ad5047b9a3af137` | `n-wyckoff` |
+
+동결한 J의 두 ZIP을 각각 풀어 채점했다. 원래의 폴더를 채점한 결과와 2,000건의 개별 판정이 담긴 JSON 전체가 바이트까지 일치했다. pymatgen의 CIF 좌표 반올림 경고가 각각 18회 나왔다. 반올림을 막으려고 공식 코드를 수정하지 않았다. J BANDS의 결과 SHA-256은 `358ee5088ac9378e9f96e7d841fad03de05f6bf2db901bcf7f0a9bdecb4b53ed`이다.
+
+### 여섯 보관본으로 J BANDS 재생성
+
+[기존 네 보관본](j-reindex-archives.sha256)에 [추가 원형 두 보관본](wyckoff.md#로컬-연구용-원형-보관본)을 더한다. 이 환경에서 `check-bands`로 여섯 SHA-256을 검증했다. 재생성은 [추론 환경](#환경)에서 실행한다. `bands-compact`는 [임시 DB 정리 조건](#공간을-절약해-압축본부터-재현하기)을 사용한다. 공간이 충분하면 `bands`로 바꿔 병합 중간 파일을 유지한다. 같은 위치의 `wyckoff-compact`와 `wyckoff`는 별도 비교용이다. 두 방법은 VARIANTS에서 각각 출발한다. WYCKOFF의 최종 제출이 BANDS의 입력으로 쓰이지 않는다.
+
+```bash
+bash "$repo/scripts/replay_j_study.sh" check-bands "$archive_dir"
+bash "$repo/scripts/replay_j_study.sh" bands-compact "$archive_dir" "$dev/inputs" "$root/isolated-j-bands" 2
+# 추론과 해시 대조를 마친 후에 채점용 Python을 사용한다.
+bash "$repo/scripts/grade_j_reindex.sh" "$root/isolated-j-bands/proof/bank/jbands.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-replayed-j-bands" bands
+```
+
+이미 J 또는 N에서 VARIANTS까지 별도 추론을 마쳤다면, `proof`에 `precision`과 `bank`가 있는 상태에서 아래 부분만 실행해도 된다. [접근 관찰기 설정](#새-작업-경로에서-입력-접근을-확인하는-방법)은 앞선 재현과 같다. [재현 스크립트](../scripts/replay_motifs.sh)가 DB, 관측, 원형, 기존 예측 파일 및 최종 ZIP 해시를 대조한다. N에서는 마지막 두 줄의 `j`만 `n`으로 바꾼다.
+
+```bash
+echo "e3a79f3fb4dd39217236bd7c5e216e65641e35aa9bfc1a530d89dff15cec5224  $archive_dir/pxrd-wyckoff-templates.tar.zst" | sha256sum --check -
+tar --zstd -xkf "$archive_dir/pxrd-wyckoff-templates.tar.zst" -C "$proof" precision/wyckoff.json
+cd "$proof/bank"
+bash "$repo/scripts/replay_motifs.sh" j bands 1
+bash "$repo/scripts/replay_motifs.sh" j wyckoff 1
+```
+
 ## J VARIANTS 빠른 확인
 
 [추가 원형](#선택-실험용-보충분)으로 5건을 교체한 [J VARIANTS](axial-index.md#j의-variants-공식-개발용-채점)는 1,765/2,000건을 완전히 복원했다. 예측과 정답을 분리한 뒤 대회 채점용 가상환경과 ZIP만으로 재검증할 수 있다. 대회 패키지와 채점용 Python은 [환경 절](#환경)의 경로다. 다음 명령은 비어 있는 새 경로를 만들며 기존 결과는 덮어쓰지 않는다.

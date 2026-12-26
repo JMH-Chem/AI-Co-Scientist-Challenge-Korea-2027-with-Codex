@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Run in a clean VARIANTS replay folder. Both alternatives start at VARIANTS.
+set -euo pipefail
+umask 077
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+bank=${1:?n or j}
+arm=${2:?wyckoff or bands}
+workers=${3:-1}
+[[ $# -le 3 && "$workers" =~ ^[1-9][0-9]*$ ]] || exit 2
+case "$bank" in
+    n)
+        database=b8034e8e37ee3221475c4b14d78bf1ad620bf6c191d3c89ba5cde037234a7fb4
+        prior=8122b5d13f0945c9d242b342159f0f0d7bf4bf0c99059eb6c5d2e0f978dfbd9f
+        source=2e6ead1cc4ba88688ef0079132ee3fbce1578f22c32329373e2dc72dd4ddef5a ;;
+    j)
+        database=4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb
+        prior=3595c02c2928c30545bc8c8c747770179b4d321579d8821c0d4ef65029eed685
+        source=4de7e492b99652d2177418b2c33ad767572d24c91f751e1393520666f193c8c6 ;;
+    *) exit 2 ;;
+esac
+tag="$bank$arm"
+case "$tag" in
+    jwyckoff)
+        freeze=0baba32f560d93181779640f4aed0da4fae31ed0ba35ffab8645a626977a0fcd
+        result=6e6d3d7965b13988df2556a8e3cd73d712a8651f43fea8ecadb3b313d27a00d2
+        zip=72abe11988f86d735ae3ff8091b4d3934f6b68390db69a109b700fb0af19829c ;;
+    jbands)
+        freeze=1a119c70a2cdb668e701e6efaab5cdd9651753acbf821fbd1e8017fbb321656a
+        result=235d2882e57accd3963c4735550e1f60db8d96d94a64195232cad7568ed730dd
+        zip=56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859 ;;
+    nwyckoff)
+        freeze=a345f48ad123e13f3f2e3490b5d5223b9c52d14206eaa56c98aeda37c2e76364
+        result=93d2322395f231c2b10f2614acba3b6c4394031b40a5bcf88f1b2e2a052a79ed
+        zip=fe6a1e2c295e757a6ce512f20aecc182fb67f61736dfedde1ad5047b9a3af137 ;;
+    nbands)
+        freeze=8f4c4148e98aa58a59474fdb6b02f7480f17090a5db303ad6ea85987e0ceb711
+        result=f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7
+        zip=3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4 ;;
+    *) exit 2 ;;
+esac
+before="runs/${bank}variants.sha256"
+out="$arm-$bank"
+for item in pxrd-challenge/reference "$out" "runs/$tag" "runs/$tag.sha256" "$tag.zip" "$tag.zip.partial"; do
+    if [[ -e "$item" || -L "$item" ]]; then
+        echo "Unexpected file in VARIANTS replay: $item" >&2
+        exit 2
+    fi
+done
+printf '%s  %s\n' \
+    "$database" union.sha256 "$prior" "$before" "$source" "variants-$bank/frozen.sha256" \
+    b47407f23fa5d0f13e8f3119dd2ab962cad049d12dae739331de168a4d066af7 pxrd-challenge/inputs/samples.json \
+    087821c0038a6fcde1d460bf52a68546b491a44d60423cbfdaf1825bac27bb09 pxrd-challenge/inputs/profiles.npz \
+    55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3 ../precision/variants.json \
+    ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf ../precision/wyckoff.json |
+    sha256sum --quiet --check -
+(cd .. && sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256")
+sha256sum --quiet --check union.sha256 "$before" "variants-$bank/frozen.sha256"
+for file in "rm-$bank.jsonl" "variants-$bank/final.jsonl" "f-$bank.jsonl" "balance-$bank.jsonl"; do
+    grep -Fqx "$(sha256sum "$file")" "$before"
+done
+bash "$repo/scripts/joint_study.sh" predict "$bank" "$workers" "$arm"
+printf '%s  %s\n' "$freeze" "$out/frozen.sha256" "$result" "runs/$tag.sha256" | sha256sum --quiet --check -
+python -m pxrd.refit.bundle "runs/$tag" "runs/$tag.sha256" "$tag.zip"
+printf '%s  %s\n' "$zip" "$tag.zip" | sha256sum --quiet --check -
+record="$out/replay.sha256"
+sha256sum union.sha256 "$before" "$out/frozen.sha256" "runs/$tag.sha256" "$tag.zip" > "$record"
+sha256sum --quiet --check "$record"
+sha256sum "$record" "runs/$tag.sha256" "$tag.zip"

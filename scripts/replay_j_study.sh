@@ -6,8 +6,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
-    check|check-variants) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -15,7 +15,9 @@ check() {
         echo "Unexpected SHA-256 for $1" >&2; exit 2
     }
 }
-if [[ "$1" != check && "$1" != check-variants ]]; then
+mode=$1
+final=${mode%-compact}
+if [[ "$mode" != check* ]]; then
     inputs=$(realpath -e -- "$3")
     dest=$(realpath -ms -- "$4")
     workers=$5
@@ -27,7 +29,7 @@ fi
 # Compact mode releases only SQLite copies created inside this fresh workspace.
 # Diffraction segments remain available to all subsequent steps.
 compact=false
-[[ "$1" != variants-compact ]] || compact=true
+[[ "$mode" != *-compact ]] || compact=true
 release_copy() {
     if [[ "$compact" != true ]]; then return; fi
     local folder=$1
@@ -39,11 +41,15 @@ release_copy() {
     echo "Releasing verified temporary SQLite copy in $folder"
     unlink -- "$path"
 }
-if [[ "$1" == check-variants || "$1" == variants || "$compact" == true ]]; then
+if [[ "$final" =~ ^(check-variants|check-bands|variants|wyckoff|bands)$ ]]; then
     check "$archives/pxrd-variants-templates.tar.zst" d8cf0c89fc0072f0830e8e68f2f3728a0e1b960b03a768105c46ee93b6e1d38e
     echo "pxrd-variants-templates.tar.zst: OK"
 fi
-if [[ "$1" == check || "$1" == check-variants ]]; then exit 0; fi
+if [[ "$final" =~ ^(check-bands|wyckoff|bands)$ ]]; then
+    check "$archives/pxrd-wyckoff-templates.tar.zst" e3a79f3fb4dd39217236bd7c5e216e65641e35aa9bfc1a530d89dff15cec5224
+    echo "pxrd-wyckoff-templates.tar.zst: OK"
+fi
+if [[ "$mode" == check* ]]; then exit 0; fi
 export PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1 PXRD_MAP_PARTS=1
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -- "$dest"
@@ -94,8 +100,13 @@ sha256sum --quiet --check reconsider-j/replay.sha256 reindex-j/replay.sha256
 check runs/jreindex.sha256 a3c374c48baf4214f71d746aaf42191d1574871af94f1e234e6edc1d4903a1ef
 check jreindex.zip 3387e388546b33eb9d51a4c12096a38c1f6bc298589e10068e1609155b0858c3
 sha256sum runs/jreindex.sha256 jreindex.zip
-if [[ "$1" == variants || "$compact" == true ]]; then
+if [[ "$final" =~ ^(variants|wyckoff|bands)$ ]]; then
     tar --zstd -xkf "$archives/pxrd-variants-templates.tar.zst" -C "$dest/proof" precision/variants.json
     stage variants "$repo/scripts/replay_variants.sh" j "$workers"
     sha256sum --quiet --check variants-j/replay.sha256
+fi
+if [[ "$final" == wyckoff || "$final" == bands ]]; then
+    tar --zstd -xkf "$archives/pxrd-wyckoff-templates.tar.zst" -C "$dest/proof" precision/wyckoff.json
+    stage "$final" "$repo/scripts/replay_motifs.sh" j "$final" "$workers"
+    sha256sum --quiet --check "$final-j/replay.sha256"
 fi

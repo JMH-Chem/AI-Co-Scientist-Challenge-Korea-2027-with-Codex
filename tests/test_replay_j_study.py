@@ -39,6 +39,9 @@ class RegisteredReplayTest(unittest.TestCase):
             for args in (
                 ["check", root],
                 ["check-variants", root],
+                ["check-bands", root],
+                ["bands-compact", root, inputs, "new", "2"],
+                ["wyckoff", root, inputs, "new", "2"],
                 ["variants", root, inputs, "new", "2"],
                 ["variants-compact", root, inputs, "new", "2"],
                 ["variants-compact", root, inputs, "inputs", "2"],
@@ -73,11 +76,30 @@ class RegisteredReplayTest(unittest.TestCase):
                 self.assertIn(item.encode(), result.stderr)
                 self.assertTrue(path.is_symlink())
 
+    def test_two_alternatives_need_a_clean_variants_export(self):
+        script = ROOT / "scripts/replay_motifs.sh"
+        for args in (("n", "unknown"), ("x", "bands"), ("n", "wyckoff", "0"), ("j", "bands")):
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as folder:
+                status = subprocess.run(["bash", script, *args], cwd=folder, capture_output=True)
+                self.assertNotEqual(status.returncode, 0)
+                self.assertEqual(list(Path(folder).iterdir()), [])
+        for name in ("bands-n", "runs/nbands.sha256", "pxrd-challenge/reference", "nbands.zip"):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.symlink_to("missing")
+                status = subprocess.run(
+                    ["bash", script, "n", "bands"], cwd=folder, capture_output=True
+                )
+                self.assertIn(b"Unexpected file", status.stderr)
+                self.assertNotEqual(status.returncode, 0)
+                self.assertTrue(path.is_symlink())
+
     def test_only_registered_banks_enter_grading(self):
         script = SCORE.read_text()
         registry = (ROOT / "docs/official-scores.tsv").read_text().splitlines()
         for bank in ("n", "j"):
-            for method in ("reindex", "variants"):
+            for method in ("reindex", "variants", "wyckoff", "bands"):
                 choice = ("n-" if bank == "n" else "") + method
                 (row,) = (s for s in registry if s.endswith(f"\t{bank.upper()} · {method.upper()}"))
                 block = script.split(f"    {choice})\n", 1)[1].split(";;", 1)[0]
