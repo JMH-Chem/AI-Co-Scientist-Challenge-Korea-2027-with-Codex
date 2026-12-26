@@ -48,6 +48,7 @@ run predict bash "$repo/scripts/paired_predict.sh" python
 check rank_train.json 8f23ca37dd2d336e2bdc61d461b709067cb1371ee51f6298f9794a189df853ec
 check runs/frozen.sha256 0b51a105303f2de0d207a9548187c7b175af2e3f6f23b4914cbcaeb06177058c
 sha256sum --check --quiet runs/frozen.sha256
+run records python -m pxrd.refit.retry_records .
 run archive python -m pxrd.refit.retry_pack pxrd-retry-submissions.zip
 check pxrd-retry-submissions.zip 36396cb023208a831ac7922da785abb04de5d2bbf43ec7a3cd67e1aa373544ad
 sha256sum union.sha256 pxrd-challenge/inputs/{samples.json,profiles.npz} beam.jsonl \

@@ -64,6 +64,7 @@ class PairedReplayTest(unittest.TestCase):
         for token in ("score_submission", "paired_audit", "retry_grade", "reference/"):
             self.assertNotIn(token, clean + shared)
         self.assertIn("pxrd.refit.retry_pack", clean)
+        self.assertIn("pxrd.refit.retry_records", clean)
         self.assertIn("pxrd.search.count --simulate", shared)
         self.assertIn("pxrd.search.manifest rank_train.json", shared)
         self.assertIn("pxrd.search.paired --training rank_train.json", shared)

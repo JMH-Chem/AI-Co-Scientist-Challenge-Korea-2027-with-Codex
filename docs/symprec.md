@@ -92,3 +92,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 symprec || exit 1
 done
 ```
+
+## 원본 포함 별도 합성 점검
+
+공개 조합 또는 이미 잘 맞는 생성 상을 유지하는 조건으로 1,200건 모두 재탐색을 건너뛰었다. 정답은 BANDS와 같은 600·200·196·194건(합계 1,190건)이다. 이 결과에서는 원형의 효과를 판정할 수 없다. 동결 목록 SHA-256은 `238b3f60492fb0738d7b484206d1f2f147588517c2e02b5844aa5400d7365a56`다.
