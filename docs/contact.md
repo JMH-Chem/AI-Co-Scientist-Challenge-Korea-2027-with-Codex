@@ -67,3 +67,22 @@ done
 | 대조와 BANDS | `0c0592de6b0921a1c3147e4517a9bcd54838a25b45aa3939b1becc4e9db18cf3` |
 | CONTACT와 BANDS | `2f4753ade4e2ba649b4d9725958e134e390f064d78bfffa7cf2a0d854425b13f` |
 | CONTACT와 대조 | `1bb2522189326364721cef90aa8143369bd3755056b798488dc52b92154e8999` |
+
+## 출처 제외 합성 조정과 다음 단계
+
+BANDS에서 생성한 363개 상에 궤도 변경을 적용했다. 정밀 확인 2,926회에서 6건을 골랐다. 두 구간 검사를 통과한 5건을 거리까지 검사했을 때 4건은 거리 조건에 걸렸고 1건은 비교할 수 없었다. 결과적으로 BANDS와 같은 452/1,200건(255·65·68·64)이었다. 거리 검사 없는 5건의 대조는 451건으로 BANDS보다 1건 얻고 2건 잃었다. 이 5건을 모두 되돌려서 2건을 지켰지만 1건을 포기했다.
+
+| 검증 항목 | SHA-256 |
+|---|---|
+| 동결 목록 | `32be3334a223f71a97f31630be9ae42c4ba1108d9af39489057dceb197b56eac` |
+| 대조와 BANDS | `c1ce23bb02d3fc2add2b1dded67bc9c0e161f943404140831b47e6d40f68af81` |
+| CONTACT와 BANDS | `d8f7344c34dfeff487183f857cd98f0d8e284875385866f7d9a7c0934330d7bc` |
+| CONTACT와 대조 | `b9c3e5e9b04756cfcf9ff5a80bff833bc06ffc1480fc6aa99653db6ab07f6839` |
+
+세 조정 조건에서 1,181·679·452건으로 규칙을 통과했다. 사전 계획대로 별도 합성 점검을 수행한다. 원본 포함 1,190 이상, 하나 제외 615 초과, 출처 제외 422 이상과 각각의 거리 검사 없는 대조 이상을 모두 요구한다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/color_study.sh" test "$bank" 1 contact || exit 1
+done
+```
