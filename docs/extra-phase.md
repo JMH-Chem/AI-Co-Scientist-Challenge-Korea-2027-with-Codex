@@ -81,3 +81,15 @@ python -W ignore -m pxrd.refit.extra_panel_score extra-trial "$pin" "$forecast" 
 |---|---|---|
 | 한 원본 제외 | `f691026c9c5447e1d9d726fc41c9209ad6c8bf8a44ed446093cf08fb72eb50d7` | `268ee9a6175f3740b3c5e479c54411dbc16dab5dde13f883d0afb6a6aa1ace85` |
 | 출처 제외 | `b09c973cb9abd68e45be7d05b274ad9b63795b187cbb676800f318a625f26a9d` | `03a1ad5a4c811b6699122eeed25c043ca5600aa6ae7b280289874c024a0699cc` |
+
+## 400쌍 입력 확정
+
+합성 조정의 중단 결정은 유지한다. 기존 49,412개 기약 조성을 제외하고 400쌍의 800건을 모두 생성했다. RM과 EXTRA의 독립 실행을 시작하기 전에 아래 SHA-256을 등록한다. 시료별 정답표와 쌍별 설정은 추론 허용 경로에서 제외한다.
+
+| 파일 | SHA-256 |
+|---|---|
+| `draw.sha256` | `c387d43a3367a24368fd8ff439a36ec6b22d2fc71bcdf614efef4d1ee1f8a07f` |
+| `inputs/samples.json` | `e2a5ec76afc67891cc576e63f684a4e53e6ad23dffdb714f5755c1394e16d80a` |
+| `inputs/profiles.npz` | `20f666efc60150f33181a77a3101fbe517a909fee79c439a80d39fd280fd863e` |
+| `cases.json` | `7c2e56e464670893d134846f2fc79c170a5caf20aa8ca221b5d24f590dd3516e` |
+| `conditions.json` | `0dd6feefcd96d0fa7a5f9efe88d705fc246dc78e32eefd01baefa280e6ce9ea2` |
