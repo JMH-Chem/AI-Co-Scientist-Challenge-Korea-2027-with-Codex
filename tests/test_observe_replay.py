@@ -96,6 +96,8 @@ class OpenReview(unittest.TestCase):
         resource = line("/work/pxrd-contact-templates.tar.zst")
         self.assertFalse(self.report([])["accepted"])
         self.assertTrue(self.report([resource])["accepted"])
+        self.config = observe.groups("excess", *roots)
+        self.assertTrue(self.report([mono])["accepted"])
         with self.assertRaisesRegex(ValueError, "unknown"):
             observe.groups("last", *roots)
 

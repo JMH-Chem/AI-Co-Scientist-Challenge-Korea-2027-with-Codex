@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt|replace|ensemble|routed|branches|fine|contact|symprec) upstream=bands ;;
+    tilt|replace|ensemble|excess|routed|branches|fine|contact|symprec) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -121,6 +121,15 @@ case "$1" in
         freeze=72ab054f19fcb8b8a4c501b516a721d281f959a8e38c797efa3f662bebaa280a
         result=1f8861b61c7de332baf7f05b96bc6585fbe16bceb3ebcaa88038329d5d9d5d10
         zip=ff1c87128ec6e08bc427f762216c61d4db98b5d978b19c21ea17744467dc2606 ;;
+    jexcess)
+        freeze=fbca6ef78c6821d98b0a288d0a25b5a6c605b74cdac4d24696fcdf4272ba2b44
+        result=c9d59ef3d21776718c66ec4ff477e79efd9d4cde3ff84d73d180847ede0f5cc6
+        zip=46cb83807cda3f5323a2f4068bdc229172488877cfd89d923568019771669380 ;;
+    nexcess)
+        replayed=21f231995387ef2428cef9c0af15b24b57c80db59f1480112d3bc8b47cf044c5
+        freeze=a067ec806380e64ca7c6ff8b07ec5270eb61878399ff13a891e7d2a30db5ab7c
+        result=baa5ec5ef37fffcd8c24847d81bc30ac14d232a59f4d3e0ddadad74ba01d996a
+        zip=79d1f7df806b079c2d8ddcf35287f3f7e3da8e322a4a43bb7b401fccecf7b5ad ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
@@ -154,7 +163,7 @@ sha256sum --quiet --check union.sha256 "$before" "${upstream}-$bank/frozen.sha25
 for file in "rm-$bank.jsonl" "${upstream}-$bank/final.jsonl" "f-$bank.jsonl" "balance-$bank.jsonl"; do
     grep -Fqx "$(sha256sum "$file")" "$before"
 done
-if [[ "$arm" == tilt ]]; then
+if [[ "$arm" == excess || "$arm" == tilt ]]; then
     echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  ../precision/mono.json" | sha256sum --check --quiet -
 fi
 if [[ "$arm" == symprec ]]; then

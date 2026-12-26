@@ -29,6 +29,7 @@ MONO = "pxrd-monoclinic-templates.tar.zst"
 RESOURCES = {
     "retry": ARCHIVES[:1],
     "bands": ARCHIVES,
+    "excess": (*ARCHIVES, MONO),
     "routed": (*ARCHIVES, MONO, "pxrd-symprec-templates.tar.zst"),
     "branches": (*ARCHIVES, MONO),
     "fine": ARCHIVES,

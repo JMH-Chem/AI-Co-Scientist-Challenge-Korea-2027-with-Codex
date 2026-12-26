@@ -7,8 +7,8 @@ repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
     public) [[ $# == 3 ]] || exit 2 ;;
-    check|check-variants|check-bands|check-tilt|check-routed|check-branches|check-fine|check-contact|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|routed|routed-compact|branches|branches-compact|fine|fine-compact|contact|contact-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands|check-tilt|check-excess|check-routed|check-branches|check-fine|check-contact|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|excess|excess-compact|routed|routed-compact|branches|branches-compact|fine|fine-compact|contact|contact-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -28,6 +28,7 @@ case "$final" in
     fine|check-fine) follow=(fine); final=bands ;;
     branches|check-branches) follow=(replace tilt ensemble fine branches); final=bands ;;
     routed|check-routed) follow=(replace tilt ensemble fine branches symprec routed); final=bands ;;
+    excess|check-excess) follow=(excess); final=bands ;;
     tilt|check-tilt) follow=(tilt); final=bands ;;
 esac
 if [[ "$mode" == public ]]; then
@@ -65,7 +66,7 @@ if [[ "$final" =~ ^(check-bands|wyckoff|bands)$ ]]; then
     check "$archives/pxrd-wyckoff-templates.tar.zst" e3a79f3fb4dd39217236bd7c5e216e65641e35aa9bfc1a530d89dff15cec5224
     echo "pxrd-wyckoff-templates.tar.zst: OK"
 fi
-if [[ " ${follow[*]} " == *" tilt "* ]]; then
+if [[ " ${follow[*]} " == *" excess "* || " ${follow[*]} " == *" tilt "* ]]; then
     check "$archives/pxrd-monoclinic-templates.tar.zst" 46335dd590274a30a4394645670f86ef022db1acc2faeb8e40cd1c1f3bf0c2dd
     echo "pxrd-monoclinic-templates.tar.zst: OK"
 fi
@@ -154,7 +155,7 @@ if [[ "$final" == wyckoff || "$final" == bands ]]; then
     stage "$final" "$repo/scripts/replay_motifs.sh" j "$final" "$workers"
     sha256sum --quiet --check "$final-j/replay.sha256"
 fi
-if [[ " ${follow[*]} " == *" tilt "* ]]; then
+if [[ " ${follow[*]} " == *" excess "* || " ${follow[*]} " == *" tilt "* ]]; then
     tar --zstd -xkf "$archives/pxrd-monoclinic-templates.tar.zst" -C "$dest/proof" precision/mono.json
 fi
 if [[ " ${follow[*]} " == *" symprec "* ]]; then
