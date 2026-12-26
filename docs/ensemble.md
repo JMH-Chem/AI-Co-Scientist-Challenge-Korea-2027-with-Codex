@@ -79,3 +79,7 @@ done
 | 출처 제외 | `afa4118c6d2d3d79cc3239dee95849417c519fb2c183bdd1b82342681d8e20e4` | `03ed6c259253e5a2fc2c2dbced885046bec3eeb5121d831f70236ff6ba462da5` |
 
 세 조건을 모두 통과했다. J와 N에서 두 단독 예측을 먼저 고정하고, 같은 선택 함수를 적용한 뒤에 [개발용 예측 비교](review.md)를 실시한다. 개발용 정오를 보기 전에 [BRANCHES](branches.md)의 실시 여부도 정한다.
+
+## 개발용을 결합하기 전 확인
+
+[REPLACE](replace.md)와 [TILT](tilt.md)의 J·N 각각의 [결정 해시](ensemble-inputs.sha256)를 고정했다. 네 건에서 입력 두 파일·BANDS 동결 목록과 결정·공개 적합·FB·해당 방법의 최종 결정이 일치함을 확인했다. 개발용 정오는 열지 않고 `bash "$repo/scripts/ensemble_study.sh" predict j 1 ensemble`과 N의 같은 절차로 한 시료에 하나의 완전한 결정만 선택한다.

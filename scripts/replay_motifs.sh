@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt) upstream=bands ;;
+    tilt|replace) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -57,6 +57,15 @@ case "$tag" in
         freeze=8f4c4148e98aa58a59474fdb6b02f7480f17090a5db303ad6ea85987e0ceb711
         result=f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7
         zip=3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4 ;;
+    jreplace)
+        freeze=d7a97840dce626eca7f0db7a30685351ac2e86cfa2350cbebd28a772659bdbda
+        result=8d9bfc27b43df3d85f282c88b3ebbbab17611e7a5ccc548feb6bfdbc5a6fe91c
+        zip=58bf83903b4146b5fecd7c9f37cd57af9dc67b4895451e73a64a571f654c6aec ;;
+    nreplace)
+        replayed=af2be81af36dd512f147bba855b3da6f250912a8e9cc2a79c8ea087dd84822bf
+        freeze=87ad83206d93a651aa350fe05946bad5640d470fc64b12a4b7b7b2c5423533a0
+        result=7d7d97c626a5609d9616d03c3dd28583272ad50ec04515ce396fb3b2602bec8c
+        zip=12374d28f628abf50c09d85eec0b5081cc7c0d8d4c35983c56f38a1f3225a890 ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd

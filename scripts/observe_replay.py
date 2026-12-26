@@ -29,6 +29,7 @@ MONO = "pxrd-monoclinic-templates.tar.zst"
 RESOURCES = {
     "retry": ARCHIVES[:1],
     "bands": ARCHIVES,
+    "replace": ARCHIVES,
     "tilt": (*ARCHIVES, MONO),
 }
 OPERATIONS = "open,openat,openat2,creat"
