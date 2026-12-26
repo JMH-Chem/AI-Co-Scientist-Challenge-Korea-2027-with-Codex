@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,11 +54,11 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
-    if [[ "$task" == fine ]]; then
+    if [[ "$task" == fine || "$task" == symprec ]]; then
         control="bands-$key"
         extra=("$control/frozen.sha256")
         if [[ "$part" == predict ]]; then
@@ -125,6 +125,9 @@ elif [[ "$task" == triclinic ]]; then
 elif [[ "$task" == partitions ]]; then
     donors="$lib/partitions.json"
     expected=$(python -c 'from pxrd.prototypes.partitions import DIGEST; print(DIGEST)')
+elif [[ "$task" == symprec ]]; then
+    donors="$lib/symprec.json"
+    expected=$(python -c 'from pxrd.prototypes.symprec import DIGEST; print(DIGEST)')
 elif [[ "$task" == wyckoff ]]; then
     donors="$lib/wyckoff.json"
     expected=$(python -c 'from pxrd.prototypes.wyckoff import DIGEST; print(DIGEST)')

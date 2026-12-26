@@ -411,6 +411,13 @@ def main(args):
 
         family = partitions.libraries(args.library, partitions.DIGEST)
         solver = reindex
+    elif args.symprec:
+        from functools import partial
+
+        from pxrd.prototypes import symprec
+
+        family = symprec.libraries(args.library, symprec.DIGEST)
+        solver = partial(reindex, test_bands=True)
     elif args.wyckoff:
         from pxrd.prototypes import wyckoff
 
@@ -482,6 +489,9 @@ if __name__ == "__main__":
         nargs=3,
         metavar=("ORTHO", "EXTRA", "WYCKOFF"),
         help="exclude two bands",
+    )
+    metrics.add_argument(
+        "--symprec", action="store_true", help="test symmetry-restored templates against BANDS"
     )
     metrics.add_argument(
         "--fine",

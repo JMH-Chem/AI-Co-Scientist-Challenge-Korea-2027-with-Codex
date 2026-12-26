@@ -20,6 +20,7 @@ import numpy as np
 from pxrd.prototypes import variants, wyckoff
 from pxrd.refit.lineup import digest
 
+DIGEST = "c0fe81199537d2d2c6bbaa818ea4ebc22f9287dc042f545b1f8dfdc3f5f89302"
 TOLERANCE = 0.10
 LIMIT = 32000
 ROWS = {"alex": 2_433_635, "pbe": 337_911}
