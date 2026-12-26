@@ -56,3 +56,17 @@ done
 ## 개발용 결합 전 입력 고정
 
 각 DB에서 FINE과 ENSEMBLE 예측과 추론 목록을 검증하고 [동결 목록](branches-inputs.sha256)에 네 행을 추가했다. 16행의 SHA-256은 `4ae3d30eb2271bc8997eadb5565b30936ef8a3b1036ebc8b7b7df20f37731b9d`이다. 개별 정오나 공식 점수를 읽지 않고 각 개발용 DB 폴더에서 `bash "$repo/scripts/ensemble_study.sh" predict "$bank" 1 branches`로 결합한다.
+
+## 두 DB의 예측과 재현 절차
+
+J에서는 기존 공개 조합을 바꾼 ENSEMBLE 20건과 생성 상을 바꾼 FINE 9건을 사용했다. N에서는 각각 19건과 9건이었다. 두 입력이 같은 관측에서 BANDS를 바꾼 경우는 없었다. 최종 제출 CIF를 비교한 결과 J 29건, N 28건의 변경 중 26건은 같은 관측이었다. 상 수의 변화는 없었다. 예측 단계에서 정답을 읽지 않았다. CPython 관찰기는 각각 두 번 시작했고 접근 거부와 구성 오류가 없었다. 병행 경과 시간은 J 1분 8초, N 1분 25초였다.
+
+| 대상 | J SHA-256 | N SHA-256 |
+|---|---|---|
+| 추론 동결 목록 | `19d21a637a5ee989bb712ca4ed102bb65db16e54b30556d379fdeb907b128d27` | `2511b2ad9c343013c5270ff7897785dc3793f512d1a869fc33cec226ccdbd632` |
+| 최종 결정 | `45ce90ec01d225d662ed826ce13221f1c2b1c6dcb85e139ccd7d76ef1575b4dd` | `deb895cfd2fabaf67060e918b36d39cd5d196e38b8ee727dc1f699fd88e482f3` |
+| 제출 목록 | `582eae370dcc5131855ac48ea3e7bfbc5db847556178f5d4d12a1bd7c92547a3` | `f501df06a74a9e293d8a5ef0a6a8c328ebb77e55ae223326dcec03714ba4cce5` |
+| 예측 ZIP | `280bc57ed00fa3ca16ef77f42870f2eaa1a64bba79fba6eadf5e32d14d83a2e1` | `7ada59fee7ef4641ee340c0f734c5ee1620b974a86a44a1a690baf46d1c4d9e8` |
+| 오답 검토 집단 배정 | `ff8126c5ce36350e44ea12c7e334a9582edee9c77634616c568edfe5a7ce411d` | `1db8b6b9615b752777c04fb7fee66167f0e88711a8c9505959f1677779606f97` |
+
+[전체 재현](../scripts/replay_j_study.sh)에서는 `check-branches`, `branches`, `branches-compact`를 사용할 수 있다. BANDS 뒤에 REPLACE, TILT, ENSEMBLE, FINE, BRANCHES를 실행한다. [분리 실행](../scripts/replay_motifs.sh)에서 N의 경우 [두 입력의 독립 재현 목록](branches-replay-n.sha256)과 BANDS를 먼저 대조한다. 재현 환경 경로를 사용했을 때의 동결 목록 SHA-256은 `b63553b47533e7c6dce6d16db234a6ba1058db7851ac85729a2eb03c5dc492e9`로 예상했다. 원래 목록과도 비교한다.
