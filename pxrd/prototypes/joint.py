@@ -309,9 +309,10 @@ def main(args):
         raise ValueError("unmatched observations")
     solver = propose
     preserve = set()
-    if args.public is not None and not (args.replace or args.tilt or args.witness):
+    public_trial = args.replace or args.tilt or args.isotropic or args.witness
+    if args.public is not None and not public_trial:
         raise ValueError("the public fallback check is specific to public replacement trials")
-    if args.replace or args.tilt or args.witness:
+    if public_trial:
         from functools import partial
 
         from pxrd.prototypes import ablation, replace
@@ -323,6 +324,11 @@ def main(args):
 
             mono.initialize(args.library)
             family = (mono,)
+        elif args.isotropic:
+            from pxrd.prototypes import isotropic
+
+            isotropic.initialize(args.library)
+            family = (isotropic,)
         else:
             family = replace.libraries(args.library, *(args.replace or args.witness))
         if args.witness:
@@ -483,6 +489,9 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--tilt", action="store_true", help="test a monoclinic phase in a public-only mixture"
+    )
+    metrics.add_argument(
+        "--isotropic", action="store_true", help="test a cubic phase in a public-only mixture"
     )
     metrics.add_argument(
         "--witness",
