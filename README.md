@@ -4,6 +4,8 @@
 
 [연구 인수인계와 판정 근거](docs/continuation.md) · [공식 채점 전체 비교표](docs/development.md) · [공통 오답과 순위 안정성](docs/score-stability.md) · [원소 치환과 공식 채점](docs/substitution.md) · [개발용 실험 재현](docs/replay.md) · [약한 상 선택과 FBCA](docs/weak-selection.md) · [NOMAD 공개 격자 검색](docs/nomad.md) · [추가 공개 구조와 후보 생성](docs/extension.md) · [공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
 
+[약한 상의 세기 비교 720건](docs/weak-pairs.md) · [약한 피크 특징 비교 1,200건](docs/weak-features.md) · [개발용 특징 제거 비교](docs/feature-development.md) · [후속 실험과 검증 순서](docs/continuation.md#다음-실험의-판단-순서)
+
 ## 공개 구조 4,639,427개와 원자 배치 후보를 결합한 J BANDS
 
 [두 구간을 제외한 비교와 공식 결과](docs/bands.md#j의-bands-공식-개발용-채점) · [공개 대칭 원형](docs/wyckoff.md) · [ZIP 채점과 재현](docs/replay.md#j-bands-빠른-확인) · [오답 231건과 상별 대응](docs/bands.md#j-bands의-첫-실패와-개별-상-대응) · [채점 전 등록](docs/review.md#대칭-원형결합두-구간-검사의-공동-채점-계획) · [검토 집단별 오답](docs/review.md#대칭-원형과-두-구간-검사-결과) · [합성 비교의 중복 확인](docs/synthetic-audit.md)
