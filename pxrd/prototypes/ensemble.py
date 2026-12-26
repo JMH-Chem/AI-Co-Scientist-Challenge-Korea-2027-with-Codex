@@ -112,12 +112,13 @@ def combine(samples, fits, baseline, arms, db, fallback=None, *, selector=choose
 
 def main(args):
     selector = choose
-    if args.branches:
-        from pxrd.prototypes import branches
+    if args.branches or args.routed:
+        from pxrd.prototypes import branches, routed
 
-        if tuple(args.arms) != branches.ARMS:
+        split = routed if args.routed else branches
+        if tuple(args.arms) != split.ARMS:
             raise ValueError("wrong disjoint comparison inputs")
-        selector = branches.choose
+        selector = split.choose
     elif args.arms != [name for name in PRIORITY if name in args.arms] or len(args.arms) < 2:
         raise ValueError("expected unique eligible methods in the registered order")
     if (args.key in ("j", "n")) != (args.public is not None):
@@ -151,7 +152,11 @@ if __name__ == "__main__":
     )
     for field in ("samples", "fits", "output"):
         parser.add_argument(field, type=Path)
-    parser.add_argument("arms", nargs="+", choices=(*PRIORITY, "fine", "ensemble"))
-    parser.add_argument("--branches", action="store_true")
+    parser.add_argument(
+        "arms", nargs="+", choices=(*PRIORITY, "fine", "ensemble", "branches", "symprec")
+    )
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--branches", action="store_true")
+    mode.add_argument("--routed", action="store_true")
     parser.add_argument("--public", type=Path)
     main(parser.parse_args())

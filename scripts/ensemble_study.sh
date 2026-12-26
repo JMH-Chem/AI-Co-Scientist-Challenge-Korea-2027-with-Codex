@@ -7,6 +7,7 @@ options=()
 case "$method" in
     ensemble) arms=(replace tilt) ;;
     branches) arms=(fine ensemble); options=(--branches) ;;
+    routed) arms=(branches symprec); options=(--routed) ;;
     *) exit 2 ;;
 esac
 part=$1
@@ -72,10 +73,10 @@ for arm in "${arms[@]}"; do
     grep -Fqx "$(sha256sum "$listing")" "$pins"
     sha256sum --check --quiet "$listing"
     for item in "${common[@]}" "$arm-$key/final.jsonl"; do
-        # FINE cannot change a public fit. Its separate submission manifest
-        # verifies the common FB fallback, which never enters that search.
-        if [[ "$arm" == fine && "$item" == "balance-$key.jsonl" ]]; then
-            grep -Fqx "$(sha256sum "$item")" "runs/${bank}fine.sha256"
+        # FINE and SYMPREC cannot change a public fit. Their submission
+        # manifests verify the FB fallback, which never enters their search.
+        if [[ "$arm" =~ ^(fine|symprec)$ && "$item" == "balance-$key.jsonl" ]]; then
+            grep -Fqx "$(sha256sum "$item")" "runs/$bank$arm.sha256"
         else
             grep -Fqx "$(sha256sum "$item")" "$listing"
         fi
@@ -114,5 +115,7 @@ else
                 --shift "$shift_kind" --workers "$jobs"
         ) >"$out/$arm.json"
     done
-    if [[ "$method" == branches ]]; then python -m pxrd.prototypes.branches "$out"; fi
+    if [[ "$method" == branches || "$method" == routed ]]; then
+        python -m "pxrd.prototypes.$method" "$out"
+    fi
 fi

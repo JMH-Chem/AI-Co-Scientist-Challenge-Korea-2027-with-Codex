@@ -142,3 +142,12 @@ bash "$repo/scripts/replay_j_study.sh" symprec-compact "$archives" "$inputs" "$n
 ```
 
 `check-symprec`로 보관본 7개의 해시를 확인했다. [승인된 파일을 한정하는 시험](../tests/test_observe_replay.py)에 SYMPREC 추가분을 빠뜨린 경우와 포함한 경우를 넣었다. [CPU 시험](../scripts/check_refit.sh) 672개가 모두 통과했다.
+
+## J·N 분리 실행
+
+각 DB의 BANDS까지 독립 실행한 폴더에서 SYMPREC 보관본을 해제하고 새로 계산했다. **두 DB 모두 실험 원본과 최종 결정, 제출 동결 목록 및 ZIP이 바이트 단위로 일치**했다. CPython 관찰기는 두 실행에서 각각 네 번 켜졌으며 거부 기록·설정 오류가 없었다. N의 동결 목록에서 BANDS를 가리키는 해시는 재현 경로에 해당한다. 이미 정한 차이를 한 번만 대입해 원래 해시를 복원했다.
+
+| DB | 경과 시간 | 사용자 CPU | `replay.sha256`의 SHA-256 |
+|---|---:|---:|---|
+| J | 15분 28초 | 4분 19초 | `8ff37ab33705c067234d5ef696c7159cc47469c1ac69e8ef582880299382208b` |
+| N | 17분 11초 | 4분 24초 | `e8c598e692344703f0936ecd40636275deaf1bb4d3d67c972b35276e888d1f7b` |

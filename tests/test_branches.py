@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from pymatgen.core import Lattice, Structure
 
-from pxrd.prototypes import branches, ensemble
+from pxrd.prototypes import adequacy, branches, ensemble, routed
 
 
 class BranchesTests(unittest.TestCase):
@@ -79,6 +79,64 @@ class BranchesTests(unittest.TestCase):
             ensemble.combine(sample, logs, base, arms, None, selector=branches.choose)
         with self.assertRaisesRegex(ValueError, "reordered"):
             ensemble.combine(sample[::-1], logs, base, arms, None, selector=branches.choose)
+
+    def test_routed_preserves_both_previous_regimes(self):
+        for base, name, proposal in (
+            (self.public, "ensemble", self.ensemble),
+            (self.base, "fine", self.fine),
+        ):
+            options = dict(branches=proposal, symprec=base)
+            label, item, count = routed.choose(self.log, base, options)
+            self.assertEqual((label, count), (name, 1))
+            self.assertIs(item, proposal)
+            with self.assertRaisesRegex(ValueError, "outside"):
+                routed.choose(self.log, base, dict(branches=base, symprec=proposal))
+            with self.assertRaisesRegex(ValueError, "overlap"):
+                routed.choose(self.log, base, dict.fromkeys(routed.ARMS, proposal))
+        with self.assertRaisesRegex(ValueError, "fallback"):
+            routed.choose(
+                self.log,
+                self.public,
+                dict(branches=self.ensemble, symprec=self.public),
+                protected=True,
+            )
+
+    def test_routed_rechecks_restored_provenance_and_residuals(self):
+        base = copy.deepcopy(self.base)
+        base["model"]["dev"] = 11000
+        new = copy.deepcopy(self.fine)
+        new["replacement"]["old"] = 11000
+        options = dict(branches=base, symprec=new)
+        for ident in ("symprec-000000", "refined-symprec-031999"):
+            new["model"]["identifier"] = ident
+            self.assertEqual(routed.choose(self.log, base, options), ("symprec", new, 1))
+        for ident in ("symprec-032000", "wyckoff-000001", "symprec-1", "invalid"):
+            new["model"]["identifier"] = ident
+            with self.assertRaisesRegex(ValueError, "library"):
+                routed.choose(self.log, base, options)
+        new["model"]["identifier"] = "symprec-012345"
+        new["replacement"]["old"] = adequacy.LIMIT
+        with self.assertRaisesRegex(ValueError, "comparison"):
+            routed.choose(self.log, base, options)
+        new["replacement"]["old"] = 11000
+        new["two_bands"]["replacement"] = 10
+        with self.assertRaisesRegex(ValueError, "two intervals"):
+            routed.choose(self.log, base, options)
+
+    def test_routed_ceiling_and_missing_inputs(self):
+        base = copy.deepcopy(self.base)
+        base["model"]["dev"] = adequacy.LIMIT - base["model"]["penalty"]
+        with self.assertRaisesRegex(ValueError, "expected BRANCHES"):
+            routed.choose(self.log, base, {"branches": base})
+        options = dict(branches=self.fine, symprec=base)
+        self.assertEqual(routed.choose(self.log, base, options)[0], "fine")
+        base["model"]["dev"] += 0.01
+        with self.assertRaisesRegex(ValueError, "poorly fitted"):
+            routed.choose(self.log, base, options)
+        self.assertEqual(
+            routed.choose(self.log, base, dict.fromkeys(routed.ARMS, base)),
+            ("bands", base, 0),
+        )
 
     def test_additive_score_audit(self):
         def group(changed, gain, loss):
