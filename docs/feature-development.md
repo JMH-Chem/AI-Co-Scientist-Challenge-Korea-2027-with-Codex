@@ -22,3 +22,16 @@
 # A의 파일과 rank_train.json이 남아 있는 기본 DB 경로에서 실행
 bash "$repo/scripts/feature_development.sh" "$PWD" 1
 ```
+
+## 동결 후 비교 절차
+
+[등록 코드](../pxrd/search/feature_register.py)는 첫 111줄의 기록을 디렉터리 위치 확인에만 쓴다. 공식 결과 JSON이나 정답은 열지 않는다. 그 뒤 별도 [채점기 실행](../scripts/grade_feature_development.sh)에서 사전 공개한 해시로 등록 내용을 다시 검사하고 적격 예측만 대회 채점기에 보낸다. 후보 목록 내에서 같은 공개 행을 두 번 쓰거나 40개를 초과한 경우, 제출을 고른 깊이 이외의 B40·D40 목록에 차이가 생긴 경우도 [시험](../tests/test_feature_register.py)에서 거부했다.
+
+```bash
+head -n 111 "$repo/docs/official-scores.tsv" > devfeatures/previous.tsv
+# pin은 devfeatures/frozen.sha256 파일 자체의 SHA-256이다.
+python -m pxrd.search.feature_register devfeatures/previous.tsv "$pin" > devfeatures/registration.json
+sha256sum devfeatures/registration.json
+# 등록 문서에 위 해시와 적격 방법을 남긴 뒤 실행한다.
+bash "$repo/scripts/grade_feature_development.sh" "$registration" "$dev" "$score_python"
+```

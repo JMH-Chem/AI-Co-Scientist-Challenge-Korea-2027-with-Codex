@@ -22,3 +22,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 isotropic || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+표시한 143건 중 공통 기기 조건에서도 편차가 큰 122건을 확인했다. 이 중 15건에서 상 하나를 골라 29회 탐색하고 110개를 적합했다. 다음 단계에 남은 후보는 없었다. ISOTROPIC, 상한 대조 및 BANDS의 결정 파일이 바이트 단위로 모두 같았다. 정답 수는 594·197·195·195건으로 합계 1,181/1,200건이었다. 동결 목록 SHA-256은 `ce2cc80cae68cb5d60973948ac452df8c1dccaad977c266711536891875677c6`이다.
