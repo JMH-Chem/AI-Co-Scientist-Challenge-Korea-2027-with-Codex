@@ -309,16 +309,22 @@ def main(args):
         raise ValueError("unmatched observations")
     solver = propose
     preserve = set()
-    if args.public is not None and not args.replace:
-        raise ValueError("the public fallback check is specific to REPLACE")
-    if args.replace:
+    if args.public is not None and not (args.replace or args.tilt):
+        raise ValueError("the public fallback check is specific to REPLACE and TILT")
+    if args.replace or args.tilt:
         from functools import partial
 
         from pxrd.prototypes import ablation, replace
 
         if args.public is not None:
             preserve = replace.protected(frozen, read(args.public))
-        family = replace.libraries(args.library, *args.replace)
+        if args.tilt:
+            from pxrd.prototypes import mono
+
+            mono.initialize(args.library)
+            family = (mono,)
+        else:
+            family = replace.libraries(args.library, *args.replace)
         solver = partial(ablation.ablation, wide=True)
     elif args.centering:
         from pxrd.prototypes import centering, ortho, variants
@@ -470,7 +476,10 @@ if __name__ == "__main__":
         metavar=("ORTHO", "EXTRA", "WYCKOFF"),
         help="require broad support when replacing a public component",
     )
-    p.add_argument("--public", type=Path, help="preserve differing FB choices in REPLACE")
+    metrics.add_argument(
+        "--tilt", action="store_true", help="test a monoclinic phase in a public-only mixture"
+    )
+    p.add_argument("--public", type=Path, help="preserve differing FB choices in REPLACE and TILT")
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
