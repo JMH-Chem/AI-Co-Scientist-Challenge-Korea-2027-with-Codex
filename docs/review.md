@@ -474,3 +474,61 @@ sha256sum physicsnext-plan.json
 | 전체 오답 | 232/2,000 | 231/2,000 | 237/2,000 | 236/2,000 |
 
 J BANDS의 경우 생성 상 사용과 공개 적합 불량·보정 두 집단을 먼저 검토하면 전체 260건(13.00%)에서 오답 170건(73.59%)을 확인한다. 상 수부터 다른 오답은 J에서 44건, N에서 48건이었다. 기존 생성물만 교체하므로 이 수는 바뀌지 않았다. [공식 개발용 표](development.md)는 COMBINED의 추정치를 포함하지 않는다.
+
+### 추가 공개 상 교체와 적합 조건별 선택의 공동 채점 계획
+
+[기존 BANDS의 한계](remaining.md)에서 출발한 실험이다. 각 방법의 기존 합성 조정·평가 분할에서 공개 상만 있는 조건, 한 상이 빠진 조건, 다른 출처의 상이 섞인 조건 등 여섯 기준을 모두 통과한 열 개 방법을 두 DB에 적용했다. [INCLINED](inclined.md)는 [TILT](tilt.md) 대비 기준도 따로 적용했다. 비교의 공통 기준은 같은 DB의 [BANDS](bands.md)이며 INCLINED는 TILT와도 직접 비교한다. [J ENSEMBLE과 J BANDS의 조성별 비교](chemistry-dependence.md)는 사전에 정한 대로 유지한다.
+
+공식 개발용 정답이나 새 채점 결과를 열지 않고 최종 CIF를 기준으로 대조했다. N INCLINED에서 TILT와 다른 제안 10건 중 한 건은 보정 후 같은 CIF가 되어 변경 9건으로 집계된다. [CONTACT](contact.md)는 두 DB 모두 BANDS와 동일하여 추가 채점하지 않는다. 나머지 18개는 가장 가까운 예측과 최소 2건의 차이가 있다. 모두 상 수는 고정했다. 이 묶음의 공식 점수를 사용해 분기, 임계값 또는 조합을 다시 선택하지 않는다. J와 N은 동일한 개발용 관측을 사용하므로 두 반복을 독립적인 검증으로 해석하지 않는다.
+
+[등록 목록](official-scores.tsv)의 앞 114개 예측과 아래 순서에서 허용된 이전 예측을 [함께 대조](../pxrd/refit/batch.py)했다. 공통 계획 SHA-256은 `1065def651ba47af6d1861f3dcb1244f8a7f988e523477529385d78a831cce28`이다.
+
+| 방법 | 가장 가까운 예측 | 변경한 시료 | 상 수 변경 | 처리 | 제출 동결 목록 SHA-256 |
+|---|---|---:|---:|---|---|
+| J SYMPREC | J · BANDS | 4 | 0 | 채점 | `706ef10a2b7c6a3b86655e480e05b2c8f5847aea8f12718c39ef71acfdbaed0e` |
+| N SYMPREC | N · BANDS | 4 | 0 | 채점 | `c92ee9eea9d2fc7499377061c6195fa82982020d859105dac35e1185ec9d8aa4` |
+| J REPLACE | J · BANDS | 10 | 0 | 채점 | `8d9bfc27b43df3d85f282c88b3ebbbab17611e7a5ccc548feb6bfdbc5a6fe91c` |
+| N REPLACE | N · BANDS | 10 | 0 | 채점 | `7d7d97c626a5609d9616d03c3dd28583272ad50ec04515ce396fb3b2602bec8c` |
+| J TILT | J · BANDS | 15 | 0 | 채점 | `af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd` |
+| N TILT | N · BANDS | 13 | 0 | 채점 | `8944598af13131a43ecd3c1120d59808f9c888ac2578d59ee2971713fff8cfa5` |
+| J ENSEMBLE | j-TILT | 9 | 0 | 채점 | `df0f7b373093950c396a393367d98e78d688a728196a961d9f29a6b06474fd1b` |
+| N ENSEMBLE | n-TILT | 9 | 0 | 채점 | `e8186614aa50ae25d304d5ce06f69b99de653abaaeedb0aa4eb3c942a242342b` |
+| J FINE | J · BANDS | 9 | 0 | 채점 | `086bda6435e7893e92bb33313f9b4b675dd345481c49af619428b8e94fe546a1` |
+| N FINE | N · BANDS | 9 | 0 | 채점 | `be62bbb415839705811146648bffc8c9b66e307df3e431c63b4d021eefe34fb4` |
+| J INCLINED | j-TILT | 10 | 0 | 채점 | `1bf6d76d4292b87736ca9e3baaba47585fc2645bb1c363c557ee1c7934e3409b` |
+| N INCLINED | n-TILT | 9 | 0 | 채점 | `71b83ea1f0d830560503296d03ac324f1a2559ec97597c285c71ef02a2a3d78a` |
+| J CONTACT | J · BANDS | 0 | 0 | 동일 | `f565ebc6693a29b5adb39d3ce1e0b9099258f0a32b3335281de1d4ac574d86d3` |
+| N CONTACT | N · BANDS | 0 | 0 | 동일 | `d8259131309ff72791054796926e493ea5cc99bca7f8534b09fd1b1bc3cc2ba3` |
+| J BRANCHES | j-ENSEMBLE | 9 | 0 | 채점 | `582eae370dcc5131855ac48ea3e7bfbc5db847556178f5d4d12a1bd7c92547a3` |
+| N BRANCHES | n-ENSEMBLE | 9 | 0 | 채점 | `f501df06a74a9e293d8a5ef0a6a8c328ebb77e55ae223326dcec03714ba4cce5` |
+| J EXCESS | J · BANDS | 2 | 0 | 채점 | `c9d59ef3d21776718c66ec4ff477e79efd9d4cde3ff84d73d180847ede0f5cc6` |
+| N EXCESS | N · BANDS | 2 | 0 | 채점 | `baa5ec5ef37fffcd8c24847d81bc30ac14d232a59f4d3e0ddadad74ba01d996a` |
+| J ROUTED | j-BRANCHES | 4 | 0 | 채점 | `6667b1a5820f7f25b51cbdf895d165a0de6694c694c129949def1104ccfc9567` |
+| N ROUTED | n-BRANCHES | 4 | 0 | 채점 | `1f8861b61c7de332baf7f05b96bc6585fbe16bceb3ebcaa88038329d5d9d5d10` |
+
+```bash
+head -n114 "$repo/docs/official-scores.tsv" > physicalmore-earlier.tsv
+python -m pxrd.refit.batch physicalmore-earlier.tsv \
+    f71b68d6ec3563bdeb9d00e2b9f1f9de025b4f914d8a4299ce58214845cf3a18 \
+    --candidate j SYMPREC 706ef10a2b7c6a3b86655e480e05b2c8f5847aea8f12718c39ef71acfdbaed0e \
+    --candidate n SYMPREC c92ee9eea9d2fc7499377061c6195fa82982020d859105dac35e1185ec9d8aa4 \
+    --candidate j REPLACE 8d9bfc27b43df3d85f282c88b3ebbbab17611e7a5ccc548feb6bfdbc5a6fe91c \
+    --candidate n REPLACE 7d7d97c626a5609d9616d03c3dd28583272ad50ec04515ce396fb3b2602bec8c \
+    --candidate j TILT af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd \
+    --candidate n TILT 8944598af13131a43ecd3c1120d59808f9c888ac2578d59ee2971713fff8cfa5 \
+    --candidate j ENSEMBLE df0f7b373093950c396a393367d98e78d688a728196a961d9f29a6b06474fd1b \
+    --candidate n ENSEMBLE e8186614aa50ae25d304d5ce06f69b99de653abaaeedb0aa4eb3c942a242342b \
+    --candidate j FINE 086bda6435e7893e92bb33313f9b4b675dd345481c49af619428b8e94fe546a1 \
+    --candidate n FINE be62bbb415839705811146648bffc8c9b66e307df3e431c63b4d021eefe34fb4 \
+    --candidate j INCLINED 1bf6d76d4292b87736ca9e3baaba47585fc2645bb1c363c557ee1c7934e3409b \
+    --candidate n INCLINED 71b83ea1f0d830560503296d03ac324f1a2559ec97597c285c71ef02a2a3d78a \
+    --candidate j CONTACT f565ebc6693a29b5adb39d3ce1e0b9099258f0a32b3335281de1d4ac574d86d3 \
+    --candidate n CONTACT d8259131309ff72791054796926e493ea5cc99bca7f8534b09fd1b1bc3cc2ba3 \
+    --candidate j BRANCHES 582eae370dcc5131855ac48ea3e7bfbc5db847556178f5d4d12a1bd7c92547a3 \
+    --candidate n BRANCHES f501df06a74a9e293d8a5ef0a6a8c328ebb77e55ae223326dcec03714ba4cce5 \
+    --candidate j EXCESS c9d59ef3d21776718c66ec4ff477e79efd9d4cde3ff84d73d180847ede0f5cc6 \
+    --candidate n EXCESS baa5ec5ef37fffcd8c24847d81bc30ac14d232a59f4d3e0ddadad74ba01d996a \
+    --candidate j ROUTED 6667b1a5820f7f25b51cbdf895d165a0de6694c694c129949def1104ccfc9567 \
+    --candidate n ROUTED 1f8861b61c7de332baf7f05b96bc6585fbe16bceb3ebcaa88038329d5d9d5d10 > physicalmore-plan.json
+sha256sum physicalmore-plan.json
+```
