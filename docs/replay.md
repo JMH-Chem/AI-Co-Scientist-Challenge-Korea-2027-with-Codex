@@ -18,7 +18,7 @@ bash "$repo/scripts/grade_j_reindex.sh" "$archive_dir/pxrd-JBANDS-dev.zip" \
 | N BANDS | 2,856,569 | 4,008 / 4,004 | `3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4` | `n-bands` |
 | N WYCKOFF | 2,856,132 | 4,008 / 4,004 | `fe6a1e2c295e757a6ce512f20aecc182fb67f61736dfedde1ad5047b9a3af137` | `n-wyckoff` |
 
-동결한 J의 두 ZIP을 각각 풀어 채점했다. 원래의 폴더를 채점한 결과와 2,000건의 개별 판정이 담긴 JSON 전체가 바이트까지 일치했다. pymatgen의 CIF 좌표 반올림 경고가 각각 18회 나왔다. 반올림을 막으려고 공식 코드를 수정하지 않았다. J BANDS의 결과 SHA-256은 `358ee5088ac9378e9f96e7d841fad03de05f6bf2db901bcf7f0a9bdecb4b53ed`이다.
+[채점 스크립트](../scripts/grade_j_reindex.sh)로 위 네 ZIP을 각각 새 폴더에 풀어 독립적으로 재채점했다. J BANDS 1,769건, J WYCKOFF 1,768건, N BANDS 1,764건, N WYCKOFF 1,763건을 맞혔다. 네 실행에서 각각 원래 폴더를 채점한 결과와 2,000건의 개별 판정이 담긴 JSON 전체가 바이트까지 일치했다. pymatgen의 CIF 좌표 반올림 경고는 J에서 각 18회, N에서 각 17회 나왔다. 반올림을 막으려고 공식 코드를 수정하지 않았다. J BANDS의 결과 SHA-256은 `358ee5088ac9378e9f96e7d841fad03de05f6bf2db901bcf7f0a9bdecb4b53ed`이다.
 
 ### 여섯 보관본으로 J BANDS 재생성
 
@@ -72,7 +72,7 @@ bash "$repo/scripts/grade_j_reindex.sh" "$root/isolated-j-var/proof/bank/jvarian
     "$dev" "$root/score/bin/python" "$root/grade-replayed-j-var" variants
 ```
 
-[REINDEX](#j-reindex-재현)까지 완료한 별도 N 또는 J 작업 경로에서는 다음 명령을 사용한다. 진단과 정답을 분리하고 아래 설명에 따라 환경 변수를 설정한 상태여야 한다. 이 단계는 기존 동결 목록과 CIF를 다시 검증한 후 두 추가 결과의 해시가 각각 등록된 목록과 ZIP에 맞아야 성공한다. 이 환경에서는 압축 해제와 DB 결합부터 위의 전체 명령을 한 번에 다시 돌리지 않았다.
+[REINDEX](#j-reindex-재현)까지 완료한 별도 N 또는 J 작업 경로에서는 다음 명령을 사용한다. 진단과 정답을 분리하고 아래 설명에 따라 환경 변수를 설정한 상태여야 한다. 이 단계는 기존 동결 목록과 CIF를 다시 검증한 후 두 추가 결과의 해시가 각각 등록된 목록과 ZIP에 맞아야 성공한다. 압축 해제와 DB 결합부터 시작한 별도의 전체 실행은 [디스크 사용량을 줄인 방식](#다섯-보관본에서-다시-병합한-결과)으로 완료했다.
 
 ```bash
 # proof 폴더에 bank와 precision이 있다. bank로 들어가기 전에 추가 파일 하나만 푼다.
@@ -693,6 +693,10 @@ bash "$repo/scripts/grade_j_reindex.sh" "$root/compact-j/proof/bank/jvariants.zi
 | N | 4,597,832 | 597,746 | 533,548,615 | `b7a92838848175919bae1b185d869a17f1418ac3cc7dbbe4f7c7a184e0e671b6` |
 | H | 4,622,392 | 654,081 | 535,310,454 | `0e1efdc96dde8f38b7ea73af58ede767a2b453a51382f0bae5793250d6a27f81` |
 | J | 4,639,427 | 658,474 | 535,991,718 | `8955614bebcab805ac58804046e0bd32cd3953850f5851ee12e2d7d9b0d90b62` |
+
+같은 `variants-compact` 실행에서 이어서 보관한 합성 자료를 이용해 J WINDOW부터 VARIANTS까지 다시 계산했다. 경과 시간은 182분 53초, 사용자 CPU 시간은 203분 18초였다. CPython 관찰기는 WINDOW까지 44회, RECONSIDER까지 12회, REINDEX와 VARIANTS에 각 3회 더 초기화됐고 거부나 설정 오류 기록이 없었다. 병합 목록과 세 생성 단계의 재현 확인 목록, 최종 예측 기록, 동결 목록, ZIP을 [이미 병합한 J에서 시작한 별도 재현](#j-생성-단계의-분리-재현-결과)과 대조해 모두 일치했다.
+
+그 ZIP을 다시 풀고 별도 채점 환경에서 1,765/2,000건을 확인했다. 반올림 경고 18회와 결과 파일 전체의 SHA-256 `6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a`가 최초 채점과 같았다. 이 검증의 시작점은 압축한 공개 DB와 색인, 합성 훈련 자료와 원형이다. 외부 원자료 다운로드와 모든 합성 훈련 자료 생성을 다시 수행한 것으로 해석하지 않는다.
 
 ## N 생성 단계의 분리 재현
 
