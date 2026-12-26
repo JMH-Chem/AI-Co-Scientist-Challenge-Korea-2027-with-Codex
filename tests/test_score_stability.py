@@ -1,5 +1,6 @@
 """Paired bootstrap and complementarity in a toy benchmark."""
 
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -48,9 +49,22 @@ class Stability(unittest.TestCase):
         self.assertEqual(r["first"] + r["tied"] + r["behind"], 4000)
         self.assertTrue(1800 < r["tied"] < 2200)
 
+    def test_registered_snapshots(self):
+        source = Path(__file__).resolve().parents[1] / "docs/official-scores.tsv"
+        lines = source.read_bytes().splitlines(keepends=True)
+        for cohort in study.COHORTS.values():
+            rows = lines[: cohort.size]
+            self.assertEqual(len(rows), cohort.size)
+            self.assertEqual(hashlib.sha256(b"".join(rows)).hexdigest(), cohort.digest)
+            self.assertEqual(
+                sum(row.decode().strip().split("\t")[-1] == cohort.primary for row in rows), 1
+            )
+
     def test_refuse_unregistered_input(self):
         with tempfile.TemporaryDirectory() as t:
             path = Path(t) / "toy.tsv"
             path.write_text("incomplete")
             with self.assertRaisesRegex(ValueError, "frozen 107"):
                 study.load(path, path)
+            with self.assertRaisesRegex(ValueError, "frozen 111"):
+                study.load(path, path, "bands")

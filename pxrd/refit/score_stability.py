@@ -9,6 +9,7 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 
@@ -22,13 +23,34 @@ SEED = 20710704
 DRAWS = 10000
 
 
-def load(manifest, index):
-    for path, pin in ((manifest, MANIFEST), (index, INDEX)):
+class Cohort(NamedTuple):
+    digest: str
+    size: int
+    primary: str
+    hits: int
+    distinct: int
+
+
+COHORTS = {
+    "variants": Cohort(MANIFEST, 107, PRIMARY, 1765, 84),
+    "bands": Cohort(
+        "05f40db074bd16d5f5d7e72e1877d34550e0f6933960172a71910324c125eb8f",
+        111,
+        "J · BANDS",
+        1769,
+        88,
+    ),
+}
+
+
+def load(manifest, index, cohort="variants"):
+    spec = COHORTS[cohort]
+    for path, pin in ((manifest, spec.digest), (index, INDEX)):
         if hashlib.sha256(path.read_bytes()).hexdigest() != pin:
-            raise ValueError("expected the frozen 107-run cohort and original phase index")
+            raise ValueError(f"expected the frozen {spec.size}-run cohort and original phase index")
     entries = report.registry(manifest)
     labels = [name for name, _ in entries]
-    if len(entries) != 107 or labels[:7] != FIRST or labels.count(PRIMARY) != 1:
+    if len(entries) != spec.size or labels[:7] != FIRST or labels.count(spec.primary) != 1:
         raise ValueError("unexpected result names")
     index = report.read(index)
     if len(index) != report.TOTAL or not all(
@@ -51,8 +73,8 @@ def load(manifest, index):
             raise ValueError("stratum counts disagree")
         columns.append(verdicts)
     matrix = np.column_stack(columns)
-    j = labels.index(PRIMARY)
-    if matrix[:, j].sum() != 1765 or matrix.sum(axis=0).max() != 1765:
+    j = labels.index(spec.primary)
+    if matrix[:, j].sum() != spec.hits or matrix.sum(axis=0).max() != spec.hits:
         raise ValueError("unexpected leader")
     return [matrix[mask] for mask in cells], j
 
@@ -112,11 +134,11 @@ def resample(groups, primary, draws=DRAWS, seed=SEED):
     )
 
 
-def summarize(manifest, index):
-    groups, primary = load(manifest, index)
+def summarize(manifest, index, cohort="variants"):
+    groups, primary = load(manifest, index, cohort)
     rows = [coverage(x, primary, len(FIRST)) for x in groups]
     joint = resample(groups, primary)
-    if joint["unique"] != 84:
+    if joint["unique"] != COHORTS[cohort].distinct:
         raise ValueError("unexpected duplication of sample outcomes")
     return dict(
         by_phase_count=rows,
@@ -129,5 +151,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
     parser.add_argument("index", type=Path)
+    parser.add_argument("--cohort", choices=COHORTS, default="variants")
     args = parser.parse_args()
-    print(json.dumps(summarize(args.manifest, args.index), sort_keys=True, indent=2))
+    print(json.dumps(summarize(args.manifest, args.index, args.cohort), sort_keys=True, indent=2))
