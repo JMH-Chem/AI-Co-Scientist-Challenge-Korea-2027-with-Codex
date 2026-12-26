@@ -48,6 +48,7 @@ VARIANTS = (
     "fine",
     "branches",
     "routed",
+    "excess",
     "combined",
     "edit",
 )
