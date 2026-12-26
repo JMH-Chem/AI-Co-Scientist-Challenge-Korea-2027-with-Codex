@@ -180,7 +180,7 @@ def aggregate(rows, columns, draws=DRAWS):
     )
 
 
-def analyze(dev, manifest, pin):
+def official_data(dev, manifest, pin):
     """Confirm official files and frozen score registry before opening any CIF."""
     if file_hash(manifest) != pin or file_hash(dev / "SHA256SUMS-val") != OFFICIAL:
         raise ValueError("unregistered development package or score list")
@@ -216,7 +216,12 @@ def analyze(dev, manifest, pin):
         return reduced(tuple(crystal.atomic_numbers))
 
     rows = [tuple(key(p) for p in index[sid]) for sid in ids]
-    return dict(ledger=pin, methods=len(entries), **aggregate(rows, columns))
+    return rows, columns
+
+
+def analyze(dev, manifest, pin):
+    rows, columns = official_data(dev, manifest, pin)
+    return dict(ledger=pin, methods=len(columns), **aggregate(rows, columns))
 
 
 if __name__ == "__main__":
