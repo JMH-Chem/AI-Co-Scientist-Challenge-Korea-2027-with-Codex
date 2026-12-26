@@ -146,8 +146,13 @@ def paired(job, *, control=CONTROL):
 
 
 def effect(totals, *, oblique=False):
-    group = totals["missing"]
     primary, control, seed = ("TILT", "BANDS", 20761231) if oblique else (PRIMARY, CONTROL, SEED)
+    return paired_effect(totals, primary, control, seed, oblique=oblique)
+
+
+def paired_effect(totals, primary, control, seed, *, oblique=False):
+    """Paired complete recovery in the missing-source strata."""
+    group = totals["missing"]
     rng = np.random.default_rng(seed)
     distribution = np.zeros(10000, dtype=int)
     for label in ("missing",) if oblique else ("related", "unseen"):

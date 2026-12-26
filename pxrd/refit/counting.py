@@ -26,12 +26,12 @@ def decision_files(name):
     return [f"j/{name}-j/{suffix}" for suffix in ("frozen.sha256", "final.jsonl")]
 
 
-def entries(phase):
+def entries(phase, *, primary=PRIMARY):
     if phase == "primary":
         names = ["draw.sha256", "j/primary.log"]
-        names.extend(f"j/runs/j{a.lower()}.sha256" for a in PRIMARY)
+        names.extend(f"j/runs/j{a.lower()}.sha256" for a in primary)
         names.extend(["j/rm-j.jsonl", "j/balance-j.jsonl"])
-        for arm in PRIMARY[1:]:
+        for arm in primary[1:]:
             names.extend(decision_files(arm.lower()))
         return names
     if phase not in ("ensemble", "fine", "branches"):
@@ -42,14 +42,14 @@ def entries(phase):
     return [*previous, f"j/{phase}.log", f"j/runs/j{phase}.sha256", *decision_files(phase)]
 
 
-def verify_fine(log, base, candidate, before, after):
+def verify_fine(log, base, candidate, before, after, *, fine=True):
     from pxrd.prototypes import bands
 
     if candidate == base:
         if before != after:
             raise ValueError("modified an unchanged prediction")
         return
-    bands.validate(log, base, candidate, fine=True)
+    bands.validate(log, base, candidate, fine=fine)
     old, new = (
         hashlib.sha256(item["model"]["cif"].encode()).digest() for item in (base, candidate)
     )
@@ -62,13 +62,14 @@ def verify_fine(log, base, candidate, before, after):
         raise ValueError("incorrect generated replacement or retained co-phase")
 
 
-def verify_decisions(root, arms):
+def verify_decisions(root, arms, *, ids=None):
     """Check the exact model choice and CIF contents, without any paired metadata."""
-    from pxrd.prototypes import branches, ensemble, replace
+    from pxrd.prototypes import branches, ensemble, replace, routed
     from pxrd.refit.changes import compare, signatures
     from pxrd.refit.select import read
 
-    ids = [draw.sid(i) for i in range(2 * draw.SIZE)]
+    if ids is None:
+        ids = [draw.sid(i) for i in range(2 * draw.SIZE)]
     changed = holdout.public_changes(root, ("REPLACE", "TILT", "ENSEMBLE"), ids=ids)
     data, exports = {}, {}
     logs = read(root / "rm-j.jsonl")
@@ -78,16 +79,25 @@ def verify_decisions(root, arms):
         exports[key] = signatures(root / ("runs/j" + key))
         if list(data[key]) != ids or exports[key].keys() != logs.keys():
             raise ValueError("unexpected forecast identifiers")
-        if key in ("fine", "branches"):
+        if key in ("fine", "branches", "symprec", "routed"):
             changed[arm] = compare(exports["bands"], exports[key])["changed"]
     protected = replace.protected(data["bands"], read(root / "balance-j.jsonl"))
     for sid in ids:
         log, base = logs[sid], data["bands"][sid]
-        if "fine" in data:
-            verify_fine(log, base, data["fine"][sid], exports["bands"][sid], exports["fine"][sid])
+        for name in ("fine", "symprec"):
+            if name in data:
+                verify_fine(
+                    log,
+                    base,
+                    data[name][sid],
+                    exports["bands"][sid],
+                    exports[name][sid],
+                    fine=name == "fine",
+                )
         for key, selector, names in (
             ("ensemble", ensemble.choose, ("replace", "tilt")),
             ("branches", branches.choose, branches.ARMS),
+            ("routed", routed.choose, routed.ARMS),
         ):
             if key in data:
                 options = {name: data[name][sid] for name in names}
@@ -98,15 +108,20 @@ def verify_decisions(root, arms):
 
 
 def registration(folder, draw_pin, primary, ensemble, fine=None, branches=None):
+    if not primary or not ensemble or (branches and not fine):
+        raise ValueError("required comparison missing")
+    stages = dict(primary=primary, ensemble=ensemble, fine=fine, branches=branches)
+    return register_panel(folder, draw_pin, stages, PRIMARY, entries)
+
+
+def register_panel(folder, draw_pin, stages, initial, paths, *, ids=None):
+    """Verify each log, input list, choice and exported CIF before opening a panel."""
     root = folder / "j"
     if (root / "pxrd-challenge/inputs").resolve(strict=True) != (folder / "inputs").resolve():
         raise ValueError("different observations")
     if digest(folder / "draw.sha256") != draw_pin:
         raise ValueError("unexpected draw")
-    if not primary or not ensemble or (branches and not fine):
-        raise ValueError("required comparison missing")
-    arms = list(PRIMARY)
-    stages = dict(primary=primary, ensemble=ensemble, fine=fine, branches=branches)
+    arms = list(initial)
     activity = {}
     for phase, pin in stages.items():
         path = f"{phase}.sha256"
@@ -118,14 +133,14 @@ def registration(folder, draw_pin, primary, ensemble, fine=None, branches=None):
             continue
         if phase != "primary":
             arms.append(phase.upper())
-        holdout.manifest(folder, path, entries(phase), pin)
+        holdout.manifest(folder, path, paths(phase), pin)
         text = (root / f"{phase}.log").read_text()
         count = text.count("PXRD_AUDIT_ACTIVE")
         if not count or "PXRD_AUDIT_DENIED" in text or "PXRD_AUDIT_CONFIGURATION_ERROR" in text:
             raise ValueError("inference audit failed")
         activity[phase] = count
     forecasts = transfer.bank_exports(root, "j", arms)
-    changed = verify_decisions(root, arms)
+    changed = verify_decisions(root, arms, ids=ids)
     return dict(
         draw=draw_pin, stages=stages, forecasts=forecasts, activity=activity, changed=changed
     )

@@ -13,8 +13,9 @@ case "$phase" in
     primary|symprec) ;;
     oblique) panel=oblique; phase=primary ;;
     inclined) panel=oblique ;;
-    counting) panel=counting; phase=primary ;;
-    counting-ensemble|counting-fine|counting-branches) panel=counting; phase=${phase#counting-} ;;
+    counting|regimes) panel=$phase; phase=primary ;;
+    counting-ensemble|counting-fine|counting-branches|regimes-ensemble|regimes-branches|regimes-routed)
+        panel=${phase%%-*}; phase=${phase#*-} ;;
     *) exit 2 ;;
 esac
 cd "$root/$panel"
@@ -29,19 +30,28 @@ if [[ "$phase" == primary ]]; then
     bash "$repo/scripts/holdout_sources.sh" "$root" "$trial"
     mkdir j/guard
     cp "$repo/scripts/replay_observer.py" j/guard/sitecustomize.py
-    if [[ "$panel" == oblique || "$panel" == counting ]]; then
+    if [[ "$panel" == oblique || "$panel" == counting || "$panel" == regimes ]]; then
         ln -- "$(realpath -e -- "$root/precision/mono.json")" precision/mono.json
+    fi
+    if [[ "$panel" == regimes ]]; then
+        ln -- "$(realpath -e -- "$root/precision/symprec.json")" precision/symprec.json
     fi
 else
     sha256sum --quiet --check primary.sha256
-    if [[ "$panel" == counting ]]; then
+    if [[ "$panel" == regimes ]]; then
+        if [[ "$phase" != ensemble ]]; then sha256sum --quiet --check ensemble.sha256; fi
+        if [[ "$phase" == routed ]]; then sha256sum --quiet --check branches.sha256; fi
+    elif [[ "$panel" == counting ]]; then
         if [[ "$phase" == branches ]]; then sha256sum --quiet --check ensemble.sha256 fine.sha256; fi
     else
         ln -- "$(realpath -e -- "$root/precision/$phase.json")" "precision/$phase.json"
     fi
 fi
-if [[ "$panel" == oblique || "$panel" == counting ]]; then
+if [[ "$panel" == oblique || "$panel" == counting || "$panel" == regimes ]]; then
     echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  precision/mono.json" | sha256sum --check --quiet -
+fi
+if [[ "$panel" == regimes ]]; then
+    echo "c0fe81199537d2d2c6bbaa818ea4ebc22f9287dc042f545b1f8dfdc3f5f89302  precision/symprec.json" | sha256sum --check --quiet -
 fi
 sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256"
 sha256sum --quiet --check - <<'SHA'
@@ -73,11 +83,12 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
         methods=(reindex variants wyckoff bands)
         if [[ "$panel" == oblique ]]; then methods=(reindex variants bands tilt); fi
         if [[ "$panel" == counting ]]; then methods=(reindex variants bands replace tilt); fi
+        if [[ "$panel" == regimes ]]; then methods=(reindex variants bands replace tilt fine symprec); fi
         for arm in "${methods[@]}"; do
             bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$arm"
         done
-    elif [[ "$phase" == ensemble || "$phase" == branches ]]; then
-        bash "$repo/scripts/ensemble_study.sh" counting j "$jobs" "$phase"
+    elif [[ "$phase" == ensemble || "$phase" == branches || "$phase" == routed ]]; then
+        bash "$repo/scripts/ensemble_study.sh" "$panel" j "$jobs" "$phase"
     else
         bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$phase"
     fi
@@ -88,7 +99,18 @@ if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$phase.log"; then exit 2;
 grep -c PXRD_AUDIT_ACTIVE "$phase.log"
 cd ..
 sha256sum --quiet --check - <<<"$inputs"
-if [[ "$panel" == counting ]]; then
+if [[ "$panel" == regimes ]]; then
+    if [[ "$phase" == primary ]]; then
+        sha256sum draw.sha256 j/primary.log j/runs/j{fb,bands,replace,tilt,fine,symprec}.sha256 \
+            j/rm-j.jsonl j/balance-j.jsonl j/{bands,replace,tilt,fine,symprec}-j/{frozen.sha256,final.jsonl} >primary.sha256
+    else
+        previous=(primary.sha256)
+        if [[ "$phase" != ensemble ]]; then previous+=(ensemble.sha256); fi
+        if [[ "$phase" == routed ]]; then previous+=(branches.sha256); fi
+        sha256sum "${previous[@]}" "j/$phase.log" "j/runs/j$phase.sha256" \
+            "j/$phase-j/frozen.sha256" "j/$phase-j/final.jsonl" >"$phase.sha256"
+    fi
+elif [[ "$panel" == counting ]]; then
     if [[ "$phase" == primary ]]; then
         sha256sum draw.sha256 j/primary.log j/runs/j{fb,bands,replace,tilt}.sha256 \
             j/rm-j.jsonl j/balance-j.jsonl j/{bands,replace,tilt}-j/{frozen.sha256,final.jsonl} >primary.sha256

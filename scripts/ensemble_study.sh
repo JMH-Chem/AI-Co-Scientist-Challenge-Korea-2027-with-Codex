@@ -20,17 +20,22 @@ if [[ "$part" == replay ]]; then
     if [[ "$bank" == n ]]; then pins="$repo/docs/$method-replay-n.sha256"; fi
     part=predict
 fi
-if [[ "$part" == counting ]]; then
+if [[ "$part" == counting || "$part" == regimes ]]; then
+    [[ "$part" == regimes || "$method" != routed ]] || exit 2
     [[ "$bank" == j && "$(realpath -e pxrd-challenge/inputs)" == "$(realpath -e ../inputs)" ]] || exit 2
-    # The paired synthetic trial has separate pins and its own anonymous IDs.
-    pins="$repo/docs/counting-$method-inputs.sha256"
-    python - <<'PY'
+    # Each fresh synthetic panel has separate pins and anonymous IDs.
+    pins="$repo/docs/$part-$method-inputs.sha256"
+    python - "$part" <<'PY'
 import json
+import sys
 from pathlib import Path
-from pxrd.refit.counting_draw import SIZE, sid
+from pxrd.refit import counting_draw, regimes_draw
+panel = sys.argv[1]
+source, n = ((counting_draw, 2 * counting_draw.SIZE) if panel == "counting"
+             else (regimes_draw, regimes_draw.SIZE))
 ids = [s["sample_id"] for s in json.loads(Path("pxrd-challenge/inputs/samples.json").read_bytes())]
-if ids != [sid(i) for i in range(2 * SIZE)]:
-    raise ValueError("unexpected counting panel")
+if ids != [source.sid(i) for i in range(n)]:
+    raise ValueError(f"unexpected {panel} panel")
 PY
     part=predict
 fi
