@@ -25,6 +25,12 @@ ARCHIVES = (
     "pxrd-variants-templates.tar.zst",
     "pxrd-wyckoff-templates.tar.zst",
 )
+MONO = "pxrd-monoclinic-templates.tar.zst"
+RESOURCES = {
+    "retry": ARCHIVES[:1],
+    "bands": ARCHIVES,
+    "tilt": (*ARCHIVES, MONO),
+}
 OPERATIONS = "open,openat,openat2,creat"
 OPEN = re.compile(r"^\s*(\d+)\s+(open|openat|openat2|creat)\(.*\)\s+= (\d+)<(.+)>$")
 PIPE = re.compile(r"pipe:\[\d+\]$")
@@ -54,7 +60,9 @@ def opened(line):
 def groups(mode, repo, archives, inputs, dest, native, environment, runtime):
     titles = ("samples.json", "profiles.npz")
     exact = {inputs / name: name for name in titles}
-    resources = ARCHIVES[:1] if mode == "retry" else ARCHIVES
+    if mode not in RESOURCES:
+        raise ValueError("unknown replay")
+    resources = RESOURCES[mode]
     exact.update({archives / name: name for name in resources})
     if mode != "retry":
         for item in ("j-reindex-archives.sha256", "reindex-inputs.sha256"):
@@ -171,7 +179,7 @@ def execute(args):
     if args.mode == "retry":
         command = ["bash", repo / "scripts/replay_retry.sh", scope / ARCHIVES[0]]
     else:
-        command = ["bash", repo / "scripts/replay_j_study.sh", "bands-compact", scope]
+        command = ["bash", repo / "scripts/replay_j_study.sh", args.mode + "-compact", scope]
     command.extend([inputs, dest, str(args.workers)])
     with tempfile.TemporaryDirectory(prefix="pxrd-opens-") as tmp:
         path = Path(tmp) / "opens"
@@ -214,7 +222,7 @@ def execute(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("retry", "bands"))
+    parser.add_argument("mode", choices=tuple(RESOURCES))
     for field in ("repo", "archives", "inputs", "native", "dest", "report"):
         parser.add_argument(field, type=Path)
     parser.add_argument("--workers", type=int, default=1)

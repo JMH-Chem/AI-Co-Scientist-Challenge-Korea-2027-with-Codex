@@ -6,8 +6,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
-    check|check-variants|check-bands) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands|check-tilt) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -17,6 +17,10 @@ check() {
 }
 mode=$1
 final=${mode%-compact}
+follow=()
+case "$final" in
+    tilt|check-tilt) follow=(tilt); final=bands ;;
+esac
 if [[ "$mode" != check* ]]; then
     inputs=$(realpath -e -- "$3")
     dest=$(realpath -ms -- "$4")
@@ -48,6 +52,10 @@ fi
 if [[ "$final" =~ ^(check-bands|wyckoff|bands)$ ]]; then
     check "$archives/pxrd-wyckoff-templates.tar.zst" e3a79f3fb4dd39217236bd7c5e216e65641e35aa9bfc1a530d89dff15cec5224
     echo "pxrd-wyckoff-templates.tar.zst: OK"
+fi
+if [[ " ${follow[*]} " == *" tilt "* ]]; then
+    check "$archives/pxrd-monoclinic-templates.tar.zst" 46335dd590274a30a4394645670f86ef022db1acc2faeb8e40cd1c1f3bf0c2dd
+    echo "pxrd-monoclinic-templates.tar.zst: OK"
 fi
 if [[ "$mode" == check* ]]; then exit 0; fi
 export PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1 PXRD_MAP_PARTS=1
@@ -110,3 +118,10 @@ if [[ "$final" == wyckoff || "$final" == bands ]]; then
     stage "$final" "$repo/scripts/replay_motifs.sh" j "$final" "$workers"
     sha256sum --quiet --check "$final-j/replay.sha256"
 fi
+if [[ " ${follow[*]} " == *" tilt "* ]]; then
+    tar --zstd -xkf "$archives/pxrd-monoclinic-templates.tar.zst" -C "$dest/proof" precision/mono.json
+fi
+for arm in "${follow[@]}"; do
+    stage "$arm" "$repo/scripts/replay_motifs.sh" j "$arm" "$workers"
+    sha256sum --quiet --check "$arm-j/replay.sha256"
+done

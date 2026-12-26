@@ -48,6 +48,31 @@ class OpenReview(unittest.TestCase):
     def report(self, new=()):
         return observe.summarize([*self.events, *new], self.config, self.root)
 
+    def test_minimal_archives_per_method(self):
+        roots = [
+            Path(p)
+            for p in (
+                "/work/src",
+                "/work",
+                "/work/in",
+                "/dev/shm/new",
+                "/work/native",
+                "/work/env",
+                "/opt/runtime",
+            )
+        ]
+        self.config = observe.groups("bands", *roots)
+        self.events.extend(line("/work/" + name) for name in observe.ARCHIVES[1:])
+        self.assertTrue(self.report()["accepted"])
+        mono = line("/work/" + observe.MONO)
+        self.assertFalse(self.report([mono])["accepted"])
+        self.config = observe.groups("tilt", *roots)
+        self.assertIn(observe.MONO, self.report()["missing"])
+        self.assertTrue(self.report([mono])["accepted"])
+        self.assertFalse(self.report([mono, line("/work/src/docs/tilt.md")])["accepted"])
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            observe.groups("last", *roots)
+
     def test_successful_opens_only(self):
         result = self.report()
         self.assertTrue(result["accepted"])

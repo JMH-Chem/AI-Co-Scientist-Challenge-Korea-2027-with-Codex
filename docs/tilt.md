@@ -145,3 +145,16 @@ J는 16분 11초, N은 16분 48초가 걸렸다. 각각 CPython 관찰기가 3�
 ```
 
 예측 ZIP의 SHA-256은 J `99c6cd19782a80f551bb403935543b2a72e29fa6675b51c76034c08b1ecfe8cb`, N `76d24dd109b8d0cc80fe6ac649b230325738cba7250e1d3cd70c1bee783351d7`다. 각각 2,000건에서 서로 다른 CIF 파일을 4,000개·4,004개 저장한다. 시료 간에 같은 CIF를 사용한 경우 참조하는 총 상 수와 달라진다.
+
+### 압축본에서 시작할 때
+
+[전체 실행기](../scripts/replay_j_study.sh)의 `check-tilt`는 [J BANDS의 여섯 압축본](replay.md#j-bands-빠른-확인)에 단사정계 사전 한 개를 더 검증한다. `tilt-compact`는 새 디렉터리에서 같은 순서로 BANDS를 마친 뒤 그 예측에서 TILT를 다시 수행한다. 중간 제출도 원래의 동결 목록·ZIP과 대조한다. 아래 두 실행은 서로 다른 빈 목적지를 사용한다.
+
+```bash
+bash "$repo/scripts/replay_j_study.sh" check-tilt "$archives"
+bash "$repo/scripts/replay_j_study.sh" tilt-compact "$archives" "$inputs" "$new" 2
+# Linux 파일 열기 기록을 점검할 경우 별도 새 경로로 수행한다.
+python "$repo/scripts/observe_replay.py" tilt "$repo" "$archives" "$inputs" "$native" "$another" "$report" --workers 2
+```
+
+추가 파일을 쓸 수 있는 [시스템 호출 검사](../scripts/observe_replay.py)는 TILT를 지정해야 이 사전도 필수 입력으로 센다. 기존 BANDS와 초기 일곱 방법의 허용 압축본 수는 유지했다. [모형 검사](../tests/test_observe_replay.py)에서 다른 방법에 단사정계 압축본을 추가하거나 TILT에서 빼는 경우를 모두 거부했다. 이 절에서는 재실행 절차만 기록한다.
