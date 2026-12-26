@@ -71,3 +71,14 @@ python -m pxrd.refit.holdout_report "$general_score" "$oblique_score" coverage.h
 ```
 
 [화면](../pxrd/refit/holdout_report.html)은 집계와 해시만 담는다. 화면 위의 주 비교는 고정이고 아래에서는 시료 전체, 개별 상, 가린 상의 복원율을 따로 볼 수 있다. 원본을 모두 보유한 집단에는 가린 상 선택이 없다. CSV에 내보내는 부분집합들은 서로 겹치므로 합산하지 않는다.
+
+### 실행 전 파일 검사
+
+공개 J의 전체 예측을 수행하는 [공통 실행기](../scripts/replay_predict.sh)는 병합한 색인과 학습 자료 외에도 `additions.sha256` 및 `j-additions.sha256`을 읽는다. 처음 작성한 합성 점검 스크립트에서는 이 두 파일이 새 작업 경로에 없었으므로 실제 예측을 시작하기 전에 고쳤다. [경로 준비](../scripts/holdout_sources.sh)는 목록 자체의 해시를 대조하고 지정한 공개 자료와 학습 파일만 하드 링크한 다음 모든 파일을 검사한다. 개발용 입력·이전 제출·합성 정답 경로는 이 목록에 없다.
+
+| 목록 | 파일 수 | 목록 SHA-256 |
+|---|---:|---|
+| `additions.sha256` | 31 | `58d81cb77986e2b4cbadcb11f08c486a296cfcc7dff31d8938d3f4a02049548f` |
+| `j-additions.sha256` | 9 | `12aceaa6d515e3357755dac900d01eddfba51e5945d4dd52a099c5c70cc38007` |
+
+빈 작업 경로에서 두 목록의 40개 파일과 [기본 원형 목록](reindex-inputs.sha256)을 대조했다. [실패 시험](../tests/test_holdout_sources.py)에서 허용하지 않은 파일 목록과 이미 존재하는 경로, 끊어진 링크를 거부했다. 이후 단사정계와 계수 비교에서도 같은 절차를 쓴다.

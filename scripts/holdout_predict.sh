@@ -24,13 +24,9 @@ inputs=$(grep -E '^[a-f0-9]{64}  inputs/(samples[.]json|profiles[.]npz)$' draw.s
 sha256sum --quiet --check - <<<"$inputs"
 if [[ "$phase" == primary ]]; then
     bash "$repo/scripts/transfer_bank.sh" "$root/jdb" . j
-    mkdir precision j/guard
-    mkdir precision/split
+    bash "$repo/scripts/holdout_sources.sh" "$root" "$trial"
+    mkdir j/guard
     cp "$repo/scripts/replay_observer.py" j/guard/sitecustomize.py
-    for file in train1.jsonl train-missing.jsonl split/train.json frequency.json donor75.json \
-        donor-mask.bin anrl.json alex.json ordered.json axis-templates.json variants.json wyckoff.json; do
-        ln -- "$(realpath -e -- "$root/precision/$file")" "precision/$file"
-    done
     if [[ "$panel" == oblique ]]; then
         ln -- "$(realpath -e -- "$root/precision/mono.json")" precision/mono.json
     fi
