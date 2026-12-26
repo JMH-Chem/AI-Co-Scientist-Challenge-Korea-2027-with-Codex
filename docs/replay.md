@@ -758,3 +758,30 @@ done
 | N WYCKOFF | 7분 0초 | `e2d14403758b71b1c8a297706df5964717a2d5c41385645f8d66c9a070371b27` | `449ca3de878c10b1694de2cc41c54dd90bd165d98c37f10a380610509f7a5c56` |
 
 이 결과는 처음 채점한 네 예측의 재현 점검이다. [네 ZIP의 공식 판정 대조](#j-bands-빠른-확인)는 분리 경로에서 동일하게 재생성한 ZIP에도 적용된다. 중간 목록에서 경로 차이를 허용하는 다른 항목은 없다.
+
+## 보조 실험의 중간 자료를 보관한 위치
+
+기본 검색과 N·J에 필요한 자료는 유지했다. 로컬 작업 공간을 위해 이미 계산이 끝난 보조 적합 JSONL과 병합 전 보조 DB를 파일별로 압축하고, 해제한 내용의 바이트와 해시를 원래 파일과 대조했다. 새 압축본 합계는 547,725,856바이트다. 이 작업의 임시 파일이며 Git에는 올리지 않는다. 대회 ZIP을 채점하거나 [J BANDS](#j-bands-빠른-확인)를 재현할 때는 이 압축본이 필요 없다.
+
+| 로컬 해시 목록 | 파일 | 용도 | 목록 SHA-256 |
+|---|---:|---|---|
+| refit-intermediate-inputs.sha256 | 23 | 초기 별도 적합의 중간 JSONL | `c13335606ce8777ca2efdc0b2c5602f627afb16265c2c070a4218e22102eb5f0` |
+| pair-intermediate-inputs.sha256 | 10 | FI 및 두 상 교체 탐색 JSONL | `55738e257796aed2ecb15a045e358d7588384f6a9a36e9f65f6efb96e387daa4` |
+| staging-intermediate-inputs.sha256 | 13 | 보조 출처의 병합 전 DB | `2c200b020f11f44821c0d679c7ae58a500d305131d65f1764074259609cfd18a` |
+
+해당 실험을 계속해야 할 때만 필요한 목록을 골라 복원한다. 예를 들어 보조 DB 13개는 압축본을 유지한 채 풀면 약 916MB의 추가 공간이 필요하다.
+
+```bash
+(
+    set -euo pipefail
+    cd "$root"
+    list=staging-intermediate-inputs.sha256
+    echo "2c200b020f11f44821c0d679c7ae58a500d305131d65f1764074259609cfd18a  $list" | sha256sum -c -
+    while read -r sha path; do
+        if [[ ! -e "$path" && ! -L "$path" ]]; then
+            zstd -dkq "$path.zst" -o "$path"
+        fi
+        printf '%s  %s\n' "$sha" "$path" | sha256sum --check --quiet -
+    done < "$list"
+)
+```
