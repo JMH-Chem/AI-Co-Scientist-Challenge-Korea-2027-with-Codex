@@ -27,3 +27,7 @@ python -W ignore -m pxrd.prototypes.synthetic_audit --verify "$pin" > synthetic-
 결정 구조의 일치에는 기존과 같은 `StructureMatcher(ltol=0.2, stol=0.3, angle_tol=5)`를 사용한다. 위 검산에서는 동일한 공개 행 번호라도 실제 CIF를 비교한다. 기존과 마찬가지로 변경 수는 선택된 생성 CIF의 글자 또는 공개 공존 상의 행 변경을 뜻한다. 실제 결정학적으로 동치일 수도 있다. 개발용 완전 정답으로 해석하지 않는다.
 
 [시험](../tests/test_synthetic_audit.py)에서 1~3상의 모든 이진 대응 행렬 530개와 4상의 모형에 대해 순열 검사와 기존 재귀 배정 코드를 대조했다. 같은 물질이 두 번 있는 조합, 공개 근거에 남은 제외 행, 변경 수·정오의 모순, 해시 오류, 판정 기준도 확인했다.
+
+## 검산 전 자료 동결
+
+BANDS까지 조정과 별도 점검의 결정을 마쳤다. 검산 입력 목록의 SHA-256은 `10a2aba4c10a86ed645a61514a754ba12009acce2087f400a6eab68d5b2aeb38`이다. 이 값으로만 기존 판정과 대조한다. 이후 별도 가설인 COUPLED·EXTRA·SYMPREC이나 결합한 COMBINED는 이 목록에 넣지 않는다.
