@@ -76,3 +76,15 @@ python -m pxrd.search.feature_report feature-trial/score.json "$result" \
 | inputs/profiles.npz | `5d7d014c87acf62d49e52d16b603a58ba5aa6ef65eb7afce97eb39f10de20a14` |
 | cases.json | `82c05ffbd0ccb9d27241c9bcf78ad19a3e811acffebf5d1dab620bce09ca2f63` |
 | conditions.json | `24a644831b15059489cf6ed7157418ef5a551f46b9425ccf5b2a4516aba7a293` |
+
+## 구조 대조 전 예측 동결
+
+조성 분리 입력 1,200건에서 열 방법의 두 깊이를 전부 계산했다. C0·C40·D0·D40·LOCAL40에 각각 12·17·12·17·22열을 입력했고, 다섯 모형 모두 3,600개 부분 탐색 그룹 중 1,237개가 혼합 그룹이었다. 첫 기기 추정을 얻지 못한 시료는 없었다. 압축 해제 검사와 1,200행을 확인했다. 추론용 Python이 시작할 때 관찰기를 확인했고 접근 거부와 설정 오류 표시는 없었다.
+
+| 채점 전 파일 | SHA-256 |
+|---|---|
+| 관측 및 원본 목록 | `382a44ceae62326d179e0bedece6684e62eb7abf78d8144c4ae77f7d238c757d` |
+| 열 방법의 후보와 1등 | `f0c0809b608de4b14184c8ef9b4b594d7c3714fe50ef4ccec8ce37647914a05f` |
+| 훈련 및 추론 로그 | `f083d6ca3ea4464622fbd82e014db7dde69e7a6f422fa39a073d6ee617591683` |
+
+동시 작업 중 전체 경과 시간은 293분 38초, 사용자 CPU 시간 138분 11초, 시스템 CPU 시간 9분 39초였다. 공유하는 처음 탐색에 1,057.36초, 기기 추정에 65.82초의 CPU 시간이 들었다. 후보 폭 40·80의 중복을 피한 계산 시간이다. 최대 자식 프로세스 RSS는 3,399,192 KiB였다. 개발용의 [특징 제거 대조](feature-development.md)는 이 자료의 정답을 열기 전에 대상과 코드 및 실행 순서를 정했다.
