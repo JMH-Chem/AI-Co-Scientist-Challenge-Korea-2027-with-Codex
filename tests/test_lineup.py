@@ -67,6 +67,7 @@ class LineupTest(unittest.TestCase):
             "BRANCHES",
             "ROUTED",
             "EXCESS",
+            "INCLINED",
             "COMBINED",
         ):
             self.assertNotIn(method, PRIMARY)

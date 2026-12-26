@@ -70,6 +70,7 @@ RUNS.update(
     BRANCHES=("branches", ""),
     ROUTED=("routed", ""),
     EXCESS=("excess", ""),
+    INCLINED=("inclined", ""),
     COMBINED=("combined", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
