@@ -47,6 +47,7 @@ VARIANTS = (
     "contact",
     "fine",
     "branches",
+    "routed",
     "combined",
     "edit",
 )
