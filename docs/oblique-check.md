@@ -49,3 +49,17 @@ python -m pxrd.refit.holdout oblique --oblique --freeze "$draw" "$primary" "${op
 (cd xdb && python -W ignore -m pxrd.refit.holdout ../oblique --oblique --score "$frozen" --workers 2) \
     > oblique/score.json
 ```
+
+## 관측 600건의 동결
+
+앞서 사용한 53,212개 기약 조성을 제외하고 추출했다. 공통 원본 720개의 익명 유형은 211개, 단사정계 원본 480개의 유형은 104개였다. 각 풀의 최다 사용 유형은 각각 24건이다. 공통 원본은 Alexandria PBEsol 645개, MP 73개와 Alexandria SCAN 2개로 구성했다. 단사정계 원본 중 457개가 `vcollections`와 `vnomad`에서 왔다. 따라서 모든 단사정계 구조를 대표한다고 보기 어렵다. 구조 표준화 과정에서 spglib 내부 경고가 있었으며 미리 정한 추출 조건과 동결 검사를 그대로 적용했다. 한 작업자로 병행한 경과 시간은 69분 56초다.
+
+| 동결한 대상 | SHA-256 |
+|---|---|
+| 다섯 파일의 목록 | `78567425590531a7ad1b93f76da7036dd1cbf3e3e2b694c0d41a2eab8fcd6bc4` |
+| 배정한 원본 행 | `b322c19637c6a51bd5dd2a0030e37cd402462de05412d6f5c49e154465eb720b` |
+| 관측 목록 | `bfc523480e2f4b896bf4568487f1c2cec8896c98b18842cd66231964cb5c4cca` |
+| 회절 입력 NPZ | `f242d80e027d459f602dac645ca93b9744d8fe78cbebcdec0a9ee1ce0c4477a1` |
+| 관측 행렬 바이트 | `c14e77984b9b53b99d02dbc5a01de62dce3f28b3c4321064f3dd15c995d658a4` |
+
+목록을 모두 다시 확인했다. [계수 조건 비교](counting.md)는 이 1,200개 원본 행에서 기약 조성을 확인해 제외한 뒤 진행한다. 추론은 위의 관측 목록과 회절 곡선만 입력으로 받아 공개 DB J에서 시작한다. TILT 비교를 우선 고정한다. INCLINED의 사전 조건을 모두 충족하면 그 보조 예측도 동결한 뒤 한 번만 채점한다.
