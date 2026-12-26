@@ -67,6 +67,7 @@ RUNS.update(
     SYMPREC=("symprec", ""),
     CONTACT=("contact", ""),
     FINE=("fine", ""),
+    BRANCHES=("branches", ""),
     COMBINED=("combined", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),

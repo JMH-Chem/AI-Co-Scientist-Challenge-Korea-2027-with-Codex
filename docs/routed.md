@@ -38,3 +38,14 @@ FINE, ENSEMBLE, SYMPREC의 합성 점검을 본 뒤이며 BRANCHES는 합성 조
 [예측 검증](../pxrd/refit/counting.py)에서는 원래의 BANDS를 기준으로 공개 상 교체, 보정 전후 생성 상과 유지한 공존 상의 CIF 및 결합별 선택을 다시 검사한다. [채점 모듈](../pxrd/refit/regimes.py)의 `--freeze`는 추출 목록과 네 단계의 목록을 검증한다. 그 결과까지 등록한 뒤 `--score`에서만 조성 구분과 원본 결정을 읽는다. 세 가지 구간에서 바뀐 결과가 서로 겹치지 않아야 하므로 완전 정오 외에도 개별 상과 가린 상의 일치 수까지 각각의 관측에서 재확인한다. 주 비교에는 [기존 층별 복원 추출](../pxrd/refit/holdout.py)을 사용한다.
 
 [인공 예제 시험](../tests/test_regimes.py)은 원본 파일이 없는 상태의 동결, 단계 누락, 제출 변경, 층별 얻음과 잃음, 서로 상쇄되는 개별 오류를 포함한다. 계수 비교와 일반 대조, 추출 및 결합의 기존 시험을 포함한 28건이 통과했다. 실제 새 조성을 사용하기 전의 구현 확인이다.
+
+### 사전 조건 충족과 입력 확인
+
+[BRANCHES](branches.md)와 [SYMPREC](symprec.md)의 여섯 조건 통과를 확인하고 [두 방법의 합성 동결 목록 12개](routed-inputs.sha256)를 검증했다. 합성 12행의 SHA-256은 `6f51171a2190d907ce99644d85a9be373752e9ad435a60382511c17494046900`이다. 합성 조정에서는 1,181·693·460건 이상이어야 하며 그다음 별도 합성 점검에서는 1,190·631·430건 이상이어야 한다. 실험 순서는 원본 포함, 한 원본 제외, 출처 제외이다.
+
+```bash
+# precision 폴더에서 실행한다. 조정 통과를 확인하면 test에 같은 순서를 적용한다.
+for bank in full miss cross; do
+    bash "$repo/scripts/ensemble_study.sh" tune "$bank" 1 routed || exit 1
+done
+```

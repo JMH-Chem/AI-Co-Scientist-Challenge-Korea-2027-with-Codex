@@ -46,6 +46,7 @@ VARIANTS = (
     "symprec",
     "contact",
     "fine",
+    "branches",
     "combined",
     "edit",
 )
