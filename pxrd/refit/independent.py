@@ -52,9 +52,8 @@ def component(key, width, eta, alpha, voigt, zero):
     return signal / signal.max()
 
 
-def sample(args):
-    seed, rows = args
-    rng = np.random.default_rng(seed)
+def expectation(rng, rows):
+    """Return the unscaled expected intensity before drawing any counts."""
     n = len(rows)
     width = float(np.clip(rng.lognormal(np.log(0.08), 0.24), 0.041, 0.156))
     eta = float(rng.uniform(0.21, 0.31))
@@ -72,17 +71,23 @@ def sample(args):
     knots = np.linspace(5, 90, 11)
     baseline = CubicSpline(knots, rng.uniform(0.75, 1.25, len(knots)))(ANGLE)
     b = level * (np.maximum(baseline, 0.35) + rng.uniform(0, 2) * np.exp(-(ANGLE - 5) / 15))
-    counts = int(np.exp(rng.uniform(np.log(120), np.log(16000))))
-    observed = rng.poisson(counts * (z + b))
-    return (observed / observed.max()).astype("f"), {
+    return z + b, {
         "stress": bool(height.min() < 0.1),
         "height": height.tolist(),
         "width": width,
         "alpha": alpha,
         "voigt": voigt,
         "zero": zero,
-        "counts": counts,
     }
+
+
+def sample(args):
+    seed, rows = args
+    rng = np.random.default_rng(seed)
+    mean, settings = expectation(rng, rows)
+    counts = int(np.exp(rng.uniform(np.log(120), np.log(16000))))
+    observed = rng.poisson(counts * mean)
+    return (observed / observed.max()).astype("f"), dict(settings, counts=counts)
 
 
 def generate(original, root, name, workers):

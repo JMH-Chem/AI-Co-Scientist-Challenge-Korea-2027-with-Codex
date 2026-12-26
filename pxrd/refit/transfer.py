@@ -142,6 +142,12 @@ def write_draw(folder, workers, cases, catalogue, seed, identifier, *, labels=No
             data.append(item)
             if i % 100 == 0:
                 print("generated", i, flush=True)
+    store_draw(folder, cases, samples, data, size=size, labels=labels)
+
+
+def store_draw(folder, cases, samples, data, *, size, labels, pairs=None):
+    if any(len(items) != size for items in (cases, samples, data)):
+        raise ValueError("unexpected number of observations")
     profiles = np.stack([v for v, _ in data])
     if profiles.shape != (size, 8501) or not np.isfinite(profiles).all():
         raise ValueError("invalid synthetic profiles")
@@ -164,6 +170,11 @@ def write_draw(folder, workers, cases, catalogue, seed, identifier, *, labels=No
                 [[name, info["height"]] for name, (_, info) in zip(labels, data, strict=True)], f
             )
         files.append("groups.json")
+    if pairs is not None:
+        if len(pairs) != size or labels is None:
+            raise ValueError("unregistered pairing")
+        (folder / "pairs.json").write_text(json.dumps(pairs, allow_nan=False))
+        files.append("pairs.json")
     with (folder / "draw.sha256").open("x") as out:
         for filename in files:
             print(digest(folder / filename), filename, sep="  ", file=out)

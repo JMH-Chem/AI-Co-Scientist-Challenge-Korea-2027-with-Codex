@@ -46,7 +46,7 @@ def exclusion(db, path, pin):
     return used | more
 
 
-def validate(cases, labels):
+def validate(cases, labels, *, half=False):
     counts = Counter()
     unique = set()
     for case, label in zip(cases, labels, strict=True):
@@ -63,12 +63,15 @@ def validate(cases, labels):
                 raise ValueError("duplicate or ineligible public row")
             unique.add(i)
         counts[label, len(case)] += 1
-    if counts != EXPECTED or len(unique) != NROWS:
+    factor = 2 if half else 1
+    if counts != {k: v // factor for k, v in EXPECTED.items()} or len(unique) != NROWS // factor:
         raise ValueError("incomplete strata")
 
 
-def layout(catalogue, rng):
-    if {name: len(rows) for name, rows in catalogue.items()} != NEEDED:
+def layout(catalogue, rng, *, half=False):
+    factor = 2 if half else 1
+    expected = {k: n // factor for k, n in NEEDED.items()}
+    if {name: len(rows) for name, rows in catalogue.items()} != expected:
         raise ValueError("wrong catalogue sizes")
     source = {
         name: iter(rng.permutation(list(catalogue[name])).tolist()) for name in novelty.GROUPS
@@ -76,13 +79,13 @@ def layout(catalogue, rng):
     entries = []
     for name in novelty.GROUPS:
         for depth, n in enumerate(COUNTS[name], 1):
-            for _ in range(n):
+            for _ in range(n // factor):
                 rows = [next(source[name])] + [next(source["common"]) for _ in range(depth - 1)]
                 rng.shuffle(rows)
                 entries.append((rows, name))
     rng.shuffle(entries)
     cases, labels = zip(*entries, strict=True)
-    validate(cases, labels)
+    validate(cases, labels, half=half)
     return list(cases), list(labels)
 
 
