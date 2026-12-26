@@ -52,7 +52,7 @@ PY
         --predict rm.jsonl rm-pred.probs rm-final.jsonl
     python -W ignore -m pxrd.refit.extra inputs rm.jsonl rm-final.jsonl addition.jsonl \
         --public --workers "$jobs"
-} 2>&1 | tee predict.log
+} >predict.log 2>&1
 [[ "$(grep -c PXRD_AUDIT_ACTIVE predict.log)" -ge 8 ]] || exit 2
 if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' predict.log; then exit 2; fi
 sha256sum draw.sha256 union.sha256 train1.jsonl train-missing.jsonl train.json \

@@ -38,3 +38,25 @@
 # prior는 extra-trial/cases.json의 사전 등록 해시다.
 python -W ignore -m pxrd.refit.holdout_draw holdout "$prior" --workers 2
 ```
+
+## 추론 및 검증 명령
+
+[추론 스크립트](../scripts/holdout_predict.sh)는 새 J 작업 경로와 허용한 공개 자료 전용 경로를 만든다. 앞서 계산한 개발용의 예측이나 원본 라벨을 복사하지 않는다. 중간 적합과 입력 파일을 각 단계별로 검증하며 등록 목록을 만든다. CPython 접근 관찰기는 일부 파일 접근을 검사하며 네이티브 접근 전체를 보장하지 않는다.
+
+[동결과 채점](../pxrd/refit/holdout.py)은 서로 다른 명령으로 수행한다. 동결 명령은 합성 원본과 측정 조건이 없는 상태에서도 실행되도록 만들었다. 선택 사항인 SYMPREC에서 등록하지 않은 결과가 경로에 남아 있으면 중단한다. X의 구조로 합성 정답을 생성하므로 채점 명령만 X에서 실행한다.
+
+```bash
+# 기본 공개 DB 경로에서 최초 6개 방법을 계산한다.
+bash "$repo/scripts/holdout_predict.sh" "$PWD" "$draw" 2 primary
+additional=()
+# SYMPREC의 사전 조건을 통과했을 때만 아래 두 주석을 해제한다.
+# bash "$repo/scripts/holdout_predict.sh" "$PWD" "$draw" 2 symprec
+# additional=(--additional "$symprec")
+
+# primary는 holdout/primary.sha256의 해시다. 선택 비교도 같은 방식으로 등록한다.
+python -W ignore -m pxrd.refit.holdout holdout --freeze "$draw" "$primary" "${additional[@]}"
+# frozen.json의 해시를 등록한 뒤에만 실행한다.
+(cd xdb && python -W ignore -m pxrd.refit.holdout ../holdout --score "$frozen" --workers 2) > holdout/score.json
+```
+
+[검증 시험](../tests/test_holdout.py)은 예측 전용 경로에서의 등록과 중간 파일 변경, 미등록 방법, 구조가 없는 상을 공개 검색으로 맞힌 모순, 집계 합과 짝지은 통계의 재현을 다룬다.

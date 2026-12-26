@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Replay the registered J methods on the new synthetic inputs, never their labels.
+set -euo pipefail
+umask 077
+repo=$(cd "$(dirname "$0")/.." && pwd -P)
+root=$(realpath -e -- "${1:?verified public bank directory}")
+draw=${2:?registered holdout draw digest}
+jobs=${3:-2}
+phase=${4:-primary}
+[[ "$jobs" =~ ^[1-9][0-9]*$ && "$draw" =~ ^[a-f0-9]{64}$ ]] || exit 2
+case "$phase" in primary|symprec) ;; *) exit 2 ;; esac
+cd "$root/holdout"
+trial=$PWD
+[[ ! -e score.json && ! -e frozen.json && ! -L frozen.json ]] || exit 2
+printf '%s  draw.sha256\n' "$draw" | sha256sum --quiet --check -
+inputs=$(grep -E '^[a-f0-9]{64}  inputs/(samples[.]json|profiles[.]npz)$' draw.sha256)
+[[ $(wc -l <<<"$inputs") -eq 2 ]] || exit 2
+sha256sum --quiet --check - <<<"$inputs"
+if [[ "$phase" == primary ]]; then
+    bash "$repo/scripts/transfer_bank.sh" "$root/jdb" . j
+    mkdir precision j/guard
+    mkdir precision/split
+    cp "$repo/scripts/replay_observer.py" j/guard/sitecustomize.py
+    for file in train1.jsonl train-missing.jsonl split/train.json frequency.json donor75.json \
+        donor-mask.bin anrl.json alex.json ordered.json axis-templates.json variants.json wyckoff.json; do
+        ln -- "$(realpath -e -- "$root/precision/$file")" "precision/$file"
+    done
+else
+    sha256sum --quiet --check primary.sha256
+    ln -- "$(realpath -e -- "$root/precision/symprec.json")" precision/symprec.json
+fi
+sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256"
+sha256sum --quiet --check - <<'SHA'
+4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb  j/union.sha256
+55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3  precision/variants.json
+ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf  precision/wyckoff.json
+58ecce5491bc763c5bcde042f993a59a989113e63215769f7ef5b3822cbcc2ff  precision/train1.jsonl
+22a852f723ba8fe37e4ec93aebe425925ec403b11dd1b66220c8ae5603650a7d  precision/train-missing.jsonl
+0f13008ba73a0c885d4fa4f99eff6b8094d7fac213ea4c77c0a134511fbb6b93  precision/split/train.json
+SHA
+cmp "$repo/scripts/replay_observer.py" j/guard/sitecustomize.py
+native=$(python -c 'import pathlib, pxrd_cpu, pxrd_rings; print(pathlib.Path(pxrd_cpu.__file__).resolve().parent)')
+work=$(python -c 'import sys; print(sys.prefix)')
+cd j
+[[ ! -e pxrd-challenge/reference && ! -L pxrd-challenge/reference ]] || exit 2
+[[ ! -e "$phase.log" && ! -e "../$phase.sha256" ]] || exit 2
+mkdir -p cache
+export PXRD_AUDIT_SCOPE="$root" PXRD_MAP_PARTS=1
+export PXRD_AUDIT_ALLOW="$PWD:$trial/inputs:$trial/precision:$native:$work"
+export PYTHONPATH="$PWD/guard:$native:$repo" PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1
+export XDG_CACHE_HOME="$PWD/cache" MPLCONFIGDIR="$PWD/cache"
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+{
+    if [[ "$phase" == primary ]]; then
+        bash "$repo/scripts/replay_window.sh" "$trial" ../inputs j ../precision/donor-mask.bin "$jobs"
+        bash "$repo/scripts/pool_study.sh" predict j "$jobs" prepare
+        bash "$repo/scripts/pool_study.sh" predict j "$jobs" protect
+        bash "$repo/scripts/reconsider_study.sh" predict j "$jobs"
+        for arm in reindex variants wyckoff bands; do
+            bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$arm"
+        done
+    else
+        bash "$repo/scripts/joint_study.sh" predict j "$jobs" symprec
+    fi
+} >"$phase.log" 2>&1
+[[ "$(realpath pxrd-challenge/inputs)" == "$trial/inputs" ]] || exit 2
+grep -q PXRD_AUDIT_ACTIVE "$phase.log"
+if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$phase.log"; then exit 2; fi
+grep -c PXRD_AUDIT_ACTIVE "$phase.log"
+cd ..
+sha256sum --quiet --check - <<<"$inputs"
+if [[ "$phase" == primary ]]; then
+    sha256sum draw.sha256 j/primary.log j/runs/j{fb,window,reindex,variants,wyckoff,bands}.sha256 > primary.sha256
+else
+    sha256sum primary.sha256 j/symprec.log j/runs/jsymprec.sha256 > symprec.sha256
+fi
+sha256sum --check --quiet "$phase.sha256"
+sha256sum "$phase.sha256"
