@@ -69,3 +69,18 @@ python -m pxrd.refit.counting counting --freeze "$draw" "$primary" "$ensemble" "
 # 고정한 집계 파일의 해시만 사용한다.
 python -m pxrd.refit.counting_report "$score_sha" counting.html
 ```
+
+## 새 조성 1,200개의 짝지은 관측 동결
+
+기존 54,412개 기약 조성을 뺀 뒤 공통 원본 720개, J에 조성만 있는 원본 240개, J에 조성도 없는 원본 240개를 추출했다. 풀별 익명 유형 수는 210·46·63개이고 유형당 최대 24개였다. 공통 원본 중 645개는 Alexandria PBEsol, 누락 원본 중 474개는 `vcollections`와 `vnomad`에서 왔다. 구조 표준화 중 spglib 내부 경고가 있었으며 추출 조건과 표본 수를 그대로 유지했다.
+
+600개 시료마다 회절 신호의 최대 기대 계수 400 및 6,400 조건으로 총 1,200개 관측을 만들었다. 서로 다른 시료 수는 600개다. 생성에는 한 작업자로 25분 14초가 걸렸다. 예측 시작 전에 여섯 파일을 대조했다. 추론기에 `cases.json`, `pairs.json`, `stress.json` 및 `groups.json`을 제공하지 않는다.
+
+| 동결한 항목 | SHA-256 |
+|---|---|
+| 전체 입력 목록 | `336d6caa11e2793a9789670cfef8e2a18533f99d055564a4089b8a828245e33a` |
+| 시료별 원본 행 | `7dc0fbe4699d13150e75d9d30a44cd38a7a528cc1593102ffe4a87d72539cde3` |
+| 계수별 짝 | `fa9557887f91e538fdb3407e68ed0aed806fff2901f2e1adc218bcd940bb1e2e` |
+| 관측 목록 | `3f5edbe3c4f767498dbd7cd4021a420fdce08843b05182fb7e7f6f472232b44e` |
+| 회절 입력 NPZ | `2375b909550a3d5e8f8e2ac1c66283c398f5bd5c2c9aaf5c9ae2e1b91a3b2279` |
+| 관측 행렬 바이트 | `613ef1b42965e13fef9220cb664a772a02ce88a22fed834ba2053716f75b916d` |
