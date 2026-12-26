@@ -44,6 +44,7 @@ VARIANTS = (
     "replace",
     "ensemble",
     "symprec",
+    "contact",
     "combined",
     "edit",
 )

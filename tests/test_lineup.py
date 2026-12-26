@@ -62,6 +62,7 @@ class LineupTest(unittest.TestCase):
             "REPLACE",
             "ENSEMBLE",
             "SYMPREC",
+            "CONTACT",
             "COMBINED",
         ):
             self.assertNotIn(method, PRIMARY)
