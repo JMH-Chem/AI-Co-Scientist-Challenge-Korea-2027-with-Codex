@@ -96,3 +96,24 @@ python -m pxrd.refit.holdout_report "$general_score" "$oblique_score" coverage.h
 | 관측 행렬 바이트 | `607d74d3a8def2863841c213bb91322c06063450d5fe20f2347a2ea880b2e7a1` |
 
 J 검색부터 시작하며 정답은 고정된 예측 전부를 등록한 뒤에 대조한다. [단사정계 점검](oblique-check.md)의 원본 추출에는 위 원본 행만 조성 제외 용도로 넘긴다.
+
+## 일곱 예측의 채점 전 등록
+
+기본 여섯 방법의 추론은 공개 DB에서 시작해 다른 과정과 병행하여 경과 442분 45초, 사용자 CPU 458분 21초가 걸렸다. [SYMPREC](symprec.md)가 기존 두 분할을 통과해 보조 비교로 추가했다. 이 단계는 경과 15분 37초, 사용자 CPU 13분 1초였다. 주 비교는 원본 하나가 없는 960건에서 BANDS와 VARIANTS의 차이로 유지한다.
+
+| 추론 단계 | Python 시작 | 동결 목록 SHA-256 |
+|---|---:|---|
+| `primary.sha256` | 64 | `78c5b931c5d119610a5c434927648bd74dacc7af235324008d23c91353bdf75e` |
+| `symprec.sha256` | 3 | `43bffcc2b32304538943f3413c7cea5b6801b43bdfa824be6edf6d86a58a6e11` |
+
+| 예측 | 제출 목록 SHA-256 |
+|---|---|
+| J FB | `466f20068877dee22df4f45c952bced3949cbd572b34825889362c97cf839a35` |
+| J WINDOW | `a1eb098f913db2f55b5ef6cb2fd247aad586e7b5b74df37794ffb593036a7260` |
+| J REINDEX | `9c72a1f65a23b899238f1d356337c9d09e9058a1b3b5d0ed9b5bd0e297e9c68b` |
+| J VARIANTS | `0441aa61551af0951b95a71c59f269ebd926228ec9200718b6e8de90fa721ef6` |
+| J WYCKOFF | `c227504d84cf1bfacc127af8f1654096d75a2152c9ce71934062daafbf661c6e` |
+| J BANDS | `d00217492be4456868d53b0e3eb5efe5430e18131561be026b1b2e357daee4f4` |
+| J SYMPREC | `b7547445d06a792f1a0314da2435cc20a30b9f089a3e29f9ff9c41ad17a63a16` |
+
+모든 예측의 등록 파일 `frozen.json` SHA-256은 `4940d50e87de431a73c28713e4586c24cf4959426dab0cd891fd776d1f3dc247`이다. 접근 관찰기에서 거부된 호출과 구성 오류는 없었다. 이 목록을 공개한 뒤에만 X의 원본과 대조한다.
