@@ -40,24 +40,36 @@ def requests(db, rows, elements):
     }
 
 
-def propose(y, db, log, elements, base, *, generator):
+def propose(y, db, log, elements, base, *, generator, local=False):
     validate_decisions(log, base)
     if len(generator) != 7:
         raise ValueError("expected six REPLACE families and one TILT family")
-    if base["model"] is not None or base["dev"] <= adequacy.LIMIT:
+    if base["model"] is not None or (not local and base["dev"] <= adequacy.LIMIT):
         return base, Counter(preserved=1)
     rows = tuple(base["original"])
     stats = Counter(flagged=1)
     level = log["levels"][len(rows) - 1]
     old = confirm.setup(y, db)
     fit = confirm.incumbent(old, level)
-    if fit.dev + prior(fit.shape) <= adequacy.LIMIT:
+    original_cost = fit.dev + prior(fit.shape)
+    if local:
+        from pxrd.prototypes import excess
+
+        if min(base["dev"], original_cost) > adequacy.LIMIT:
+            return base, stats
+        stats["scanned"] = 1
+        peaks = excess.separate(excess.crossings(old.y, fit.mean, old.counts))
+        stats["intervals"] = len(peaks)
+        stats["three_or_more" if len(peaks) >= 3 else f"peaks_{len(peaks)}"] = 1
+        if len(peaks) < 3:
+            return base, stats
+    elif original_cost <= adequacy.LIMIT:
         return base, stats
     stats["reopened"] = 1
     fixed, before = ablation.fixed(y, db, rows)
     if fixed.rows != rows:
         raise ValueError("changed fixed public rows")
-    if not all_supported(fixed, before, original=True):
+    if not local and not all_supported(fixed, before, original=True):
         return base, stats
     stats["eligible"] = 1
     plans = requests(db, rows, elements)
@@ -113,4 +125,11 @@ def propose(y, db, log, elements, base, *, generator):
         before=before,
         after=after,
     )
+    if local:
+        if final["confirmation"]["old"] != original_cost:
+            raise ValueError("public response changed after the residual scan")
+        record = dict(
+            final, two_bands=dict(confirmation=outside), excess=dict(proof, intervals=peaks)
+        )
+        return record, stats
     return dict(final, two_bands=dict(confirmation=outside), supported=proof), stats

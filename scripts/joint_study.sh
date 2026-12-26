@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|supported|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|supported|excess|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,11 +54,11 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|supported|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|supported|excess|root|fisher|overlap|centering|prefit|shared|wyckoff|symprec|bands|wide|fine|replace|tilt|triclinic|isotropic|witness|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
-    if [[ "$task" == fine || "$task" == symprec || "$task" == supported ]]; then
+    if [[ "$task" == fine || "$task" == symprec || "$task" =~ ^(supported|excess)$ ]]; then
         control="bands-$key"
         extra=("$control/frozen.sha256")
         if [[ "$part" == predict ]]; then
@@ -73,17 +73,17 @@ elif [[ "$task" =~ ^(mono|ablation|supported|root|fisher|overlap|centering|prefi
             if [[ "$task" =~ ^(tilt|isotropic|triclinic)$ ]]; then flags+=( --public "balance-$key.jsonl" ); fi
         fi
     fi
-    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|fine|supported|replace|witness)$ ]]; then
-        if [[ "$task" =~ ^(bands|wide|fine|supported|replace|witness)$ ]]; then
+    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|fine|supported|excess|replace|witness)$ ]]; then
+        if [[ "$task" =~ ^(bands|wide|fine|supported|excess|replace|witness)$ ]]; then
             flags+=( "$lib/alex.json" "$lib/variants.json" "$lib/wyckoff.json" )
-            if [[ "$task" == supported ]]; then
+            if [[ "$task" =~ ^(supported|excess)$ ]]; then
                 flags+=( "$lib/mono.json" )
                 extra+=( "$lib/mono.json" )
                 mono=$(python -c 'from pxrd.prototypes.mono_sources import DIGEST; print(DIGEST)')
                 printf '%s  %s\n' "$mono" "$lib/mono.json" | sha256sum --quiet --check -
                 if [[ "$part" == predict ]]; then extra+=( "balance-$key.jsonl" ); fi
             fi
-            if [[ "$part" == predict && "$task" =~ ^(replace|witness|supported)$ ]]; then
+            if [[ "$part" == predict && "$task" =~ ^(replace|witness|supported|excess)$ ]]; then
                 flags+=( --public "balance-$key.jsonl" )
             fi
             extra+=( "$lib/wyckoff.json" )

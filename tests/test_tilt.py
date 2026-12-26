@@ -46,6 +46,7 @@ class TiltTest(unittest.TestCase):
                 library="mono",
                 tilt=True,
                 supported=None,
+                excess=None,
                 witness=None,
                 replace=None,
                 workers=1,

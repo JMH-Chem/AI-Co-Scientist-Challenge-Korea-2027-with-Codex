@@ -313,7 +313,7 @@ def main(args):
     solver = propose
     preserve = set()
     public_trial = args.replace or args.tilt or args.isotropic or args.witness or args.triclinic
-    public_trial = public_trial or args.supported
+    public_trial = public_trial or args.supported or args.excess
     if args.public is not None and not public_trial:
         raise ValueError("the public fallback check is specific to public replacement trials")
     if public_trial:
@@ -328,10 +328,10 @@ def main(args):
 
             mono.initialize(args.library)
             family = (mono,)
-        elif args.supported:
+        elif args.supported or args.excess:
             from pxrd.prototypes import mono
 
-            rect, extra, catalogue, sloped = args.supported
+            rect, extra, catalogue, sloped = args.supported or args.excess
             mono.initialize(sloped)
             family = (*replace.libraries(args.library, rect, extra, catalogue), mono)
         elif args.triclinic:
@@ -346,10 +346,10 @@ def main(args):
             family = (isotropic,)
         else:
             family = replace.libraries(args.library, *(args.replace or args.witness))
-        if args.supported:
+        if args.supported or args.excess:
             from pxrd.prototypes import supported
 
-            solver = supported.propose
+            solver = partial(supported.propose, local=bool(args.excess))
         elif args.witness:
             from pxrd.prototypes import witness
 
@@ -533,6 +533,13 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--isotropic", action="store_true", help="test a cubic phase in a public-only mixture"
+    )
+    metrics.add_argument(
+        "--excess",
+        type=Path,
+        nargs=4,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF", "MONO"),
+        help="look for local residual peaks below the public refit ceiling",
     )
     metrics.add_argument(
         "--supported",
