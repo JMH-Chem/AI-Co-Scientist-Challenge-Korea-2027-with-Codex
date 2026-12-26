@@ -29,3 +29,7 @@ for bank in full miss cross; do
   bash "$repo/scripts/joint_study.sh" tune "$bank" 1 replace || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+BANDS에 생성 상이 없고 첫 이탈도 조건을 넘은 143건 중 122건이 재적합 후에도 남았다. 공개 상 제거로 15건을 선택해 174회 탐색하고 813개를 적합해 2개까지 후보를 좁혔다. 변경은 없었다. REPLACE와 상한 대조, 원래 BANDS 모두 1,181/1,200건(상 수별 594·197·195·195건)이었다. 제출 변경이 없으므로 상한 제거의 효과는 관찰되지 않았다. 동결 목록 SHA-256은 `f7804bbbbe041fcb8f96abeee125cb13a6ffb8527dbc4448120c93cd2e2dea24`다.

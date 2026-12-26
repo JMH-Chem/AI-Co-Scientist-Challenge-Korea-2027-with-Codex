@@ -2,7 +2,8 @@
 
 Given the scan, public retrieval and a frozen primary selection, the
 absolute residual bound is applied after independent checks on up to six
-different decorated hypotheses, including witnessed alternative co-phases.
+different decorated hypotheses, including witnessed alternative co-phases. WIDE expands
+both initial screens and retains up to eighteen finalists.
 """
 
 import argparse
@@ -57,13 +58,16 @@ def requests(scan, level, log, elements):
     yield from co_phases.plan(scan, shape, log, elements, symbols, done)
 
 
-def profiles(scan, parent, shape, support, generator=cells):
-    """Index one family, then perform up to five profile refits per request."""
+def profiles(scan, parent, shape, support, generator=cells, *, wide=False):
+    """Index one family, then refit five candidates, or twelve in WIDE."""
     co = Conditional(scan, parent, shape)
-    options = generator.proposals(co, support, generator.library)
+    if wide:
+        options = generator.proposals(co, support, generator.library, limit=48)
+    else:
+        options = generator.proposals(co, support, generator.library)
     aligned = [v for model, cell in options if (v := decorate.align(co, model, cell)) is not None]
     rows = (-1, *parent)
-    for _, model, cell, peaks in sorted(aligned, key=lambda a: -a[0])[:5]:
+    for _, model, cell, peaks in sorted(aligned, key=lambda a: -a[0])[: 12 if wide else 5]:
         view = copy.copy(scan)
         view.peaks = {**scan.peaks, -1: peaks}
         fit = view.fit(rows, view.refine(rows, shape))
@@ -71,7 +75,7 @@ def profiles(scan, parent, shape, support, generator=cells):
             yield fit, model, cell
 
 
-def shortlist(trials, base):
+def shortlist(trials, base, *, wide=False):
     """Use one starting point per co-phase set, prototype and permutation."""
     winners = {}
     for fit, model, cell, parents, witness in trials:
@@ -80,11 +84,11 @@ def shortlist(trials, base):
         key = tuple(sorted(parents)), model.motif.identifier, model.z
         if key not in winners or fit.dev < winners[key][0].dev:
             winners[key] = fit, model, cell, parents, witness
-    return sorted(winners.values(), key=lambda a: a[0].dev)[:FINALISTS]
+    return sorted(winners.values(), key=lambda a: a[0].dev)[: 18 if wide else FINALISTS]
 
 
-def challengers(trials, base):
-    for fit, model, cell, parents, witness in shortlist(trials, base):
+def challengers(trials, base, *, wide=False):
+    for fit, model, cell, parents, witness in shortlist(trials, base, wide=wide):
         indexed = complete.encode(fit, model, cell, parents)
         if witness is not None:
             indexed["witness"] = witness
@@ -140,6 +144,7 @@ def reindex(
     simultaneous=False,
     share_elements=False,
     test_bands=False,
+    wide=False,
 ):
     """Change only a poorly explained generated phase from the frozen baseline.
 
@@ -149,6 +154,8 @@ def reindex(
     the incumbent. No JOINT or ORTHO decisions enter this calculation.
     """
     validate_decisions(log, base)
+    if wide and (not test_bands or len(generator) != 6):
+        raise ValueError("WIDE requires both comparisons and six motif libraries")
     if not reconsider.inadequate(base):
         return base, Counter(preserved=1)
     if sum(map(bool, (share_elements, integrate, simultaneous, test_bands))) > 1:
@@ -177,14 +184,16 @@ def reindex(
     level = log["levels"][len(base["original"]) - 1]
     public = dict(original=base["original"], dev=base["dev"], model=None, trials=base["trials"])
 
+    widths = {"wide": True} if wide else {}
+
     def trials():
         for group in supports:
             for family in generator:
-                for option in profiles(scan, parents, shape, group, family):
+                for option in profiles(scan, parents, shape, group, family, **widths):
                     stats["tested"] += 1
                     yield *option, parents, model.get("witness")
 
-    finalists = list(challengers(trials(), public))
+    finalists = list(challengers(trials(), public, **widths))
     if not finalists:
         return base, stats
     if simultaneous:
@@ -318,19 +327,27 @@ def main(args):
         ortho.initialize(rect)
         family = centering.libraries((ortho, variants.libraries(extra)[1]))
         solver = reindex
-    elif args.bands or args.root or args.fisher or args.overlap or args.prefit or args.shared:
+    elif (
+        args.wide
+        or args.bands
+        or args.root
+        or args.fisher
+        or args.overlap
+        or args.prefit
+        or args.shared
+    ):
         from functools import partial
 
         from pxrd.prototypes import ortho, variants
 
-        if args.bands:
-            rect, extra, catalogue = args.bands
+        if args.bands or args.wide:
+            rect, extra, catalogue = args.bands or args.wide
         else:
             rect, extra = args.root or args.fisher or args.overlap or args.prefit or args.shared
         cells.initialize(args.library)
         ortho.initialize(rect)
         family = (cells, ortho, *variants.libraries(extra))
-        if args.bands:
+        if args.bands or args.wide:
             from pxrd.prototypes import wyckoff
 
             family = (*family, *wyckoff.libraries(catalogue, wyckoff.DIGEST))
@@ -348,7 +365,8 @@ def main(args):
             reindex,
             simultaneous=bool(args.fisher),
             share_elements=bool(args.shared),
-            test_bands=bool(args.bands),
+            test_bands=bool(args.bands or args.wide),
+            wide=bool(args.wide),
         )
     elif args.ablation:
         from pxrd.prototypes import ablation
@@ -437,6 +455,13 @@ if __name__ == "__main__":
         nargs=3,
         metavar=("ORTHO", "EXTRA", "WYCKOFF"),
         help="exclude two bands",
+    )
+    metrics.add_argument(
+        "--wide",
+        type=Path,
+        nargs=3,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF"),
+        help="retain 48, 12 and 18 candidates at successive BANDS screens",
     )
     metrics.add_argument(
         "--replace",

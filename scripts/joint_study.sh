@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|replace|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|replace|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,7 +54,7 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|replace|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|replace|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
@@ -66,8 +66,8 @@ elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|w
             extra+=( "balance-$key.jsonl" )
         fi
     fi
-    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|replace)$ ]]; then
-        if [[ "$task" == bands || "$task" == replace ]]; then
+    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|replace)$ ]]; then
+        if [[ "$task" =~ ^(bands|wide|replace)$ ]]; then
             flags+=( "$lib/alex.json" "$lib/variants.json" "$lib/wyckoff.json" )
             if [[ "$part" == predict && "$task" == replace ]]; then
                 flags+=( --public "balance-$key.jsonl" )
@@ -173,6 +173,17 @@ if [[ "$part" == predict ]]; then
 else
     manifest=$(realpath "$inputs.json")
     previous=$(realpath "$primary")
+    if [[ "$task" == wide ]]; then
+        # This sibling is opened only after the WIDE decisions have been frozen.
+        peer="bands-$key"
+        list="$peer/frozen.sha256"
+        grep -F "  $list" "$(dirname "$0")/../docs/bands-inputs.sha256" | sha256sum --quiet --check -
+        sha256sum --check --quiet "$list"
+        # Same public hypotheses, six libraries, scans and VARIANTS decisions.
+        head -n -1 "$out/frozen.sha256" | cmp - <(head -n -2 "$list")
+        grep -Fqx "$(sha256sum "$peer/final.jsonl")" "$list"
+        previous=$(realpath "$peer/final.jsonl")
+    fi
     proposal=$(realpath "$out/final.jsonl")
     evidence=$(realpath "$fit")
     (
