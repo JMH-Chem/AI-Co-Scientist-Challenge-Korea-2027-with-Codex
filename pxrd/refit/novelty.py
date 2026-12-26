@@ -152,11 +152,14 @@ def previous_formulas(root, x):
     return formulas
 
 
-def draw(x, j, spans, excluded, rng):
+def draw(x, j, spans, excluded, rng, *, needed=None):
     used = set(excluded)
     groups = {k: Counter() for k in GROUPS}
     chosen = {k: {} for k in GROUPS}
-    needed = {"common": 22 * PER_COUNT, "related": 4 * PER_COUNT, "unseen": 4 * PER_COUNT}
+    if needed is None:
+        needed = {"common": 22 * PER_COUNT, "related": 4 * PER_COUNT, "unseen": 4 * PER_COUNT}
+    if set(needed) != set(GROUPS) or not all(type(n) is int and n > 0 for n in needed.values()):
+        raise ValueError("invalid catalogue group sizes")
     sources = {k: Counter() for k in GROUPS}
     matcher = StructureMatcher(ltol=0.2, stol=0.3, angle_tol=5)
     for low, high, origins in [

@@ -119,10 +119,14 @@ def generate(folder, workers):
     write_draw(folder, workers, cases, old | new, SEED, sid)
 
 
-def write_draw(folder, workers, cases, catalogue, seed, identifier, *, labels=None):
+def write_draw(folder, workers, cases, catalogue, seed, identifier, *, labels=None, size=SIZE):
     """Render the ordered cases independently of catalogue availability."""
-    if len(cases) != SIZE or (labels is not None and len(labels) != SIZE):
-        raise ValueError("expected 600 synthetic cases")
+    if (
+        size not in (SIZE, 1200)
+        or len(cases) != size
+        or (labels is not None and len(labels) != size)
+    ):
+        raise ValueError("unexpected synthetic case count")
     samples = [
         dict(
             sample_id=identifier(i),
@@ -139,7 +143,7 @@ def write_draw(folder, workers, cases, catalogue, seed, identifier, *, labels=No
             if i % 100 == 0:
                 print("generated", i, flush=True)
     profiles = np.stack([v for v, _ in data])
-    if profiles.shape != (SIZE, 8501) or not np.isfinite(profiles).all():
+    if profiles.shape != (size, 8501) or not np.isfinite(profiles).all():
         raise ValueError("invalid synthetic profiles")
     folder.mkdir()
     inputs = folder / "inputs"
