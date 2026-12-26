@@ -125,3 +125,16 @@ python -W ignore -m pxrd.refit.extra_panel_score extra-trial "$pin" "$forecast" 
 3. 세 가지 400쌍 기준을 통과했다. 그러나 한 원본 제외·출처 제외 조정에서 각각 완전 정답 한 건을 잃어 **별도 합성 점검과 공식 개발용 채점은 중단 상태**다. 이번 비교는 원본이 전부 들어 있는 검색과 RM을 사용했다. 원본이 일부 빠진 조건에서 생성 구조를 포함하는 VARIANTS까지 거친 경우에는 같은 효과를 기대할 근거가 부족하다. [다른 높이와 조성의 720건](weak-pairs.md)과 표본이나 점수를 합치지 않으며 이 400쌍으로 기준을 바꾸지 않는다.
 
 [집계](../pxrd/refit/extra_panel_score.py)의 `score.json` SHA-256은 `bce1807f3773840aacdd9979b77fae8da80f668ce2d0231c3dfcb78c820f1d88`이다. 상 수와 상대 높이별 집단은 각각 양성 전체를 나눈 두 가지 분류다.
+
+### 두 종류의 대조가 측정한 범위
+
+양성은 3상·4상, 음성은 2상·3상으로 각각 200건이다. 따라서 이 400쌍에는 **단일상에서 잘못 한 상을 더할 위험을 측정하는 음성이 하나도 없다**. 원본이 빠진 기존 조정에서 잃은 정답이 두 조건 모두 1상이었던 점과 같이 읽어야 한다. 이전 문장의 2상·4상 표기는 동결 집계의 실제 상 수별 `loss`를 대조해 [수정했다](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/commit/6cf4915). 전체 수와 중단 판정에는 변화가 없다.
+
+[오프라인 화면](../pxrd/refit/extra_report.html)은 양성 전체 또는 공존 상만 맞힌 시료를 분모로 삼아 검색에서 놓친 경우와 최종 선택에서 놓친 경우를 보여 준다. [생성기](../pxrd/refit/extra_report.py)는 400쌍 및 세 합성 조정의 집계 SHA-256을 확인하고 원본·예측의 해시, 상 수와 상대 높이 두 가지 분류의 합계, 주 지표와 95% 구간을 재검산한다. [검사](../tests/test_extra_report.py)에는 상 복구 수가 후보 수를 넘거나 두 집단의 합계가 맞지 않는 경우도 포함했다.
+
+```bash
+# extra-trial과 precision을 포함하는 작업 경로에서 실행한다.
+python -m pxrd.refit.extra_report pxrd-extra-pairs.html
+```
+
+공식 채점 자료나 시료별 판정은 화면에 넣지 않는다. 1,220·376·320픽셀에서 각각 80개 선택 조합, 막대 합계와 기존 조정 손실의 상 수, CSV 23행을 확인했다. CSV의 양성 전체와 상 수별·높이별 부분집합은 중복된다.
