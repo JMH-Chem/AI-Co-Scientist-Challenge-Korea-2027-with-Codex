@@ -43,6 +43,7 @@ VARIANTS = (
     "tilt",
     "replace",
     "ensemble",
+    "symprec",
     "combined",
     "edit",
 )

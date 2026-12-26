@@ -64,6 +64,7 @@ RUNS.update(
     TILT=("tilt", ""),
     REPLACE=("replace", ""),
     ENSEMBLE=("ensemble", ""),
+    SYMPREC=("symprec", ""),
     COMBINED=("combined", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),
