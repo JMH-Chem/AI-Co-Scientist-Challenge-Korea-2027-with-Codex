@@ -24,3 +24,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 witness || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+편차가 큰 공개 조합 85건에서 기기 재적합 뒤 남은 69건 모두 새 공존 행을 조합할 수 있었다. 총 169개 계획에서 1,014회 탐색하고 4,578개를 적합했으나 추가 정밀 확인까지 갈 후보가 없었다. WITNESS와 BANDS의 최종 파일은 바이트 단위로 일치했다. 정답은 상 수별 594·197·195·195건, 합계 1,181/1,200건이다. 동결 목록 SHA-256은 `f55698b05796980c0c562d897aea22c2b9045ee31435abfbd09102f398bc5fed`다.
