@@ -68,3 +68,19 @@ done
 |---|---|---|
 | 원본 포함 | `64f4bba2b4b6d8a85102cc67f912e96d493014b8356fa8830821619fa47a8dad` | `35f073b711e3f109a7f728e67cbf84d74590a7fa4fc7dc59458c072a4780f62e` |
 | 한 원본 제외 | `0bbc0235743ce2bc4fdf23bcf409dfdf40c1ae5e275691bc1bdbcfc3bfde0794` | `d5e2add883eab0a1eaf43117dab0fee74f9c339a5177fcf9e4e442a4c2eebe1f` |
+
+## 출처 제외 조정과 별도 점검 기준
+
+출처 제외 600건에서는 51건을 골라 후보 831개를 시험하고 194개를 선별했다. BANDS에서 10건을 바꿨다. TILT의 제안 다섯 건을 유지하고 추가 사전에서 다섯 건을 채택했다. 그중 네 건이 기존 TILT의 제안을 바꿨고 한 건은 TILT가 바꾸지 않았던 관측이다. TILT 대비 1상 한 건을 얻어 **453/600건**을 맞혔다. 손실은 없었다. BANDS 대비도 +1/−0이었다.
+
+| 조건 | 동결 목록 SHA-256 | 최종 결정 SHA-256 |
+|---|---|---|
+| 출처 제외 | `29b6e30c91555f038d5efb22326c24e68c188ede1171242d1acbf8176af24f95` | `a8f240df2a01f58dde98e34f28114b23d9861589e31175512cd576f86262c726` |
+
+다른 과정과 병행한 조정 세 조건의 경과 시간은 74분 5초, 사용자 CPU 시간은 38분 46초였다. 세 조건을 통과했으므로 별도 합성 점검에서 [고정 TILT](tilt.md)의 원본 포함 1,190건과 출처 제외 425건에서 각각 비감소, 한 원본 제외 622건에서 엄격한 증가를 요구한다. 이 결과를 얻을 때까지 개발용 및 [별도 단사정계 점검](oblique-check.md)에는 INCLINED를 사용하지 않는다.
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/joint_study.sh" test "$bank" 1 inclined || exit 1
+done
+```
