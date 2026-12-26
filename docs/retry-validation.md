@@ -244,3 +244,18 @@ python -m pxrd.refit.retry_grade "$root/isolated-retry/bank/pxrd-retry-submissio
 - 두 환경에서 모두 학습 시드 2027, 480건, 기존의 17개 특징과 LambdaRank만 사용한다. 1,440개 그룹·50,693개 후보·양성 668개·혼합 545개를 재확인한다. 표본 순서, 그룹별 크기, 양성 열을 대조한다. 임의로 특징을 반올림하거나 동점을 다시 정렬하지 않는다.
 - 두 학습 행렬을 고정한 뒤 각각을 두 환경에서 같은 설정으로 학습한다. 동일한 입력 행렬에서 나온 모형의 바이트를 먼저 대조한다. 모형이 다르면 그 원인을 먼저 기록하고 이 단순한 2×2 비교를 중단한다.
 - 평가 시드 2029, 240조합의 세 높이로 이전과 같은 720건을 사용한다. 각 평가 환경에서 두 고정 모형으로 D40·D80을 구한다. 보존 수·정답 수에 더해 모형을 고정하고 평가 환경만 바꾼 경우와 반대의 경우를 짝지어 비교한다. 원래 두 실행과 같은 환경의 집계가 달라지면 명시한다. 이 비교로 특정 라이브러리 하나의 효과 또는 Windows와의 남은 차이를 단정할 수 없다.
+
+[교차 비교 코드](../pxrd/search/pilot_cross.py)는 동일한 합성 탐색을 기록하고 보존 경로와 학습 열, 학습 모형의 해시와 평가 환경별 집계를 나눈다. [시험](../tests/test_pilot_cross.py)에서 원래 학습 함수의 첫 입력과 경로별 특징·정답이 같은지, 서로 다른 오답을 얻은 정답에 포함하지 않는지와 불완전한 학습 행렬을 거부하는지를 확인했다.
+
+```bash
+# 소스 저장소 밖의 전용 작업 폴더에서 두 환경이 공유할 경로를 만든다.
+export OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1
+export PYTHONPATH="$repo" PYTHONSAFEPATH=1
+mkdir pilot-cross
+for stage in train fit evaluate; do
+    for exe in work/bin/python pilot-env/bin/python; do
+        "$exe" -m pxrd.search.pilot_cross "$stage" pilot-cross || exit 1
+    done
+done
+work/bin/python -m pxrd.search.pilot_cross report pilot-cross
+```
