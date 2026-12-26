@@ -6,8 +6,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
-    check|check-variants|check-bands|check-tilt|check-contact|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|contact|contact-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands|check-tilt|check-fine|check-contact|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|fine|fine-compact|contact|contact-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -23,6 +23,7 @@ case "$final" in
     ensemble|check-ensemble) follow=(replace tilt ensemble); final=bands ;;
     symprec|check-symprec) follow=(symprec); final=bands ;;
     contact|check-contact) follow=(contact); final=bands ;;
+    fine|check-fine) follow=(fine); final=bands ;;
     tilt|check-tilt) follow=(tilt); final=bands ;;
 esac
 if [[ "$mode" != check* ]]; then

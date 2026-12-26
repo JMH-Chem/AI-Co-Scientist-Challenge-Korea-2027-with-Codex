@@ -90,3 +90,17 @@ BANDS의 생성 상 2건을 다시 열어 후보 60개를 적합하고 12개를 
 # J와 N 각각의 DB 폴더에서 bank=j 또는 bank=n
 bash "$repo/scripts/joint_study.sh" predict "$bank" 1 fine
 ```
+
+## 개발용 예측 동결
+
+J의 BANDS 생성물 121건 중 75건, N의 124건 중 73건에서 다시 탐색했다. 각각 2,039·1,981개를 시험하고 429·411개를 걸러 다음 단계로 넘겼다. 기존 생성물과 공개 조합에 비해 상대 개선을 보이면서 상한을 만족해 바꾼 것은 **각각 9건**이었다. 시료별 CIF 다중집합 대조에서 상 수는 바뀌지 않았고 변경 시료 중 8건은 J와 N이 겹쳤다. 두 결과를 독립 반복으로 세지 않는다.
+
+| 대상 | J SHA-256 | N SHA-256 |
+|---|---|---|
+| 추론 동결 목록 | `4dec7f94eb1f7a0855184d24abfef68864e2918d12848ccf6b608f9d82ba41cc` | `15959ec122fa76d3e4d61641426263e463069deb9a7f09d073109ef73c2cf471` |
+| 최종 결정 | `db9fb311d1519871d43ac3f3ee242b38bad1cf74f58c9409d3d1e1b77b272f3e` | `8e9e5a415a30411e6ebc08a8e27e7414afad5f64ad9262489d09513169d82b12` |
+| 제출 목록 | `086bda6435e7893e92bb33313f9b4b675dd345481c49af619428b8e94fe546a1` | `be62bbb415839705811146648bffc8c9b66e307df3e431c63b4d021eefe34fb4` |
+| 예측 ZIP | `84b425da02c9503748babd719758d1f84d567dfb196eaade6de503dc6a5723d6` | `30cc530d359b3f3130666a9863fffb5c7eaf5ac1b73953be0a8d78b1f1870f24` |
+| 오답 검토 집단 배정 | `4d00bd5f6dae8457e2a15946aab0709b0661894d47804e329aef48bc0dc358e6` | `8adaab2852b9272641a37d9cfc576387b20798abcd753e16b93c1f916b68edab` |
+
+J에는 예측 4,004상과 고유 CIF 4,000개, N에는 4,008상과 고유 CIF 4,004개가 있다. CPython 관찰기는 각각 두 번 시작했고 거부·설정 오류가 없었다. 병행 경과 시간은 J 25분 57초와 N 30분 25초였다. [분리 재실행](../scripts/replay_motifs.sh)의 `fine`은 BANDS까지 같은 자료와 절차를 쓴다. [전체 실행](../scripts/replay_j_study.sh)에서는 `check-fine`, `fine`, `fine-compact`를 사용할 수 있다. 공동 채점 순서와 중복 제한은 유지한다.
