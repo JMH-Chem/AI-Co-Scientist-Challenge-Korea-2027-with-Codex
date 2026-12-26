@@ -49,7 +49,8 @@ def supported(drop):
     return drop["delta"] >= TOTAL and drop["outside"] >= REST
 
 
-def weakest(y, db, rows, *, record_fit=False):
+def fixed(y, db, rows):
+    """Refit the two instrument choices at the original public cell metrics."""
     scan = confirm.setup(y, db)
     options = []
     for split in (False, True):
@@ -57,6 +58,11 @@ def weakest(y, db, rows, *, record_fit=False):
         options.append(scan.polish(rows, h, steps=4))
     fit = min(options, key=lambda f: f.dev + prior(f.shape))
     drops = [measure(scan, fit, i) for i in range(len(rows))]
+    return fit, drops
+
+
+def weakest(y, db, rows, *, record_fit=False):
+    fit, drops = fixed(y, db, rows)
     index = selected(fit, drops)
     if index is None:
         return None

@@ -313,6 +313,7 @@ def main(args):
     solver = propose
     preserve = set()
     public_trial = args.replace or args.tilt or args.isotropic or args.witness or args.triclinic
+    public_trial = public_trial or args.supported
     if args.public is not None and not public_trial:
         raise ValueError("the public fallback check is specific to public replacement trials")
     if public_trial:
@@ -327,6 +328,12 @@ def main(args):
 
             mono.initialize(args.library)
             family = (mono,)
+        elif args.supported:
+            from pxrd.prototypes import mono
+
+            rect, extra, catalogue, sloped = args.supported
+            mono.initialize(sloped)
+            family = (*replace.libraries(args.library, rect, extra, catalogue), mono)
         elif args.triclinic:
             from pxrd.prototypes import triclinic
 
@@ -339,7 +346,11 @@ def main(args):
             family = (isotropic,)
         else:
             family = replace.libraries(args.library, *(args.replace or args.witness))
-        if args.witness:
+        if args.supported:
+            from pxrd.prototypes import supported
+
+            solver = supported.propose
+        elif args.witness:
             from pxrd.prototypes import witness
 
             solver = witness.propose
@@ -522,6 +533,13 @@ if __name__ == "__main__":
     )
     metrics.add_argument(
         "--isotropic", action="store_true", help="test a cubic phase in a public-only mixture"
+    )
+    metrics.add_argument(
+        "--supported",
+        type=Path,
+        nargs=4,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF", "MONO"),
+        help="reconsider one supported public parent while preserving all the others",
     )
     metrics.add_argument(
         "--witness",

@@ -45,6 +45,7 @@ class TiltTest(unittest.TestCase):
                 public="fb",
                 library="mono",
                 tilt=True,
+                supported=None,
                 witness=None,
                 replace=None,
                 workers=1,
