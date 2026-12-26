@@ -39,3 +39,17 @@ bash "$repo/scripts/predict_j.sh" "$bank_root/proof/bank" "$bank_root/additions"
 | `profiles.npz` | 동일한 순서의 문자열 `sample_ids`, 5~90° 간격 0.01°인 `two_theta_deg`, 음수나 결측이 없고 행 최댓값이 1인 실수 배열 `profiles` (시료 수 × 8,501) |
 
 [여섯 입력 시험](../tests/test_forward.py)과 공개 출처·기존 재현·결합·Python 접근 기록 시험 17개를 통과했다. 기존 결과 폴더와 입력 파일의 심볼릭 링크, ID 중복이나 순서 오류, 정답 배열 또는 추가 필드 혼입 등을 검사했다. 실행 중 파일 접근 기록의 범위와 한계는 [감사 코드](../scripts/replay_observer.py)와 같다.
+
+## 순서 점검용 관측 동결
+
+[순서 점검 프로그램](../pxrd/refit/blind.py)으로 위 네 묶음을 생성했다. 시료 ID는 `blind-000000`부터 `blind-001999`까지다. 추론 전에 8개 파일을 검사했다. `draw.sha256`의 SHA-256은 `a09cbdfcd8a3d5154e348d4c4c361030e534a172f0b4ed0801a1ca3ebc75735a`이다. [여섯 검사](../tests/test_blind.py)에서 관측 배열 보존, 상을 내보낸 순서와 중복, 예측 파일 추가·변경, 접근 기록 누락 등을 확인했다.
+
+```bash
+python -m pxrd.refit.blind draw "$dev/inputs" blind
+pin=a09cbdfcd8a3d5154e348d4c4c361030e534a172f0b4ed0801a1ca3ebc75735a
+for i in 0 1 2 3; do
+    python -m pxrd.refit.blind predict blind "$pin" "$i" "$bank" "$public" 2 || exit 1
+done
+```
+
+기존에 검증한 공개 DB와 공개 자료의 경로를 각각 `bank`, `public`에 지정한다. 각 묶음에서 입력과 공개 자료만 받아 새 임시 경로에 추론하고, 동결한 입력과 출력, 로그와 ZIP의 복사본을 대조한 뒤 임시 중간 산출물을 해제한다. 기존 제출과의 비교는 별도 단계에서만 한다. 개발용 배포본 해시를 확인하는 단계는 추론과 분리된다.

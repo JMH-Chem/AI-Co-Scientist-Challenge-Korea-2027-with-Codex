@@ -54,7 +54,15 @@ native=$(python -c 'from pathlib import Path; import pxrd_cpu,pxrd_rings;print(P
 venv=$(python -c 'import sys;print(sys.prefix)')
 cd j
 # Monitor earlier trials in the same working tree and reject any reference path.
-export PXRD_AUDIT_SCOPE="$(dirname "$trial")"
+scope=$(python - "$trial" "$public" "$bank" <<'PY'
+import os
+import sys
+
+root = os.path.commonpath(sys.argv[1:])
+print(os.path.dirname(sys.argv[1]) if root == "/" else root)
+PY
+)
+export PXRD_AUDIT_SCOPE="$scope"
 export PXRD_AUDIT_ALLOW="$PWD:$trial/inputs:$trial/precision:$native:$venv:$repo/pxrd:$repo/scripts"
 export PYTHONPATH="$PWD/guard:$native:$repo"
 export XDG_CACHE_HOME="$PWD/cache" MPLCONFIGDIR="$PWD/cache"
