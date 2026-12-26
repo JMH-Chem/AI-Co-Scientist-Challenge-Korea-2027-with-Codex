@@ -28,3 +28,5 @@ FINE, ENSEMBLE, SYMPREC의 합성 점검을 본 뒤이며 BRANCHES는 합성 조
 [선택 함수](../pxrd/prototypes/routed.py)는 비용 경계에서 기존 규칙과 동일하게 상한 이내로 분류한다. SYMPREC를 채택할 때에는 원형 식별자·좌표 보정 출처를 확인한다. 다른 두 경우는 [기존 판정 재검사](../pxrd/prototypes/branches.py)를 그대로 호출한다. [공통 실행기](../scripts/ensemble_study.sh)는 두 입력을 해시로 확인한다. 새로운 결정을 만들 때는 제안이 바뀐 모든 건에 대해 [제출 원소와 CIF](../pxrd/prototypes/ensemble.py)를 검사한다.
 
 [분리 규칙 시험](../tests/test_branches.py)에서 두 제안의 중복, 적합 상한의 양쪽, 기기 재적합 실패, 출처 오류, 두 구간 근거 부족과 FB의 보호를 검사했다. 첫 시험에서 보호 대상 예제에 직전 반복의 생성 상을 잘못 넣어 중복 오류가 먼저 발생했다. 공개 상 전용 예제를 명시해 수정한 후 분리 비교 7개와 기존 공동 선택 4개를 통과했다. 이 단계에서 ROUTED로 실제 시료를 결합하지 않았다.
+
+[새 조성 추출기](../pxrd/refit/regimes_draw.py)를 추가했다. [공통 생성기](../pxrd/refit/counting_draw.py)에서 기존의 계수 비교 경로를 유지하고 별도 모드에서 정해 둔 600건을 한 번씩 생성한다. [단위 시험](../tests/test_counting_draw.py) 5개에서 중복 제외, 짝의 불일치, 난수 및 기존 계수 비교 동작을 확인했다. 아직 이 조성을 추출하지 않았다.

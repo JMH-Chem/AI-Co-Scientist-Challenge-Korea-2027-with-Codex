@@ -118,7 +118,7 @@ def write(folder, cases, labels, symbols, workers):
     transfer.store_draw(folder, rows, samples, data, size=2 * SIZE, labels=groups, pairs=pairs)
 
 
-def generate(folder, extra, held, oblique, workers):
+def generate(folder, extra, held, oblique, workers, *, regimes=None):
     if workers < 1 or folder.exists() or folder.is_symlink():
         raise ValueError("expected a fresh folder and positive workers")
     feature_draw.verify_bank()
@@ -126,7 +126,10 @@ def generate(folder, extra, held, oblique, workers):
     prior.check_catalogue(Path("xdb"), weak_pairs.X)
     with closing(connect()) as base:
         used = prior.exclusion(base, Path("extra-trial/cases.json"), extra)
-    rng = np.random.default_rng(SEED)
+    if regimes is not None:
+        from pxrd.refit import regimes_draw
+
+    rng = np.random.default_rng(SEED if regimes is None else regimes_draw.SEED)
     with chdir("xdb"):
         spans = np.memmap("spans.bin", mode="r", dtype=INDEX)
         if len(spans) != prior.X_SIZE:
@@ -134,6 +137,8 @@ def generate(folder, extra, held, oblique, workers):
         with closing(connect()) as x, closing(layer.open_bank(Path("../jdb"))) as j:
             used = oblique_draw.exclude(x, used, Path("../holdout/cases.json"), held)
             used = exclude(x, used, Path("../oblique/cases.json"), oblique)
+            if regimes is not None:
+                used = regimes_draw.exclude(x, used, Path("../counting/cases.json"), regimes)
             print("excluded formulas", len(used), flush=True)
             catalogue = novelty.draw(x, j, spans, used, rng, needed=NEEDED)
             cases, labels = prior.layout(catalogue, rng, half=True)
@@ -141,7 +146,19 @@ def generate(folder, extra, held, oblique, workers):
             formulas = {feature_draw.record(x, i)[0] for i in symbols}
             if len(formulas) != sum(NEEDED.values()) or formulas & used:
                 raise ValueError("reused formula")
-        write(folder, cases, labels, symbols, workers)
+        if regimes is None:
+            write(folder, cases, labels, symbols, workers)
+        else:
+            transfer.write_draw(
+                folder,
+                workers,
+                cases,
+                symbols,
+                regimes_draw.SEED,
+                regimes_draw.sid,
+                labels=labels,
+                size=SIZE,
+            )
 
 
 if __name__ == "__main__":

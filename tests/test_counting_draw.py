@@ -10,7 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 from pxrd.refit import counting_draw as draw
-from pxrd.refit import holdout_draw, independent, novelty, transfer
+from pxrd.refit import holdout_draw, independent, novelty, regimes_draw, transfer
 from pxrd.refit.lineup import digest
 
 
@@ -24,6 +24,30 @@ def mixtures():
 
 
 class CountingTests(unittest.TestCase):
+    def test_new_panel_counts_each_pair_only_once(self):
+        cases, _ = mixtures()
+        order = draw.order()
+        assigned = [cases[j] for j, _ in order]
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch.object(regimes_draw.feature_draw, "record", side_effect=lambda db, i: (i,)),
+        ):
+            path = Path(tmp, "cases.json")
+            path.write_text(json.dumps(assigned))
+            used = set(range(draw.PREVIOUS))
+            excluded = regimes_draw.exclude(None, used, path, digest(path))
+            self.assertEqual(len(excluded), 55612)
+            self.assertEqual(len(used), 54412)
+            self.assertEqual(len({regimes_draw.sid(i) for i in range(600)}), 600)
+            with self.assertRaisesRegex(ValueError, "overlapping"):
+                regimes_draw.exclude(None, (used - {0}) | {assigned[0][0]}, path, digest(path))
+            with self.assertRaisesRegex(ValueError, "source list"):
+                regimes_draw.exclude(None, used, path, "wrong")
+            assigned[0] = [1]
+            path.write_text(json.dumps(assigned))
+            with self.assertRaisesRegex(ValueError, "different rows"):
+                regimes_draw.exclude(None, used, path, digest(path))
+
     def test_full_and_half_use_different_sizes(self):
         cases, labels = mixtures()
         self.assertEqual(Counter(labels), {"common": 120, "related": 240, "unseen": 240})
