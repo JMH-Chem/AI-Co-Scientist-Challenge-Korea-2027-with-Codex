@@ -30,3 +30,13 @@ for bank in full miss cross; do
     bash "$repo/scripts/ensemble_study.sh" tune "$bank" 1 branches || exit 1
 done
 ```
+
+## 조정
+
+| 조건 | FINE | ENSEMBLE | BRANCHES | BANDS 대비 변경 | 얻음 / 잃음 | 동결 목록 SHA-256 |
+|---|---:|---:|---:|---:|---:|---|
+| 원본 포함 1,200 | 1181 | 1181 | 1181 | 0 | 0 / 0 | `44973b1fc6d9187f762f09c27a818890d03594221e3b4b61c6d95e7d4e49a766` |
+| 한 원본 제외 1,200 | 683 | 687 | 692 | 96 | 15 / 1 | `10a74276e90104c51de4c4b0d17d63c9cdc8dd37e97b05b3bd5da141717b0792` |
+| 출처 제외 600 | 460 | 452 | 460 | 30 | 9 / 1 | `eb816c4211f130c05fdd71d588c9d0e6967429fd04f61eddea49c263d8eadd1d` |
+
+상 수별, 전체 정오 증감과 결정의 합을 확인했다. 한 원본 제외에서 FINE 대비 9건 얻고 잃은 건은 없으며 ENSEMBLE 대비 6건 얻고 1건 잃었다. 출처 제외에서는 FINE에서 달라진 11건의 정오가 모두 같았다. 세 조건을 충족해 같은 절차로 별도 점검으로 진행한다.
