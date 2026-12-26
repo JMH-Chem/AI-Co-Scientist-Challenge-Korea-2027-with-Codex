@@ -33,3 +33,27 @@ for bank in full miss cross; do
     bash "$repo/scripts/ensemble_study.sh" tune "$bank" 1 ensemble || exit 1
 done
 ```
+
+## 합성 조정 결과
+
+제안은 두 방법에서 채택한 후보의 합, 중복은 두 방법 모두 제안한 관측 수다. 얻음과 잃음은 ENSEMBLE에서 각 열의 대조 방법보다 완전 정답이 늘거나 줄어든 관측 수다.
+
+| 조건 | 제안 / 중복 | REPLACE / TILT 선택 | BANDS → ENSEMBLE | BANDS 대비 | REPLACE 대비 | TILT 대비 |
+|---|---:|---:|---:|---:|---:|---:|
+| 원본 포함 | 0 / 0 | 0 / 0 | 1,181 → 1,181 | 0 / 0 | 0 / 0 | 0 / 0 |
+| 한 원본 제외 | 96 / 22 | 31 / 43 | 678 → 687 | 9 / 0 | 3 / 0 | 6 / 0 |
+| 출처 제외 | 14 / 3 | 4 / 7 | 452 → 452 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+원본 하나 제외에서 1~4상 정답 412·107·92·76건으로 74건을 바꿔 9건을 얻었고 잃은 정답은 없었다. BANDS 대비 +0.75%p(양측 정확 McNemar p=0.0039)다. 더 높은 단독 결과인 REPLACE 대비는 +3건(p=0.25)이다. 출처 제외에서 11건의 교체는 정오를 바꾸지 않았다. 원본 포함에서는 제안이 없었다. 세 조건을 통과해 이제 별도 합성 점검을 진행한다. 이 비교는 단독 방법의 결과를 이미 본 조정 자료에서 이루어졌다.
+
+| 조건 | 동결 목록 SHA-256 | BANDS와의 대조 SHA-256 |
+|---|---|---|
+| 원본 포함 | `fa23e7f9c54466c96d8e5ed29c3835190525771efa026af7873c5f51b076a4cd` | `d1d1a3b01d1cab1566c25c3bbcee31bace7b25a720c80ee090c191c7501bf25c` |
+| 한 원본 제외 | `2043565ae8f2b570a248b19bc61cb1072c95cc36a3a67f890ba48638f8f2730a` | `fd1611c07460f942648cd7143de5bf3f6f625a5c819727d3bf9d98512d243b49` |
+| 출처 제외 | `45aeca7e98dea93ad491e2d733ab3bc3cda339079d0453289dee4f2411279fb8` | `fa46f5f9f6bfc64b865022275822f3910a020f05e2cd09f3163a923100735ada` |
+
+```bash
+for bank in full miss cross; do
+    bash "$repo/scripts/ensemble_study.sh" test "$bank" 1 ensemble || exit 1
+done
+```
