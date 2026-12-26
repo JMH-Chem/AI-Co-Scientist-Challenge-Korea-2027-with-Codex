@@ -803,3 +803,16 @@ python scripts/observe_replay.py retry "$checkout" "$archives" "$inputs" "$nativ
     "$new_directory" "$report" --workers 2
 # J BANDS까지는 첫 인수를 bands로 바꾸고 새 경로를 따로 쓴다.
 ```
+
+## 기존 선택 모듈과 신경망의 회귀 시험
+
+[CPU 회귀 시험](../scripts/check_refit.sh)에 들어 있지 않은 두 묶음도 따로 확인했다. 기본 연구 환경에 추가 설치하지 않고 [기존 버전 목록](../requirements-cpu.txt)의 해당 의존성을 별도 경로에 두었다. Dara-XRD 1.3.0과 Ray 2.61.0을 포함한 환경에서 [기본 모듈](../tests/test_core.py)의 직접 회절, 원소 조회, 구조 대응, 검색과 정련 후보 선택 5개가 통과했다. 마지막 시험은 BGMN 실행 파일로 새 정련을 수행하는 시험은 아니다.
+
+PyTorch 2.10.0+cpu, PyTorch Lightning 2.6.6, torch-geometric 2.6.1과 [PhaseDifformer의 고정 코드](https://github.com/quantumbeam/PhaseDifformer/tree/8bfeb7cac5eb3149b020ea30b1eecb13457bd12e)에서 Model·Config·Loss를 사용했다. [유도 및 비유도 추론의 캐시](../tests/test_phase.py) 한 시험에서 두 경로 모두 원래 계산과 허용오차 0으로 일치했다. 새 학습이나 정답에 대한 추가 채점은 없었다. [원래 전체 환경](reproduce.md)에서 같은 두 시험을 실행하는 명령은 다음과 같다.
+
+```bash
+# 지정 커밋의 PhaseDifformer가 있는 전용 작업 경로에서 실행한다.
+for name in core phase; do
+    PYTHONPATH="$repo" work/bin/python -m unittest discover -s "$repo/tests" -p "test_$name.py" -v
+done
+```
