@@ -12,6 +12,7 @@ import sqlite3
 import time
 from collections import Counter, defaultdict
 from contextlib import closing
+from functools import partial
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -46,7 +47,7 @@ def retain(heap, priority, data):
         heapq.heapreplace(heap, entry)
 
 
-def describe(row, *, symprec=SYMPREC):
+def describe(row, *, symprec=SYMPREC, monoclinic=False):
     numbers, positions, cell = decode(row)
     if not 1 <= len(numbers) <= 64 or not 1 <= len(set(numbers)) <= 4:
         return "size"
@@ -57,7 +58,7 @@ def describe(row, *, symprec=SYMPREC):
     if info is None:
         return "symmetry"
     sg = int(info.number)
-    if not 16 <= sg <= 194:
+    if not (3 <= sg <= 15 if monoclinic else 16 <= sg <= 194):
         return "other_system"
     a, x, sites = info.std_lattice, info.std_positions % 1, info.std_types
     if (
@@ -119,16 +120,29 @@ def eligible(db, mask, counts, omitted):
         yield i, row
 
 
-def classify(task):
+def classify(task, *, monoclinic=False):
     i, row = task
-    outcome = describe(row)
+    outcome = describe(row, monoclinic=monoclinic)
     if isinstance(outcome, str):
         return outcome
     key, data = outcome
     return key, order(i), data
 
 
-def extract(db_path, mask_path, output, workers):
+def representative(model, i, *, monoclinic=False):
+    if monoclinic:
+        from pxrd.prototypes import mono_sources
+
+        if model["family"] != "oblique":
+            raise ValueError("expected monoclinic geometry")
+        changed = mono_sources.condition(model)
+        mono_sources.metric(changed["cell"])
+        fields = {k: changed[k] for k in ("family", "cell", "frac", "sites")}
+        return dict(fields, identifier=f"inclined-{i:06}")
+    return dict(model, identifier=f"wyckoff-{i:06}")
+
+
+def extract(db_path, mask_path, output, workers, *, monoclinic=False):
     start = time.monotonic()
     if workers < 1 or output.exists():
         raise ValueError("expected positive worker count and new output")
@@ -150,7 +164,8 @@ def extract(db_path, mask_path, output, workers):
         closing(sqlite3.connect(uri, uri=True, check_same_thread=False)) as db,
     ):
         jobs = eligible(db, mask, counts, omitted)
-        for j, record in enumerate(pool.imap(classify, jobs, chunksize=100), 1):
+        classify_row = partial(classify, monoclinic=monoclinic)
+        for j, record in enumerate(pool.imap(classify_row, jobs, chunksize=100), 1):
             if isinstance(record, str):
                 stats[record] += 1
             else:
@@ -165,7 +180,7 @@ def extract(db_path, mask_path, output, workers):
     retained = sum(map(len, selected.values()))
     for key, heap in sorted(selected.items()):
         for model in choose(key, heap, stats):
-            models.append(dict(model, identifier=f"wyckoff-{len(models):06}"))
+            models.append(representative(model, len(models), monoclinic=monoclinic))
     if not models:
         raise ValueError("empty collection")
     summary = dict(
@@ -191,12 +206,13 @@ def extract(db_path, mask_path, output, workers):
     print(summary, hashlib.sha256(data).hexdigest(), flush=True)
 
 
-def read(path, pin):
+def read(path, pin, *, monoclinic=False):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != pin:
         raise ValueError("changed Wyckoff geometry")
     doc = json.loads(data)
     meta, models = doc["summary"], doc["models"]
+    prefix = "inclined" if monoclinic else "wyckoff"
     if (
         meta["database"] != DB
         or meta["mask"] != MASK
@@ -209,7 +225,8 @@ def read(path, pin):
         or len(models) != meta["eligible"]
         or any(
             set(m) != {"family", "cell", "frac", "sites", "identifier"}
-            or m["identifier"] != f"wyckoff-{i:06}"
+            or m["identifier"] != f"{prefix}-{i:06}"
+            or m["family"] not in (("oblique",) if monoclinic else ("ortho", "axial"))
             for i, m in enumerate(models)
         )
         or Counter(m["family"] + str(len(set(m["sites"]))) for m in models) != meta["counts"]
@@ -228,5 +245,6 @@ if __name__ == "__main__":
     p.add_argument("mask", type=Path)
     p.add_argument("output", type=Path)
     p.add_argument("--workers", type=int, default=1)
+    p.add_argument("--monoclinic", action="store_true", help="select only space groups 3-15")
     args = p.parse_args()
-    extract(args.bank, args.mask, args.output, args.workers)
+    extract(args.bank, args.mask, args.output, args.workers, monoclinic=args.monoclinic)

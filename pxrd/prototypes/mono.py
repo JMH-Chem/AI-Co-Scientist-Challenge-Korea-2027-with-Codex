@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import defaultdict
 from itertools import permutations
+from types import SimpleNamespace
 
 import numpy as np
 import pxrd_rings
@@ -60,16 +61,35 @@ def block(motifs):
     return cells.Block(motifs, np.array(meta), offsets, np.concatenate(raw))
 
 
-def initialize(path):
-    global library
+def blocks(items):
+    groups = defaultdict(list)
+    for item in items:
+        motif = decorate.from_json(item)
+        groups[motif.arity].append(motif)
+    return {k: block(motifs) for k, motifs in sorted(groups.items())}
+
+
+def original(path):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != mono_sources.DIGEST:
         raise ValueError("unregistered monoclinic library")
-    groups = defaultdict(list)
-    for item in json.loads(data)["models"]:
-        motif = decorate.from_json(item)
-        groups[motif.arity].append(motif)
-    library = {k: block(motifs) for k, motifs in sorted(groups.items())}
+    return json.loads(data)["models"]
+
+
+def initialize(path):
+    global library
+    library = blocks(original(path))
+
+
+def independent(path, extra, pin):
+    """Give each monoclinic source its own quota, preserving TILT order."""
+    from pxrd.prototypes import wyckoff
+
+    items = wyckoff.read(extra, pin, monoclinic=True)
+    return tuple(
+        SimpleNamespace(proposals=proposals, library=blocks(group))
+        for group in (original(path), items)
+    )
 
 
 def settings(results):
