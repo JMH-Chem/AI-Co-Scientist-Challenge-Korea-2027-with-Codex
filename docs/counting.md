@@ -60,3 +60,12 @@ python -m pxrd.refit.counting counting --freeze "$draw" "$primary" "$ensemble" "
 (cd xdb && python -W ignore -m pxrd.refit.counting ../counting --score "$frozen" --workers 2) \
     > counting/score.json
 ```
+
+## 두 조건의 결과를 비교하는 화면
+
+[집계 검사](../pxrd/refit/counting_report.py)는 두 측정을 짝지은 상태로 각 층의 아홉 가지 득실 빈도를 사용한다. 표본별 자료 없이 주 지표와 두 보조 지표의 구간을 다시 계산하고 각 측정의 득실 수와 일치해야 화면을 만든다. 분모, 가린 상의 수, 음수 칸, 방법별 동일 시료의 정오 교차표, 미등록 입력과 재출력 금지도 [시험](../tests/test_counting.py)했다. [화면](../pxrd/refit/counting_report.html)의 주 비교는 고정했다. 아래에서 집단, 상 수와 판정 단위를 바꾸고 같은 시료를 두 번 모두 맞혔는지 살펴볼 수 있다. CSV에는 부분집합별 집계만 있다. 두 조건과 서로 겹치는 집단을 합산해서는 안 된다.
+
+```bash
+# 고정한 집계 파일의 해시만 사용한다.
+python -m pxrd.refit.counting_report "$score_sha" counting.html
+```

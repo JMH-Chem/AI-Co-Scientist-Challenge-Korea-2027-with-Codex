@@ -185,6 +185,7 @@ def effect(joint, totals):
             interval_pp=interval(trials[:, 1] - trials[:, 0], n),
         ),
         paired_histogram=[dict(low=lo, high=hi, n=histogram[lo, hi]) for lo, hi in support],
+        strata={key: [joint[key][pair] for pair in support] for key in expected},
     )
 
 

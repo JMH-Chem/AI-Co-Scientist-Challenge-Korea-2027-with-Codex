@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PXRD · 같은 시료를 두 번 측정하면</title>
+<style>
+:root{--ink:#172d45;--muted:#505f71;--light:#f3f5f7;--line:#d5dfe6;--teal:#007465;--clay:#aa4821;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);color:var(--ink);font:16px/1.55 system-ui,"Noto Sans CJK KR",sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{max-width:1030px;margin:auto;padding:42px 25px}
+p,h1,h2,h3{margin:0}h1{font-size:clamp(28px,4.6vw,42px);line-height:1.24;margin:8px 0 14px;letter-spacing:-.045em}
+h2{font-size:22px;letter-spacing:-.035em;line-height:1.4}h3{font-size:17px}
+header p{max-width:810px;color:var(--muted)}.cap{color:var(--teal);font-weight:730;letter-spacing:.04em;font-size:14px}
+section,details{background:var(--paper);border:1px solid var(--line);padding:24px;border-radius:12px;margin:19px 0}
+small,.hint{color:var(--muted);font-size:14px} .hint{margin-top:8px}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.lead{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:12px;margin:18px 0 13px}
+.stat{border-left:3px solid var(--line);padding:3px 12px}
+.stat:first-child{border-color:var(--teal)}
+.stat strong{display:block;font-size:clamp(22px,3.3vw,32px);line-height:1.3;margin:5px 0}
+.stat small{display:block}
+select,button{color:var(--ink);background:#fff;min-height:42px;padding:7px 13px;border:1px solid #acbac7;border-radius:8px;font:inherit;cursor:pointer;max-width:100%}
+button{background:var(--ink);color:#fff;font-size:14px;font-weight:bold}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #bd7728;outline-offset:3px}
+.form{display:flex;flex-wrap:wrap;gap:14px;margin:18px 0 12px;align-items:flex-end}
+label{display:grid;gap:5px;font-size:14px;font-weight:650}select{font-size:15px;font-weight:500}
+.key{display:flex;flex-wrap:wrap;gap:5px 17px;font-size:14px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+i{display:inline-block;width:10px;height:10px;border-radius:2px}.lo{background:var(--clay)}.hi{background:var(--teal)}
+.row{display:grid;grid-template-columns:121px 1fr minmax(85px,auto);align-items:center;gap:10px;border-bottom:1px solid #e7ebee;padding:13px 0}
+.row:last-child{border:0}.row b{font-size:14px}.chart{display:grid;grid-template-columns:1fr 154px;align-items:center;gap:6px 12px;font-size:14px;text-align:right}
+.track{background:#edf1f4;height:11px;position:relative;border-radius:2px;overflow:hidden}.track>div{height:100%}
+.delta{font-size:14px;text-align:right;font-weight:700}
+.positive{color:var(--teal)}.negative{color:var(--clay)}
+.focus{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:14px}
+table{width:100%;text-align:center;border-collapse:collapse;table-layout:fixed;margin:12px 0}
+td,th{border:1px solid var(--line);padding:9px 2px;font-size:14px}
+td{font-weight:670}th{background:#f5f7f8;font-weight:560;line-height:1.34}
+summary{cursor:pointer;font-weight:bold}
+details p{margin-top:11px}
+code{display:block;font-size:12px;overflow-wrap:anywhere;word-break:break-all;color:var(--muted)}
+@media(max-width:770px){
+ main{padding:25px 14px}.lead{grid-template-columns:1fr}.stat{padding:5px 10px}.stat strong{font-size:26px}
+ section,details{padding:18px}.focus{grid-template-columns:1fr;gap:15px}
+ .row{grid-template-columns:1fr auto;gap:5px}.chart{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(20px,1fr) auto}
+ .form{gap:9px}label{min-width:0}th,td{font-size:13px;padding:9px 2px}
+}
+@media(max-width:450px){
+ label{width:100%}main{padding:21px 10px}section,details{padding:14px}
+ .chart,.delta,.key{font-size:13px}.track{height:9px}h2{font-size:20px}
+}
+@media print{body{background:white}main{padding:0}section,details{break-inside:avoid}button{display:none}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="cap">PXRD 연구 &nbsp; / &nbsp; J 공개 DB &nbsp; / &nbsp; 별도 합성 검증</div>
+<h1>같은 시료를 두 번 측정하면</h1>
+<p>시료 600개의 구조, 조성, 혼합비와 기기 설정을 그대로 두고 기대 계수만 400과 6,400으로 바꿨습니다. 각 곡선은 독립적인 포아송 잡음을 포함합니다. 추론기는 짝 정보를 받지 않았습니다.</p></header>
+<section aria-labelledby="primary">
+<div class="cap">한 원본이 빠진 480쌍 &nbsp; · &nbsp; 정해 둔 주 비교</div>
+<h2 id="primary">완전 정답률 차이 &nbsp; ENSEMBLE − BANDS</h2>
+<div id="lead" class="lead"></div>
+<p id="context"></p>
+<p class="hint">표시된 구간은 조성 수록 여부와 실제 상 수를 유지하면서 시료 단위로 10,000회 복원추출한 95% 구간입니다. 주 비교는 6,400계수에서의 차이입니다. 방법 간 차이의 변화는 높은 계수에서 낮은 계수의 차이를 뺀 값입니다. 두 측정을 각각 독립 표본으로 세지 않았습니다.</p>
+</section>
+<section>
+<div class="top"><h2>측정 조건별 복원율</h2><button id="download" type="button">집계 CSV 저장</button></div>
+<div class="form">
+<label>원본 수록 여부<select id="group"><option value="missing">한 원본이 빠짐</option><option value="related">같은 조성만 있음</option><option value="unseen">조성도 없음</option><option value="common">모든 원본이 있음</option><option value="hidden-weak">가린 상 높이가 10% 미만</option><option value="all">전체 시료</option></select></label>
+<label>실제 상 수<select id="depth"><option value="">모든 상 수</option><option value="1">1상</option><option value="2">2상</option><option value="3">3상</option><option value="4">4상</option></select></label>
+<label>측정 기준<select id="metric"><option value="full">시료 완전 정답</option><option value="matches">개별 정답 상</option><option value="hidden">가린 상</option></select></label>
+</div>
+<div class="top"><div id="n" aria-live="polite"></div><div class="key"><span><i class="lo"></i>400계수</span><span><i class="hi"></i>6,400계수</span><span>차이 &nbsp; 높은 쪽 − 낮은 쪽</span></div></div>
+<div id="rates"></div>
+<p id="guide" class="hint"></p>
+</section>
+<section>
+<div class="top"><h2>같은 시료에서 정답이 바뀐 방향</h2>
+<label>방법<select id="arm"></select></label></div>
+<div class="focus">
+<div><h3 id="sub"></h3><table id="agreement"></table>
+<p id="net" class="hint" aria-live="polite"></p></div>
+<div><h3>두 방법의 득실이 어떻게 겹쳤나</h3>
+<table id="joint"></table>
+<p class="hint">위 주 비교의 480쌍으로 고정했습니다. 얻음은 BANDS만 틀린 경우, 잃음은 ENSEMBLE만 틀린 경우입니다. 같음은 두 방법이 모두 맞히거나 모두 틀린 경우입니다.</p></div>
+</div>
+</section>
+<details>
+<summary>측정 단위와 검증 기록</summary>
+<p>기대 계수는 배경을 제외한 최대 회절 신호 기준입니다. 두 관측은 각각 최댓값으로 정규화했습니다. 실제 기기의 측정 시간이나 공식 개발용 점수에 그대로 적용할 수 없습니다.</p>
+<p>완전 정답은 상 수가 같고 모든 상이 일대일로 대응한 시료입니다. 가린 상은 공개 DB J에 해당 구조가 없는 상입니다. 숨긴 상이 매우 약한 집단은 가장 강한 성분의 10% 미만으로 정의했습니다. 선택 가능한 부분집합들은 겹치므로 합산하지 않습니다.</p>
+<p>원본 1,200개는 앞선 기약 조성 54,412개를 제외한 뒤 골랐습니다. 익명 원형이나 결정 유형까지 완전히 다르다는 보장은 없습니다. 방법별 짝지은 정오 표는 선택한 시료 집단의 완전 정답만 셉니다.</p>
+<p>예측 동결 SHA-256<code id="frozen"></code></p>
+<p>집계 SHA-256<code id="digest"></code></p>
+</details>
+</main>
+<script type="application/json" id="reported">__DATA__</script>
+<script>
+"use strict";
+const el = name=>document.getElementById(name);
+const data=JSON.parse(el("reported").textContent);
+const [low,high]=[data.groups["400"],data.groups["6400"]], e=data.effect;
+const text=(name,value)=>{el(name).textContent=value};
+const signed=x=>(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(2);
+const delta=x=>signed(x)+"%p";
+const pct=(num,den)=>(100*num/den).toFixed(2)+"%";
+const n=x=>(x>0?"+":"")+x;
+const tag=(name,val)=>"<"+name+">"+val+"</"+name+">";
+function table(id,heading,columns,rows,values){
+  const max=Math.max(1,...values.flat());
+  let out="<thead><tr><th>"+heading+"</th>"+columns.map(v=>'<th scope="col">'+v+"</th>").join("")+"</tr></thead><tbody>";
+  rows.forEach((v,i)=>{
+    out+='<tr><th scope="row">'+v+"</th>"+values[i].map(x=>'<td style="background:rgba(0,116,101,'+(0.23*x/max)+')">'+x+"</td>").join("")+"</tr>";
+  });
+  el(id).innerHTML=out+"</tbody>";
+}
+function summary(){
+ const block=(name,r)=>'<div class="stat">'+tag("h3",name)+tag("strong",delta(r.pp))+
+   tag("small",n(r.difference)+"건 · "+r.n+"쌍")+
+   tag("small","95% 구간 "+r.interval_pp.map(signed).join(" ~ ")+"%p")+"</div>";
+ el("lead").innerHTML=block("6,400계수 · 주 비교",e.primary)+block("400계수",e.low)+block("방법 간 차이의 변화",e.interaction);
+ const r=e.primary;
+ text("context","높은 계수에서 BANDS "+high.missing.BANDS+"건, ENSEMBLE "+high.missing.ENSEMBLE+"건을 맞혔습니다. 얻음 "+r.gain+"건, 잃음 "+r.loss+"건입니다. 양측 정확 McNemar p="+Number(r.p.toPrecision(4))+".");
+ text("digest",data.sha256);text("frozen",data.frozen);
+ data.arms.forEach(a=>el("arm").add(new Option(a,a)));el("arm").value="ENSEMBLE";
+ const labels=["얻음","같음","잃음"],v=[1,0,-1];
+ table("joint","400 ↓<br>6,400 →",labels,labels,v.map(l=>v.map(h=>e.paired_histogram.find(t=>t.low===l&&t.high===h).n)));
+ if(!low["hidden-weak"])el("group").querySelector('option[value="hidden-weak"]').disabled=true;
+}
+function update(){
+ const g=el("group").value,d=el("depth"),m=el("metric"),a=el("arm").value;
+ d.disabled=["all","hidden-weak"].includes(g);
+ if(d.disabled)d.value="";
+ const option=m.querySelector('option[value="hidden"]');
+ option.disabled=["common","all"].includes(g);
+ if(m.value==="hidden"&&option.disabled)m.value="full";
+ const group=g+(d.value?"-"+d.value:""),x=low[group],y=high[group],mid=m.value;
+ const den=mid==="matches"?x.phases:x.n;
+ text("n",x.n+"쌍 · "+(mid==="matches"?"정답 상 "+den+"개":mid==="hidden"?"가린 상 "+den+"개":"시료 단위"));
+ const bar=(v,style)=>'<div class="track"><div class="'+style+'" style="width:'+(100*v/den)+'%"></div></div><div class="rate">'+v+" / "+den+" · "+pct(v,den)+"</div>";
+ el("rates").innerHTML=data.arms.map(arm=>{
+   const k=arm+(mid==="full"?"":"_"+mid),diff=y[k]-x[k];
+   return '<div class="row"><b>'+arm+'</b><div class="chart">'+bar(x[k],"lo")+bar(y[k],"hi")+'</div><div class="delta '+(diff>0?"positive":diff<0?"negative":"")+'">'+delta(100*diff/den)+"</div></div>";
+ }).join("");
+ text("guide",mid==="matches"?"참조 구조 중 제출한 구조와 일대일로 대응한 상을 셉니다.":"같은 시료 집단을 두 계수에서 각각 평가했습니다. 개별 방법의 변화와 위의 방법 간 비교를 구분합니다.");
+ const t=data.agreement[group][a];
+ text("sub",a+" · 선택한 "+x.n+"쌍의 완전 정답");
+ table("agreement","400 ↓<br>6,400 →",["정답","오답"],["정답","오답"],[[t.both,t.low_only],[t.high_only,t.neither]]);
+ text("net","높은 계수에서만 맞힌 경우 "+t.high_only+"건, 낮은 계수에서만 맞힌 경우 "+t.low_only+"건으로, 순변화는 "+n(t.high_only-t.low_only)+"건입니다.");
+}
+function download(){
+ const keys=["n","phases"],fields=["","_matches","_hidden","_gain","_loss"];
+ const lines=[["group","arm",...keys,...["400","6400"].flatMap(c=>fields.map(f=>c+ (f||"_ok"))),"both","low_only","high_only","neither"]];
+ Object.keys(low).sort().forEach(group=>data.arms.forEach(arm=>{
+  const pair=data.agreement[group][arm];
+  lines.push([group,arm,...keys.map(k=>low[group][k]),...[low,high].flatMap(d=>fields.map(f=>d[group][arm+f])),pair.both,pair.low_only,pair.high_only,pair.neither]);
+ }));
+ const blob=new Blob([lines.map(r=>r.join(",")).join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"});
+ const a=document.createElement("a");a.download="pxrd-counting.csv";a.href=URL.createObjectURL(blob);a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+summary();update();
+["group","depth","metric","arm"].forEach(name=>el(name).addEventListener("change",update));
+el("download").addEventListener("click",download);
+</script>
+</body>
+</html>

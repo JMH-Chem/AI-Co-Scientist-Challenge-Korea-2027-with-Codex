@@ -1,6 +1,7 @@
 """Exercise paired inference boundaries and precision estimates on artificial data."""
 
 import hashlib
+import json
 import tempfile
 import unittest
 from collections import Counter
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 from pxrd.prototypes import bands
 from pxrd.refit import counting as c
+from pxrd.refit import counting_report as report
 from pxrd.refit.lineup import digest
 
 ARMS = (*c.PRIMARY, "ENSEMBLE")
@@ -138,3 +140,53 @@ class CountingTests(unittest.TestCase):
         results[-1] = results[0]
         with self.assertRaisesRegex(ValueError, "unmatched"):
             c.aggregate(results, pairs, ARMS)
+
+
+def example_report():
+    results, pairs = example()
+    for _, row in results:
+        for arm in ARMS:
+            for suffix in ("", "_matches", "_hidden", "_gain", "_loss"):
+                row.setdefault(arm + suffix, 0)
+    raw = dict(frozen="a" * 64, **c.aggregate(results, pairs, ARMS))
+    return json.loads(json.dumps(raw))
+
+
+class CountingReportTests(unittest.TestCase):
+    def test_aggregate_recomputes_intervals_without_pairs(self):
+        data = example_report()
+        self.assertEqual(report.audit(data)["arms"], ARMS)
+        data["effect"]["primary"]["interval_pp"][1] += 0.1
+        with self.assertRaisesRegex(ValueError, "paired estimates"):
+            report.audit(data)
+
+    def test_stratum_disagrees_with_marginal_counts(self):
+        data = example_report()
+        table = data["effect"]["strata"]["related-1"]
+        table[-1] -= 1
+        table[0] += 1
+        with self.assertRaisesRegex(ValueError, "margins"):
+            report.audit(data)
+
+    def test_pair_margins_and_nonnegative_counts(self):
+        data = example_report()
+        data["agreement"]["missing"]["ENSEMBLE"]["both"] -= 1
+        with self.assertRaisesRegex(ValueError, "agreement"):
+            report.audit(data)
+        data = example_report()
+        data["groups"]["6400"]["missing"]["BANDS_hidden"] = -1
+        with self.assertRaisesRegex(ValueError, "fields"):
+            report.audit(data)
+
+    def test_html_requires_registered_score_and_fresh_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "score.json"
+            out = Path(tmp) / "report.html"
+            path.write_text(json.dumps(example_report()))
+            with self.assertRaisesRegex(ValueError, "unregistered"):
+                report.render(path, "a" * 64, out)
+            report.render(path, digest(path), out)
+            self.assertIn(digest(path), out.read_text())
+            self.assertNotIn("__DATA__", out.read_text())
+            with self.assertRaises(FileExistsError):
+                report.render(path, digest(path), out)
