@@ -63,6 +63,7 @@ RUNS.update(
     BANDS=("bands", ""),
     TILT=("tilt", ""),
     REPLACE=("replace", ""),
+    ENSEMBLE=("ensemble", ""),
     COMBINED=("combined", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),

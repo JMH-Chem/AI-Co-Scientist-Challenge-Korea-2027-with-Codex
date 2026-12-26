@@ -42,6 +42,7 @@ VARIANTS = (
     "bands",
     "tilt",
     "replace",
+    "ensemble",
     "combined",
     "edit",
 )

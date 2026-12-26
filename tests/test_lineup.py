@@ -60,6 +60,7 @@ class LineupTest(unittest.TestCase):
             "BANDS",
             "TILT",
             "REPLACE",
+            "ENSEMBLE",
             "COMBINED",
         ):
             self.assertNotIn(method, PRIMARY)
