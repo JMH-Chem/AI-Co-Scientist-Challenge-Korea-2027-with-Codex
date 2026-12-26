@@ -72,3 +72,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 symprec || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+기존 생성 상 두 건에서 높은 편차를 확인해 대칭 원형 18개를 적합하고 12개를 선별했다. 공개 기준을 통과한 두 후보가 기존 생성 상과의 비교를 넘지 못했다. 최종 1~4상 정답은 594·197·195·195건으로 1,181/1,200건이다. 최종 결정 SHA-256은 BANDS와 같은 `35f073b711e3f109a7f728e67cbf84d74590a7fa4fc7dc59458c072a4780f62e`이며 동결 목록은 `45c1e04253fd0ce403b8d31b52dd38d7c6cf1ae2ab213e16d7732c3ff0e286f2`다.
