@@ -91,7 +91,7 @@ def decide(old, fit, level, log, base, proposal, label, stats):
     return result, stats
 
 
-def control(logs, base, proposals):
+def control(logs, base, proposals, *, validator=validate):
     """Construct the ceiling control from exactly the same search and winner."""
     if not base or list(proposals) != list(base) or base.keys() != logs.keys():
         raise ValueError("inconsistent observations")
@@ -99,7 +99,7 @@ def control(logs, base, proposals):
     for sid, previous in base.items():
         item = proposals[sid]
         validate_decisions(logs[sid], previous)
-        if previous == item or not validate(logs[sid], previous, item):
+        if previous == item or not validator(logs[sid], previous, item):
             result[sid] = previous
         else:
             result[sid] = item
@@ -110,8 +110,14 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ("log", "baseline", "proposal", "output"):
         parser.add_argument(field, type=Path)
+    parser.add_argument("--replace", action="store_true", help="check public replacements")
     args = parser.parse_args()
-    records = control(read(args.log), read(args.baseline), read(args.proposal))
+    validator = validate
+    if args.replace:
+        from pxrd.prototypes import replace
+
+        validator = replace.validate
+    records = control(read(args.log), read(args.baseline), read(args.proposal), validator=validator)
     with args.output.open("x") as f:
         for key, record in records.items():
             print(json.dumps([key, record], separators=(",", ":"), allow_nan=False), file=f)

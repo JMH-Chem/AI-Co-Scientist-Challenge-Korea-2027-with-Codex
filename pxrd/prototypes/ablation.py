@@ -49,7 +49,7 @@ def supported(drop):
     return drop["delta"] >= TOTAL and drop["outside"] >= REST
 
 
-def weakest(y, db, rows):
+def weakest(y, db, rows, *, record_fit=False):
     scan = confirm.setup(y, db)
     options = []
     for split in (False, True):
@@ -58,7 +58,14 @@ def weakest(y, db, rows):
     fit = min(options, key=lambda f: f.dev + prior(f.shape))
     drops = [measure(scan, fit, i) for i in range(len(rows))]
     index = selected(fit, drops)
-    return None if index is None else (index, drops[index])
+    if index is None:
+        return None
+    drop = drops[index]
+    if record_fit:
+        drop = dict(
+            drop, position=index, raw_dev=float(fit.dev), amplitude=float(fit.amplitudes[index])
+        )
+    return index, drop
 
 
 def requests(db, rows, removed, elements):
@@ -78,7 +85,7 @@ def requests(db, rows, removed, elements):
     return parents, complete.supports(frozenset(elements), groups, held)
 
 
-def ablation(y, db, log, elements, base, *, generator):
+def ablation(y, db, log, elements, base, *, generator, wide=False):
     validate_decisions(log, base)
     if base["model"] is not None or base["dev"] <= adequacy.LIMIT:
         return base, Counter(preserved=1)
@@ -90,7 +97,7 @@ def ablation(y, db, log, elements, base, *, generator):
     if fit.dev + prior(fit.shape) <= adequacy.LIMIT:
         return base, stats
     stats["reopened"] = 1
-    choice = weakest(y, db, rows)
+    choice = weakest(y, db, rows, record_fit=wide)
     if choice is None:
         return base, stats
     index, drop = choice
@@ -117,9 +124,12 @@ def ablation(y, db, log, elements, base, *, generator):
     proposal, details = window.propose(y, db, level, base, options, protect_window=True)
     stats.update(details)
     label, final = adequacy.decision(log, base, proposal)
-    if label != "added":
+    if label == "added":
+        stats["adequate"] = 1
+    elif wide and label == "rejected":
+        final = proposal
+    else:
         return base, stats
-    stats["adequate"] = 1
     new = final["model"]
     if tuple(new["parents"]) != parents or frozenset(new["elements"]) not in plans:
         raise ValueError("invalid substitution in ablation")
@@ -130,5 +140,11 @@ def ablation(y, db, log, elements, base, *, generator):
     next_drop = measure(revised, after, 0)
     if not supported(next_drop):
         return base, stats
+    result = dict(final, ablation={"old": drop, "new": next_drop})
+    if wide:
+        from pxrd.prototypes import replace
+
+        stats["supported"] += 1
+        return replace.verify(old, fit, log, base, result, label, stats)
     stats["added"] = 1
-    return dict(final, ablation={"old": drop, "new": next_drop}), stats
+    return result, stats

@@ -18,3 +18,14 @@
 ### 공존하는 공개 상을 바꾸지 않는 조건
 
 추론 코드의 원래 적합과 실제 제출 사이에는 차이가 있다. 합성 비교에서는 동결한 공개 적합의 행 조합을 쓴다. 개발용에서는 생성 구조를 쓰지 않을 때 [FB의 동결 행](../pxrd/prototypes/freeze.py)으로 바뀔 수 있다. REPLACE의 개발용 단계에서는 이 두 행 조합이 다르면 무조건 원래 BANDS를 보존한다. 공개 적합에서 한 상을 제외한 뒤 원래 제출과 다른 상까지 내는 경우를 방지한다. 이 조건은 REPLACE의 합성 조정 전에 정했다.
+
+## 구현과 검사
+
+[공통 실행기](../scripts/joint_study.sh)의 `replace`는 BANDS와 여섯 사전을 확인한다. 기존 [ABLATION](../pxrd/prototypes/ablation.py)에서 상 선택과 지표화 절차를 유지하고 [교체 검증](../pxrd/prototypes/replace.py)을 켠다. [대조 생성](../pxrd/prototypes/bands.py) 시 원래 시료 순서, 교체 위치와 공존 상, 이전과 이후의 기여도, 두 구간 밖의 근거와 좌표 비용을 검사한다. `final.jsonl`과 `ceiling.jsonl`을 모두 동결하고 그 뒤 BANDS 및 상한 대조에 대한 비교를 집계한다. [모형 시험](../tests/test_replace.py)에서 절대 한계의 경계값, 기여도와 구간 비용, FB에서 선택이 달라졌을 때 보존하는 조건 등을 확인했다.
+
+```bash
+# 공개 원형과 동결된 BANDS가 준비된 precision에서 실행한다.
+for bank in full miss cross; do
+  bash "$repo/scripts/joint_study.sh" tune "$bank" 1 replace || exit 1
+done
+```

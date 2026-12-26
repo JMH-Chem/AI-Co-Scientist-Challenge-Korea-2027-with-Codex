@@ -286,18 +286,32 @@ def residual(y, db, log, elements, base, *, generator):
 
 def worker(i):
     sid = ids[i]
+    if sid in preserve:
+        return sid, frozen[sid], Counter(public_changed=1)
     return sid, *solver(data[i], run.db, logs[sid], elements[i], frozen[sid], generator=family)
 
 
 def main(args):
-    global ids, elements, data, logs, frozen, family, solver
+    global ids, elements, data, logs, frozen, family, solver, preserve
     ids, elements, data = run.read(args.inputs)
     logs = read(args.fits)
     frozen = read(args.window)
     if not ids or set(ids) != logs.keys() or set(ids) != frozen.keys():
         raise ValueError("unmatched observations")
     solver = propose
-    if args.centering:
+    preserve = set()
+    if args.public is not None and not args.replace:
+        raise ValueError("the public fallback check is specific to REPLACE")
+    if args.replace:
+        from functools import partial
+
+        from pxrd.prototypes import ablation, replace
+
+        if args.public is not None:
+            preserve = replace.protected(frozen, read(args.public))
+        family = replace.libraries(args.library, *args.replace)
+        solver = partial(ablation.ablation, wide=True)
+    elif args.centering:
         from pxrd.prototypes import centering, ortho, variants
 
         rect, extra = args.centering
@@ -424,6 +438,14 @@ if __name__ == "__main__":
         metavar=("ORTHO", "EXTRA", "WYCKOFF"),
         help="exclude two bands",
     )
+    metrics.add_argument(
+        "--replace",
+        type=Path,
+        nargs=3,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF"),
+        help="require broad support when replacing a public component",
+    )
+    p.add_argument("--public", type=Path, help="preserve differing FB choices in REPLACE")
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")
