@@ -67,3 +67,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 wide || exit 1
 done
 ```
+
+## 원본 포함 별도 합성 점검
+
+1,200건 모두에서 기존 생성 상의 큰 편차 조건을 만족하지 않아 재탐색을 수행하지 않았다. BANDS와 WIDE의 정답은 모두 600·200·196·194건으로 합계 1,190건이었다. 동결 목록 SHA-256은 `aebb74246888f556ad44edb8850c497b1a2cbc23eae15b77db80f0a18dc05dbb`이고 두 방법에서 제출한 구조 조합은 전부 같았다.
