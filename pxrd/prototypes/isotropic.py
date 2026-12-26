@@ -48,12 +48,17 @@ def initialize(path):
 
 
 def proposals(co, elements, bank, limit=12):
+    return fixed_shape(co, elements, bank, limit, minimum=1)
+
+
+def fixed_shape(co, elements, bank, limit, *, minimum):
+    """Vary only the common scale during initial screening and indexing."""
     block = bank.get((len(elements), 1))
     if block is None:
         return []
     peaks, signal, noise = filter_signal(co, limit=24)
     data = cells.observations(peaks, signal, co.shape.width)
-    if not len(data):
+    if len(data) < minimum:
         return []
     q = np.ascontiguousarray(data[:, 0])
     numbers = sorted(SYMBOL.index(s) for s in elements)

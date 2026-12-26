@@ -111,7 +111,10 @@ def describe(raw, arity, stoich, sg):
     key = (sg, len(sites), tuple(sorted("".join(sorted(v)) for v in by_type.values())))
     metric = a / volume ** (1 / 3)
     model = dict(
-        family=family(sg), cell=metric.tolist(), frac=f.tolist(), sites=(sites - 1).tolist()
+        family="triclinic" if sg in (1, 2) else family(sg),
+        cell=metric.tolist(),
+        frac=f.tolist(),
+        sites=(sites - 1).tolist(),
     )
     # Shape statistic for the most central member within a key.
     lengths = np.linalg.norm(metric, axis=1)
@@ -137,10 +140,10 @@ def select(groups, limits=LIMITS):
     return models
 
 
-def collect(path, *, axial=False, monoclinic=False):
-    if axial and monoclinic:
+def collect(path, *, axial=False, monoclinic=False, triclinic=False):
+    if sum((axial, monoclinic, triclinic)) > 1:
         raise ValueError("choose a single symmetry scope")
-    minimum, maximum = (3, 15) if monoclinic else (16, 230)
+    minimum, maximum = (1, 2) if triclinic else (3, 15) if monoclinic else (16, 230)
     with path.open("rb") as src:
         if path.stat().st_size != SIZE or hashlib.file_digest(src, "sha256").hexdigest() != EDITION:
             raise ValueError("expected the pinned archive of anonymous Alexandria prototypes")

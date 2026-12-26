@@ -34,8 +34,10 @@ def descriptor(vector, model):
     return np.concatenate([vector / np.sqrt(3), np.sort(pairs) / np.sqrt(max(len(pairs), 1))])
 
 
-def diverse(items):
+def diverse(items, *, limit=LIMIT):
     """Start at the original median-nearest metric, then use farthest first."""
+    if limit < 1:
+        raise ValueError("at least one geometry per group")
     items = sorted(items, key=lambda row: row[0])
     if len(items) <= 1:
         return items
@@ -46,7 +48,7 @@ def diverse(items):
         raise ValueError("non-finite prototype geometry")
     selected = [centre]
     distance = np.full(len(items), np.inf)
-    while len(selected) < LIMIT:
+    while len(selected) < limit:
         delta = np.linalg.norm(feature - feature[selected[-1]], axis=1)
         distance = np.minimum(distance, delta)
         nxt = int(np.argmax(distance))

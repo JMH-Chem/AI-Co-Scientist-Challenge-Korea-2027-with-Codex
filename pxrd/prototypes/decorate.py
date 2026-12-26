@@ -15,7 +15,8 @@ from pxrd.prototypes.cubic import filter_signal
 from pxrd.refit.metric import Metric, optimize
 from pxrd.refit.strain import Conditional
 
-DIMENSION = {"cubic": 1, "axial": 2, "ortho": 3, "oblique": 3}
+# Number of scale parameters used for screening, before local metric refinement.
+DIMENSION = {"cubic": 1, "axial": 2, "ortho": 3, "oblique": 3, "triclinic": 1}
 AXIAL = np.diag([1.0, 1.0, -2.0]) / np.sqrt(6)
 ORTHO = np.diag([1.0, -1.0, 0.0]) / np.sqrt(2)
 XZ = np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 0.0], [1.0, 0.0, 0.0]]) / np.sqrt(2)
@@ -24,6 +25,9 @@ BASIS = {
     "axial": np.stack([np.eye(3), AXIAL]),
     "ortho": np.stack([np.eye(3), AXIAL, ORTHO]),
     "oblique": np.stack([np.eye(3), AXIAL, ORTHO, XZ]),
+    "triclinic": np.stack(
+        [np.eye(3), AXIAL, ORTHO, XZ, np.roll(XZ, 1, (0, 1)), np.roll(XZ, 2, (0, 1))]
+    ),
 }
 RADIUS = np.array([CovalentRadius.radius.get(s, 1.35) for s in SYMBOL])
 
@@ -121,6 +125,15 @@ class Model:
         v = abs(np.linalg.det(cell)) / len(self.motif.sites)
         if not 3.5 < v < 80:
             return False
+        if self.motif.family == "triclinic":
+            # A short translation can require a coefficient outside {-1, 0, 1}.
+            from pxrd.prototypes.contact_stats import measure
+
+            z = np.asarray(self.z)[self.motif.sites]
+            contacts = measure(z, self.motif.frac, cell)
+            return contacts is not None and all(
+                d >= 0.58 * (RADIUS[i] + RADIUS[j]) for (_, i, j), d in contacts.items()
+            )
         r = RADIUS[list(self.z)][self.motif.sites]
         pairs = self.motif.frac[:, None] - self.motif.frac
         pairs -= np.rint(pairs)
