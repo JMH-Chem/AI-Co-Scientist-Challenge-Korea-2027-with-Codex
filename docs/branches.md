@@ -19,3 +19,14 @@
 [실행기](../scripts/ensemble_study.sh)와 [생성 CIF·관측 원소 대조](../pxrd/prototypes/ensemble.py)는 ENSEMBLE과 공유한다. ENSEMBLE의 기존 한 원본 제외 조정 1,200건을 같은 동결 입력으로 다시 결합해 원래 결정과 바이트 단위로 대조했다. SHA-256은 `3aa9497d2a182fe038aa34c334e8dceae43b0c0b4ad17cf9b82ff63fc9c116a8`로 일치했다.
 
 [시험](../tests/test_branches.py)에서는 두 방법이 한 관측을 동시에 바꾸는 경우, 초기 공개 결정 보호, 증거·원소·관측 순서 변경, 전체 정답 수는 같으면서 얻음과 잃음이 달라지는 경우를 검사했다. 실행 시에는 세 쌍의 집계가 나온 뒤에만 상 수별·전체 정답 수의 등식과 얻음·잃음·변경 수의 합을 검증한다. 이 단계에는 BRANCHES의 실제 관측 결합이 없다. FINE이 두 합성 분할을 통과해야 실행한다.
+
+## 두 독립 결정의 합성 입력 확인
+
+[FINE](fine.md)과 [ENSEMBLE](ensemble.md)이 모두 여섯 조건을 통과했다. [두 방법의 동결 목록 12개](branches-inputs.sha256)와 각 목록에 든 파일을 확인했다. 합성 12행의 SHA-256은 `3c1366c396df54d8ba6e19a644a7c54f1b31995913b44b70e1e1b51edace41c4`이다. 사전 조건을 적용한 최소 통과 건수는 조정에서 원본 포함 1,181·한 원본 제외 688·출처 제외 460건, 별도 점검에서 각각 1,190·628·426건이다. 일부 자료의 대조 비교와 새 조성 계수 비교는 각각 따로 수행한다.
+
+```bash
+# precision 폴더에서 조정을 먼저 진행하고 조건을 만족할 때 test로 바꾼다.
+for bank in full miss cross; do
+    bash "$repo/scripts/ensemble_study.sh" tune "$bank" 1 branches || exit 1
+done
+```
