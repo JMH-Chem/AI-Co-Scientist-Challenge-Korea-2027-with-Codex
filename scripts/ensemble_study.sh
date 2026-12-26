@@ -14,6 +14,11 @@ bank=$2
 jobs=$3
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 pins="$repo/docs/$method-inputs.sha256"
+if [[ "$part" == replay ]]; then
+    # Replayed N manifests point to three earlier inputs under their standalone names.
+    if [[ "$bank" == n ]]; then pins="$repo/docs/$method-replay-n.sha256"; fi
+    part=predict
+fi
 if [[ "$part" == counting ]]; then
     [[ "$bank" == j && "$(realpath -e pxrd-challenge/inputs)" == "$(realpath -e ../inputs)" ]] || exit 2
     # The paired synthetic trial has separate pins and its own anonymous IDs.

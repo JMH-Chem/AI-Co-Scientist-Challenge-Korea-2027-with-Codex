@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt|replace) upstream=bands ;;
+    tilt|replace|ensemble) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -37,8 +37,9 @@ if [[ "$upstream" == bands ]]; then
     fi
 fi
 tag="$bank$arm"
+registered() {
 replayed=
-case "$tag" in
+case "$1" in
     jwyckoff)
         freeze=0baba32f560d93181779640f4aed0da4fae31ed0ba35ffab8645a626977a0fcd
         result=6e6d3d7965b13988df2556a8e3cd73d712a8651f43fea8ecadb3b313d27a00d2
@@ -66,6 +67,15 @@ case "$tag" in
         freeze=87ad83206d93a651aa350fe05946bad5640d470fc64b12a4b7b7b2c5423533a0
         result=7d7d97c626a5609d9616d03c3dd28583272ad50ec04515ce396fb3b2602bec8c
         zip=12374d28f628abf50c09d85eec0b5081cc7c0d8d4c35983c56f38a1f3225a890 ;;
+    jensemble)
+        freeze=db7d5b7fcf46c1d4357db83f29650ff9b41c7252b48cec107d0c25fd8b59118d
+        result=df0f7b373093950c396a393367d98e78d688a728196a961d9f29a6b06474fd1b
+        zip=38f330da3ac0ed3e040c85da9f1e4798c9b5a3d96e3f28f1bbeb2d60cfc0e5a2 ;;
+    nensemble)
+        replayed=93eb48263382b9761d2c5139d9763282f76d5511af70f1231e4be0d4f09f366c
+        freeze=edc979c7403bc8e7c26d14165b5ac9ba241f072154623c828dcf407a3a8c6417
+        result=e8186614aa50ae25d304d5ce06f69b99de653abaaeedb0aa4eb3c942a242342b
+        zip=a7db5f8e6dee8ba23e3294097207a3ee30b6909821bb5aad1c1d8b0a77c74ade ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
@@ -77,6 +87,8 @@ case "$tag" in
         zip=76d24dd109b8d0cc80fe6ac649b230325738cba7250e1d3cd70c1bee783351d7 ;;
     *) exit 2 ;;
 esac
+}
+registered "$tag"
 before="runs/${bank}${upstream}.sha256"
 out="$arm-$bank"
 for item in pxrd-challenge/reference "$out" "runs/$tag" "runs/$tag.sha256" "$tag.zip" "$tag.zip.partial"; do
@@ -100,16 +112,40 @@ done
 if [[ "$arm" == tilt ]]; then
     echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  ../precision/mono.json" | sha256sum --check --quiet -
 fi
-bash "$repo/scripts/joint_study.sh" predict "$bank" "$workers" "$arm"
-# Check the actual replay as written. Independently reproduce the original digest
-# by replacing exactly one verified upstream digest in memory, never in a file.
+parents=()
+case "$arm" in
+    ensemble) parents=(replace tilt) ;;
+esac
+links=
+if (( ${#parents[@]} )); then
+    for parent in "${parents[@]}"; do
+        registered "$bank$parent"
+        file="$parent-$bank/frozen.sha256"
+        printf '%s  %s\n' "${replayed:-$freeze}" "$file" "$result" "runs/$bank$parent.sha256" |
+            sha256sum --quiet --check -
+        links+=";${replayed:-$freeze}  $file=$freeze  $file"
+    done
+    registered "$tag"
+    bash "$repo/scripts/ensemble_study.sh" replay "$bank" "$workers" "$arm"
+else
+    bash "$repo/scripts/joint_study.sh" predict "$bank" "$workers" "$arm"
+fi
+# Compare the replay as written. Recover the historical digest by changing
+# each verified upstream digest exactly once in memory, never in a file.
 printf '%s  %s\n' "${replayed:-$freeze}" "$out/frozen.sha256" "$result" "runs/$tag.sha256" | sha256sum --quiet --check -
 sha256sum --quiet --check "$out/frozen.sha256"
 entry="  ${upstream}-$bank/frozen.sha256"
-canonical=$(awk -v observed="$source$entry" -v previous="$original$entry" '
-    $0 == observed { print previous; count++; next }
+canonical=$(awk -v mapping="$source$entry=$original$entry${links:-}" '
+    BEGIN {
+        n = split(mapping, row, ";")
+        for (i = 1; i <= n; i++) {
+            if (split(row[i], pair, "=") != 2 || pair[1] in expected) exit 2
+            expected[pair[1]] = pair[2]
+        }
+    }
+    $0 in expected { print expected[$0]; seen[$0]++; next }
     { print }
-    END { if (count != 1) exit 2 }
+    END { for (value in expected) if (seen[value] != 1) exit 2 }
 ' "$out/frozen.sha256" | sha256sum | cut -c1-64)
 [[ "$canonical" == "$freeze" ]] || exit 2
 python -m pxrd.refit.bundle "runs/$tag" "runs/$tag.sha256" "$tag.zip"

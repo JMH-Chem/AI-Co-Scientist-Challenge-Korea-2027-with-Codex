@@ -70,6 +70,12 @@ class OpenReview(unittest.TestCase):
         self.assertIn(observe.MONO, self.report()["missing"])
         self.assertTrue(self.report([mono])["accepted"])
         self.assertFalse(self.report([mono, line("/work/src/docs/tilt.md")])["accepted"])
+        parents = line("/work/src/docs/ensemble-inputs.sha256")
+        self.assertFalse(self.report([mono, parents])["accepted"])
+        self.config = observe.groups("ensemble", *roots)
+        self.assertTrue(self.report([mono, parents])["accepted"])
+        n_only = line("/work/src/docs/ensemble-replay-n.sha256")
+        self.assertFalse(self.report([mono, parents, n_only])["accepted"])
         with self.assertRaisesRegex(ValueError, "unknown"):
             observe.groups("last", *roots)
 

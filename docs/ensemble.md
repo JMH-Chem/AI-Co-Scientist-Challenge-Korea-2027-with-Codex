@@ -83,3 +83,19 @@ done
 ## 개발용을 결합하기 전 확인
 
 [REPLACE](replace.md)와 [TILT](tilt.md)의 J·N 각각의 [결정 해시](ensemble-inputs.sha256)를 고정했다. 네 건에서 입력 두 파일·BANDS 동결 목록과 결정·공개 적합·FB·해당 방법의 최종 결정이 일치함을 확인했다. 개발용 정오는 열지 않고 `bash "$repo/scripts/ensemble_study.sh" predict j 1 ensemble`과 N의 같은 절차로 한 시료에 하나의 완전한 결정만 선택한다.
+
+## 정답 대조 전 J와 N의 결합 결과
+
+| DB | 제안 합계 | 두 방법 모두 제안 | BANDS 유지 | REPLACE 결정 | TILT 결정 | 최종 생성 상을 쓴 시료 |
+|---|---:|---:|---:|---:|---:|---:|
+| J | 25 | 5 | 1,980 | 9 | 11 | 141 |
+| N | 23 | 4 | 1,981 | 9 | 10 | 143 |
+
+두 실행 모두 CPython 감시 시작 2회, 금지 접근 보고 0회였다. 아래는 제출 파일을 먼저 고정한 결과다. 두 방법의 제안이 겹치는 시료에서 서로 다른 CIF를 냈는지와 실제 정답이 바뀌었는지는 별도 문제다.
+
+| DB | 제출 목록 SHA-256 | ZIP SHA-256 |
+|---|---|---|
+| J | `df0f7b373093950c396a393367d98e78d688a728196a961d9f29a6b06474fd1b` | `38f330da3ac0ed3e040c85da9f1e4798c9b5a3d96e3f28f1bbeb2d60cfc0e5a2` |
+| N | `e8186614aa50ae25d304d5ce06f69b99de653abaaeedb0aa4eb3c942a242342b` | `a7db5f8e6dee8ba23e3294097207a3ee30b6909821bb5aad1c1d8b0a77c74ade` |
+
+[분리 재실행](../scripts/replay_motifs.sh)은 BANDS, REPLACE, TILT의 재실행 동결 목록을 각각 확인한다. [N 전용 목록](ensemble-replay-n.sha256)은 기존 [상위 경로명 차이](replay.md)를 정확히 전파해 예측한 해시만 허용한다. 일반 실행의 입력과 섞지 않는다. N의 세 줄에서 각각 한 번만 해시를 대체해 메모리에서 원래 목록의 SHA-256을 계산한다. 누락·반복·다른 경로나 순서 변경은 거부한다. J에서는 변경할 해시가 없다. J 전체 재실행은 [단사정계 사전까지 일곱 압축본](tilt.md)과 `ensemble` 또는 `ensemble-compact`를 쓴다.

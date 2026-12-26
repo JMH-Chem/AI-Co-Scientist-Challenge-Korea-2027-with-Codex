@@ -44,6 +44,9 @@ class RegisteredReplayTest(unittest.TestCase):
                 ["check-replace", root],
                 ["replace", root, inputs, "new", "1"],
                 ["replace-compact", root, inputs, "new", "2"],
+                ["check-ensemble", root],
+                ["ensemble", root, inputs, "new", "1"],
+                ["ensemble-compact", root, inputs, "new", "2"],
                 ["check-tilt", root],
                 ["tilt", root, inputs, "new", "1"],
                 ["tilt-compact", root, inputs, "new", "2"],
@@ -131,6 +134,40 @@ class RegisteredReplayTest(unittest.TestCase):
                         )
                         self.assertEqual(result.returncode == 0, valid)
                         self.assertEqual(manifest.read_text(), body)
+
+    def test_replay_checks_all_three_parents_exactly_once(self):
+        script = (ROOT / "scripts/replay_motifs.sh").read_text()
+        block = script[
+            script.index('entry="  ${upstream}-') : script.index("python -m pxrd.refit.bundle")
+        ]
+        names = ["bands", "replace", "tilt"]
+        observed, original = [
+            [letter * 64 + f"  {parent}-n/frozen.sha256" for letter, parent in zip(codes, names)]
+            for codes in ["abc", "def"]
+        ]
+        links = "".join(f";{x}={y}" for x, y in zip(observed[1:], original[1:]))
+        digest = hashlib.sha256(("\n".join(original) + "\n").encode()).hexdigest()
+        setup = (
+            f"set -euo pipefail; out=.; source={'a' * 64}; original={'d' * 64}; "
+            f"bank=n; upstream=bands; freeze={digest}; links='{links}'\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            manifest = Path(tmp) / "frozen.sha256"
+            for lines, success in [
+                (observed, True),
+                (observed[:2], False),
+                (observed + observed[2:], False),
+                ([*observed[:2], original[2]], False),
+                (list(reversed(observed)), False),
+            ]:
+                with self.subTest(lines=lines):
+                    contents = "\n".join(lines) + "\n"
+                    manifest.write_text(contents)
+                    result = subprocess.run(
+                        ["bash", "-c", setup + block], cwd=tmp, capture_output=True
+                    )
+                    self.assertEqual(result.returncode == 0, success)
+                    self.assertEqual(manifest.read_text(), contents)
 
     def test_tilt_cannot_reuse_previous_prediction(self):
         for bank in ("n", "j"):

@@ -6,8 +6,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
-    check|check-variants|check-bands|check-tilt|check-replace) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands|check-tilt|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -20,6 +20,7 @@ final=${mode%-compact}
 follow=()
 case "$final" in
     replace|check-replace) follow=(replace); final=bands ;;
+    ensemble|check-ensemble) follow=(replace tilt ensemble); final=bands ;;
     tilt|check-tilt) follow=(tilt); final=bands ;;
 esac
 if [[ "$mode" != check* ]]; then

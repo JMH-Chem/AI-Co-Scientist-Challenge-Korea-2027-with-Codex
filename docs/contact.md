@@ -86,3 +86,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/color_study.sh" test "$bank" 1 contact || exit 1
 done
 ```
+
+## 원본 포함 별도 합성 점검
+
+BANDS의 생성 상 2개에서 삭제 6·변경 6·채우기 6·두 궤도 변경 20개를 비교하고 26회 정밀 확인했다. 거리 검사 전후 모두 교체는 없었다. 양쪽 모두 600·200·196·194건, 합계 **1,190/1,200건 유지**다. 동결 목록 SHA-256은 `fd3c910bf8dd001973cfd0b64a9274a53b03c7dc7288df2bf43d4671cd50a665`, 세 비교의 공통 집계는 `6a101b94d1a00d129a65b808bbf0799fc3db7cca4583f051286212bdd8659084`다.

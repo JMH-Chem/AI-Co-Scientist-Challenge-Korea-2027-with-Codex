@@ -29,6 +29,7 @@ MONO = "pxrd-monoclinic-templates.tar.zst"
 RESOURCES = {
     "retry": ARCHIVES[:1],
     "bands": ARCHIVES,
+    "ensemble": (*ARCHIVES, MONO),
     "replace": ARCHIVES,
     "tilt": (*ARCHIVES, MONO),
 }
@@ -68,6 +69,8 @@ def groups(mode, repo, archives, inputs, dest, native, environment, runtime):
     if mode != "retry":
         for item in ("j-reindex-archives.sha256", "reindex-inputs.sha256"):
             exact[repo / "docs" / item] = "pins"
+    if mode in ("ensemble", "branches"):
+        exact[repo / "docs" / "ensemble-inputs.sha256"] = "pins"
     # Python can enumerate its import roots, including the package parent.
     exact[repo] = "source"
     roots = {

@@ -67,3 +67,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 fine || exit 1
 done
 ```
+
+## 원본 포함 별도 합성 점검
+
+BANDS의 생성 상 2건을 다시 열어 후보 60개를 적합하고 12개를 선별했다. 공개 적합에 대한 비교를 통과한 2개 모두 기존 생성 상을 바꾸는 최종 조건에 미달했다. 600·200·196·194건, 합계 **1,190/1,200건 유지**다. 동결 목록 SHA-256은 `644ed0aee13ad65a9fcc4fbbe88b9bc53b0e0500f19c0f1a43c28c8a5d398ad0`, 최종 결정은 `81472fe0445a40ec30c7d545634bc4f9287a9cf405934874cf7da4c7f989dd4c`다.
