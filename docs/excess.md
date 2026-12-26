@@ -87,3 +87,12 @@ done
 | 오답 검토 집단 배정 | `2741343e529abe7b2b6bb8360b8baaf1c42cf8ac2208241c88751c222744aa2e` | `419709bde8480344d686e4fc8a81b2244f0f900e60a47e7565a244de160ade61` |
 
 [분리 재현](../scripts/replay_motifs.sh)은 J와 N에서 각각 BANDS의 목록과 단사정계 사전을 확인한 뒤 EXCESS를 적용한다. [전체 재현](../scripts/replay_j_study.sh)은 일곱 압축본을 사용하는 `check-excess`, `excess`, `excess-compact`를 지원한다.
+
+## 분리 재현 결과
+
+독립 작업 폴더의 BANDS에서 각각 다시 실행했다. J와 N 모두 원래 EXCESS의 최종 결정, 제출 동결 목록과 ZIP이 바이트 단위로 일치했다. N의 입력 경로 차이는 [기존 분리 검증](replay.md)과 동일하게 처리했다. 각 과정의 Python 시작 4회를 기록했고 접근 거절은 없었다.
+
+| DB | 경과 / 사용자 CPU | 재현 목록 SHA-256 |
+|---|---|---|
+| J | 47분 54초 / 15분 36초 | `abf3a55700cd73e5a84d7f182eeb9bd4cd7001c1fb769b8fcf6d6f2279734bb7` |
+| N | 47분 35초 / 15분 49초 | `59685aa7d4808a193c983b06bccaabc3db701ef80e9d17de12087ca534babcd5` |
