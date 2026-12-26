@@ -46,14 +46,14 @@ def retain(heap, priority, data):
         heapq.heapreplace(heap, entry)
 
 
-def describe(row):
+def describe(row, *, symprec=SYMPREC):
     numbers, positions, cell = decode(row)
     if not 1 <= len(numbers) <= 64 or not 1 <= len(set(numbers)) <= 4:
         return "size"
     if len(positions) != len(numbers) or not np.all(np.isfinite(positions)):
         raise ValueError("corrupt site list")
     frac = (positions @ np.linalg.inv(cell)) % 1
-    info = spglib.get_symmetry_dataset((cell, frac, numbers), symprec=SYMPREC)
+    info = spglib.get_symmetry_dataset((cell, frac, numbers), symprec=symprec)
     if info is None:
         return "symmetry"
     sg = int(info.number)
