@@ -13,6 +13,21 @@ part=$1
 bank=$2
 jobs=$3
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
+pins="$repo/docs/$method-inputs.sha256"
+if [[ "$part" == counting ]]; then
+    [[ "$bank" == j && "$(realpath -e pxrd-challenge/inputs)" == "$(realpath -e ../inputs)" ]] || exit 2
+    # The paired synthetic trial has separate pins and its own anonymous IDs.
+    pins="$repo/docs/counting-$method-inputs.sha256"
+    python - <<'PY'
+import json
+from pathlib import Path
+from pxrd.refit.counting_draw import SIZE, sid
+ids = [s["sample_id"] for s in json.loads(Path("pxrd-challenge/inputs/samples.json").read_bytes())]
+if ids != [sid(i) for i in range(2 * SIZE)]:
+    raise ValueError("unexpected counting panel")
+PY
+    part=predict
+fi
 case "$part" in
     tune|test)
         key="$part-$bank"
@@ -49,7 +64,7 @@ fi
 common=("${files[@]}")
 for arm in "${arms[@]}"; do
     listing="$arm-$key/frozen.sha256"
-    grep -Fqx "$(sha256sum "$listing")" "$repo/docs/$method-inputs.sha256"
+    grep -Fqx "$(sha256sum "$listing")" "$pins"
     sha256sum --check --quiet "$listing"
     for item in "${common[@]}" "$arm-$key/final.jsonl"; do
         # FINE cannot change a public fit. Its separate submission manifest

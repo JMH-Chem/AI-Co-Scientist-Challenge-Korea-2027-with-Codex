@@ -84,7 +84,7 @@ def registration(folder, draw_pin, primary, more, *, oblique=False):
     return result
 
 
-def public_changes(root, arms):
+def public_changes(root, arms, *, ids=None):
     """Independently verify the changed structures before opening the source list."""
     from pxrd.prototypes import replace
     from pxrd.prototypes.priority import validate_decisions
@@ -95,7 +95,8 @@ def public_changes(root, arms):
     bands = read(root / "bands-j/final.jsonl")
     protected = replace.protected(bands, read(root / "balance-j.jsonl"))
     before = signatures(root / "runs/jbands")
-    ids = [oblique_draw.sid(i) for i in range(oblique_draw.SIZE)]
+    if ids is None:
+        ids = [oblique_draw.sid(i) for i in range(oblique_draw.SIZE)]
     if list(bands) != ids or logs.keys() != bands.keys() or before.keys() != bands.keys():
         raise ValueError("wrong public baseline")
     result = {}
@@ -176,7 +177,7 @@ def effect(totals, *, oblique=False):
     )
 
 
-def check(totals, arms, *, oblique=False):
+def check(totals, arms, *, oblique=False, counting=False):
     def reconcile(name, groups):
         combined = Counter()
         for label in groups:
@@ -186,6 +187,11 @@ def check(totals, arms, *, oblique=False):
 
     expected = draw.EXPECTED
     control = CONTROL
+    if counting:
+        if oblique:
+            raise ValueError("incompatible designs")
+        expected = {key: value // 2 for key, value in expected.items()}
+        control = "BANDS"
     if oblique:
         expected = {
             (g, k): v for g, counts in oblique_draw.DEPTHS.items() for k, v in enumerate(counts, 1)

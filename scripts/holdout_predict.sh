@@ -13,6 +13,8 @@ case "$phase" in
     primary|symprec) ;;
     oblique) panel=oblique; phase=primary ;;
     inclined) panel=oblique ;;
+    counting) panel=counting; phase=primary ;;
+    counting-ensemble|counting-fine|counting-branches) panel=counting; phase=${phase#counting-} ;;
     *) exit 2 ;;
 esac
 cd "$root/$panel"
@@ -27,14 +29,18 @@ if [[ "$phase" == primary ]]; then
     bash "$repo/scripts/holdout_sources.sh" "$root" "$trial"
     mkdir j/guard
     cp "$repo/scripts/replay_observer.py" j/guard/sitecustomize.py
-    if [[ "$panel" == oblique ]]; then
+    if [[ "$panel" == oblique || "$panel" == counting ]]; then
         ln -- "$(realpath -e -- "$root/precision/mono.json")" precision/mono.json
     fi
 else
     sha256sum --quiet --check primary.sha256
-    ln -- "$(realpath -e -- "$root/precision/$phase.json")" "precision/$phase.json"
+    if [[ "$panel" == counting ]]; then
+        if [[ "$phase" == branches ]]; then sha256sum --quiet --check ensemble.sha256 fine.sha256; fi
+    else
+        ln -- "$(realpath -e -- "$root/precision/$phase.json")" "precision/$phase.json"
+    fi
 fi
-if [[ "$panel" == oblique ]]; then
+if [[ "$panel" == oblique || "$panel" == counting ]]; then
     echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  precision/mono.json" | sha256sum --check --quiet -
 fi
 sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256"
@@ -66,9 +72,12 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
         bash "$repo/scripts/reconsider_study.sh" predict j "$jobs"
         methods=(reindex variants wyckoff bands)
         if [[ "$panel" == oblique ]]; then methods=(reindex variants bands tilt); fi
+        if [[ "$panel" == counting ]]; then methods=(reindex variants bands replace tilt); fi
         for arm in "${methods[@]}"; do
             bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$arm"
         done
+    elif [[ "$phase" == ensemble || "$phase" == branches ]]; then
+        bash "$repo/scripts/ensemble_study.sh" counting j "$jobs" "$phase"
     else
         bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$phase"
     fi
@@ -79,7 +88,17 @@ if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$phase.log"; then exit 2;
 grep -c PXRD_AUDIT_ACTIVE "$phase.log"
 cd ..
 sha256sum --quiet --check - <<<"$inputs"
-if [[ "$panel" == oblique && "$phase" == primary ]]; then
+if [[ "$panel" == counting ]]; then
+    if [[ "$phase" == primary ]]; then
+        sha256sum draw.sha256 j/primary.log j/runs/j{fb,bands,replace,tilt}.sha256 \
+            j/rm-j.jsonl j/balance-j.jsonl j/{bands,replace,tilt}-j/{frozen.sha256,final.jsonl} >primary.sha256
+    else
+        previous=(primary.sha256)
+        if [[ "$phase" == branches ]]; then previous+=(fine.sha256 ensemble.sha256); fi
+        sha256sum "${previous[@]}" "j/$phase.log" "j/runs/j$phase.sha256" \
+            "j/$phase-j/frozen.sha256" "j/$phase-j/final.jsonl" >"$phase.sha256"
+    fi
+elif [[ "$panel" == oblique && "$phase" == primary ]]; then
     sha256sum draw.sha256 j/primary.log j/runs/j{fb,bands,tilt}.sha256 j/rm-j.jsonl \
         j/balance-j.jsonl j/{bands,tilt}-j/final.jsonl > primary.sha256
 elif [[ "$phase" == inclined ]]; then

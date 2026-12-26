@@ -40,3 +40,23 @@
 # 주 공개 DB 경로에서 앞선 세 실험의 cases.json 해시를 순서대로 준다.
 python -W ignore -m pxrd.refit.counting_draw counting "$extra_rows" "$held_rows" "$oblique_rows" --workers 1
 ```
+
+## 예측 경로와 짝지은 검증
+
+[실행기](../scripts/holdout_predict.sh)는 단일 J에서 두 관측의 연결 정보가 없는 순서로 처리한다. [결합 절차](../scripts/ensemble_study.sh)는 이 합성 자료에 대해서만 별도 입력 해시와 익명 ID 순서를 요구한다. 개발용 결합에서 허용한 동결 목록도 이 자료에 넣을 수 없다.
+
+[검증기](../pxrd/refit/counting.py)의 등록 단계에서는 섞은 순서, 상의 높이나 정답 파일을 읽지 않는다. J의 결정, 원래 적합, 공존 상, 출력 CIF와 결합의 부모 선택을 다시 검사한다. 그 후에만 X에서 두 관측을 한 쌍으로 묶는다. 각 시료의 낮은 계수와 높은 계수에서 각각 얻음·유지·잃음을 기록하면 총 아홉 조합이 나온다. 이 조합별 개수로 층마다 다항분포를 이용해 한 번에 두 관측을 복원추출한다. [모형 시험](../tests/test_counting.py)에서는 두 관측의 오류가 완전히 같은 경우 각 조건의 차이에 불확실성이 있어도 차이 간 차이의 95% 구간이 정확히 0으로 줄어드는지 확인했다. 짝을 잃거나 공존 상을 바꾼 예측도 검사한다.
+
+```bash
+bash "$repo/scripts/holdout_predict.sh" "$PWD" "$draw" 1 counting
+# REPLACE와 TILT의 목록을 docs/counting-ensemble-inputs.sha256에 등록한 뒤 실행한다.
+bash "$repo/scripts/holdout_predict.sh" "$PWD" "$draw" 1 counting-ensemble
+optional=()
+# 적격인 경우에만 counting-fine과 counting-branches를 차례로 실행한다.
+# 두 번째 결합에도 두 부모의 사전 등록이 필요하다.
+# optional=(--fine "$fine" --branches "$branches")  # FINE만 통과하면 --fine만 사용
+python -m pxrd.refit.counting counting --freeze "$draw" "$primary" "$ensemble" "${optional[@]}"
+# frozen.json의 해시를 등록한 뒤에만 실행한다.
+(cd xdb && python -W ignore -m pxrd.refit.counting ../counting --score "$frozen" --workers 2) \
+    > counting/score.json
+```
