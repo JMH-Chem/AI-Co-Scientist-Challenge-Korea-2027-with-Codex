@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt|replace|ensemble|symprec) upstream=bands ;;
+    tilt|replace|ensemble|contact|symprec) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -85,6 +85,15 @@ case "$1" in
         freeze=5fb2a6d51942ebc2906df22722de25e0f41f8ecda281fa02b7a3ee171d98daf9
         result=c92ee9eea9d2fc7499377061c6195fa82982020d859105dac35e1185ec9d8aa4
         zip=fdb1e1ee81ed7155b3183f2d80fecf39313aeeeaae97cdd35d25a4048f7d7acd ;;
+    jcontact)
+        freeze=dcaee4421ce826213709c2f2540b6a2d8799339054d58735ad7e53353990ec35
+        result=f565ebc6693a29b5adb39d3ce1e0b9099258f0a32b3335281de1d4ac574d86d3
+        zip=56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859 ;;
+    ncontact)
+        replayed=76ef0ea12afe1f394ca300e6688209c0263df5892bfe39f3edc39145733a9d22
+        freeze=dfefcdaa24a2cb27264af3fc3079908b62c20fca389762f0b070c5dd0bbdec6a
+        result=d8259131309ff72791054796926e493ea5cc99bca7f8534b09fd1b1bc3cc2ba3
+        zip=3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4 ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
@@ -124,6 +133,9 @@ fi
 if [[ "$arm" == symprec ]]; then
     echo "c0fe81199537d2d2c6bbaa818ea4ebc22f9287dc042f545b1f8dfdc3f5f89302  ../precision/symprec.json" | sha256sum --check --quiet -
 fi
+if [[ "$arm" == contact ]]; then
+    echo "926813a753d5606789c2e09d2a26da0bd3e70f61a5a3e96d93fa8ad47eac98b5  ../precision/contacts.json" | sha256sum --check --quiet -
+fi
 parents=()
 case "$arm" in
     ensemble) parents=(replace tilt) ;;
@@ -139,6 +151,8 @@ if (( ${#parents[@]} )); then
     done
     registered "$tag"
     bash "$repo/scripts/ensemble_study.sh" replay "$bank" "$workers" "$arm"
+elif [[ "$arm" == contact ]]; then
+    bash "$repo/scripts/color_study.sh" predict "$bank" "$workers" "$arm"
 else
     bash "$repo/scripts/joint_study.sh" predict "$bank" "$workers" "$arm"
 fi

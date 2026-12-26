@@ -6,8 +6,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
-    check|check-variants|check-bands|check-tilt|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands|check-tilt|check-contact|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|contact|contact-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -22,6 +22,7 @@ case "$final" in
     replace|check-replace) follow=(replace); final=bands ;;
     ensemble|check-ensemble) follow=(replace tilt ensemble); final=bands ;;
     symprec|check-symprec) follow=(symprec); final=bands ;;
+    contact|check-contact) follow=(contact); final=bands ;;
     tilt|check-tilt) follow=(tilt); final=bands ;;
 esac
 if [[ "$mode" != check* ]]; then
@@ -63,6 +64,10 @@ fi
 if [[ " ${follow[*]} " == *" symprec "* ]]; then
     check "$archives/pxrd-symprec-templates.tar.zst" 43c789b4d8026af52d6a2f81b29e784caad9367827432fba41d25fb6914f0741
     echo "pxrd-symprec-templates.tar.zst: OK"
+fi
+if [[ " ${follow[*]} " == *" contact "* ]]; then
+    check "$archives/pxrd-contact-templates.tar.zst" be2d543fda4a146a8543e1937739b3e12221747fb30e8976d09c053a75fdd9f8
+    echo "pxrd-contact-templates.tar.zst: OK"
 fi
 if [[ "$mode" == check* ]]; then exit 0; fi
 export PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1 PXRD_MAP_PARTS=1
@@ -130,6 +135,9 @@ if [[ " ${follow[*]} " == *" tilt "* ]]; then
 fi
 if [[ " ${follow[*]} " == *" symprec "* ]]; then
     tar --zstd -xkf "$archives/pxrd-symprec-templates.tar.zst" -C "$dest/proof" precision/symprec.json
+fi
+if [[ " ${follow[*]} " == *" contact "* ]]; then
+    tar --zstd -xkf "$archives/pxrd-contact-templates.tar.zst" -C "$dest/proof" precision/contacts.json
 fi
 for arm in "${follow[@]}"; do
     stage "$arm" "$repo/scripts/replay_motifs.sh" j "$arm" "$workers"

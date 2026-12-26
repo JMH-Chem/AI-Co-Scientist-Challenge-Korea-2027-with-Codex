@@ -135,3 +135,19 @@ BANDS보다 늘어난 5건을 거리 검사에 귀속할 수 없다. 검사를 �
 # J와 N에서 각각 bank=j 또는 bank=n
 bash "$repo/scripts/color_study.sh" predict "$bank" 1 contact
 ```
+
+## 두 개발용 예측이 원래 결정과 일치
+
+J의 기존 생성 상 121건, N의 124건에서 원자 배치를 변경해 각각 1,206회와 1,218회 정밀 확인했다. 거리 확인 직전까지 남은 후보는 J 4건, N 3건이었다. J는 변경 하나, 채우기 둘, 두 궤도 수정 하나였다. N은 변경 하나와 채우기 둘이었다. 거리 제한에 따라 전부 원래 구조로 돌아갔다. 이 중간 후보에 별도의 제출물이나 점수를 만들지 않았다.
+
+각 DB에서 CONTACT와 BANDS의 시료별 CIF 다중집합 2,000개를 비교했다. 전부 동일했다. **최종 결정과 제출 ZIP도 `cmp`로 바이트 일치를 확인했다.** 동결 목록에는 방법별 입력과 출력 경로가 있으므로 목록 해시는 각각 다르다. 추가 정답 사례가 없고 새 채점 조건도 충족하지 않는다. 공동 비교 시 같은 예측으로 분류되는지 확인한다.
+
+| 대상 | J SHA-256 | N SHA-256 |
+|---|---|---|
+| 추론 동결 목록 | `dcaee4421ce826213709c2f2540b6a2d8799339054d58735ad7e53353990ec35` | `dfefcdaa24a2cb27264af3fc3079908b62c20fca389762f0b070c5dd0bbdec6a` |
+| 최종 결정 | `3bbcf737d0d3516b5a0fd8ee568a8482da1a0373c15a29752d68de55e82bfbdd` | `e6b35bf5d6e3759fe6f1fa2e1e9c05eb99cb6ab43be52f93b84b9a3086618f23` |
+| 제출 목록 | `f565ebc6693a29b5adb39d3ce1e0b9099258f0a32b3335281de1d4ac574d86d3` | `d8259131309ff72791054796926e493ea5cc99bca7f8534b09fd1b1bc3cc2ba3` |
+| 예측 ZIP | `56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859` | `3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4` |
+| 오답 검토 집단 배정 | `4d00bd5f6dae8457e2a15946aab0709b0661894d47804e329aef48bc0dc358e6` | `8adaab2852b9272641a37d9cfc576387b20798abcd753e16b93c1f916b68edab` |
+
+예측 과정의 병행 경과 시간은 J 9분 1초, N 10분 8초였다. CPython 관찰기는 각각 3회 시작했고 접근 거부나 구성 오류가 없었다. [분리 실행](../scripts/replay_motifs.sh)의 `contact`는 BANDS 뒤에 [거리 표를 사용하는 실행기](../scripts/color_study.sh)를 호출한다. [전체 실행](../scripts/replay_j_study.sh)의 `check-contact`, `contact`, `contact-compact`에서는 BANDS용 여섯 보관본과 거리 통계 보관본을 확인한다.
