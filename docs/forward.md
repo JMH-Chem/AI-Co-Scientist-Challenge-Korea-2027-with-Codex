@@ -15,3 +15,27 @@
 |---|---|
 | J BANDS | `56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859` |
 | J ROUTED | `63c17165e8b587cbca85b9861a2f422df9bab22c9eb71509d438ab376021c7f1` |
+
+## 개발용 관측을 요구하지 않는 실행
+
+[재현 환경](replay.md#환경)에서 네이티브 모듈과 저장소를 절대 경로로 설정한다. 공개 구조·추가 DB·J·재지표화 원형은 [기본 네 압축본](j-reindex-archives.sha256), 추가 사전은 [VARIANTS](variants-sources.md), [WYCKOFF](wyckoff-sources.md), [단사정계](monoclinic-sources.md)와 [SYMPREC](symprec-sources.md)를 사용한다. 입력이나 정답 없이 보관본을 한 번 풀고 DB를 병합한다. 이미 사용한 작업 경로에는 덮어쓰지 않는다.
+
+```bash
+# repo, archives, bank_root, observations, result는 절대 경로로 둔다.
+# bank_root 및 result는 아직 없는 새 경로다.
+bash "$repo/scripts/replay_j_study.sh" public "$archives" "$bank_root"
+bash "$repo/scripts/predict_j.sh" "$bank_root/proof/bank" "$bank_root/additions" \
+    "$observations" "$result" 2 routed
+(cd "$result" && sha256sum --check --strict export.sha256)
+```
+
+[추론 스크립트](../scripts/predict_j.sh)는 처음 두 인자의 읽기 전용 공개 파일을 새 폴더에 하드링크로 연결한다. 이들 경로는 같은 파일시스템에 두고 이후 직접 수정하지 않는다. 마지막 두 인자는 CPU 작업자 수와 방법이다. `bands`면 `j/jbands.zip`까지, `routed`면 같은 BANDS를 거쳐 `j/jrouted.zip`까지 생성한다. 관측을 바꿀 때마다 새 출력 경로를 지정한다. 후보를 못 찾거나 입력·동결 검증이 실패하면 중단하며 이전 예측을 끼워 넣지 않는다.
+
+[입력 검사](../pxrd/refit/forward.py)에는 아래 두 파일만 사용한다. 제출용 CIF 생성 및 내보내기 방법은 등록된 재현 실험과 같다. 결합은 이번 입력과 그 입력에서 얻은 각 부모의 동결 목록을 대조한다. 개발용·별도 합성 패널의 등록된 결합은 종전 해시를 계속 요구한다.
+
+| 파일 | 내용 |
+|---|---|
+| `samples.json` | 비어 있지 않은 배열. 행마다 서로 다른 문자열 `sample_id`, 중복 없는 원소 기호 목록 `elements`, `wavelength_angstrom` 1.54184 |
+| `profiles.npz` | 동일한 순서의 문자열 `sample_ids`, 5~90° 간격 0.01°인 `two_theta_deg`, 음수나 결측이 없고 행 최댓값이 1인 실수 배열 `profiles` (시료 수 × 8,501) |
+
+[여섯 입력 시험](../tests/test_forward.py)과 공개 출처·기존 재현·결합·Python 접근 기록 시험 17개를 통과했다. 기존 결과 폴더와 입력 파일의 심볼릭 링크, ID 중복이나 순서 오류, 정답 배열 또는 추가 필드 혼입 등을 검사했다. 실행 중 파일 접근 기록의 범위와 한계는 [감사 코드](../scripts/replay_observer.py)와 같다.

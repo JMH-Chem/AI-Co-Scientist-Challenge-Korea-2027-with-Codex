@@ -15,6 +15,14 @@ bank=$2
 jobs=$3
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 pins="$repo/docs/$method-inputs.sha256"
+if [[ "$part" == forward ]]; then
+    # Fresh observations have their own input and parent seals. Keep the
+    # replay, study and registered panel paths pinned to their published lists.
+    [[ "$bank" == j && "$(realpath -e pxrd-challenge/inputs)" == "$(realpath -e ../inputs)" ]] || exit 2
+    (cd .. && sha256sum --check --quiet forward.sha256)
+    pins="../forward-$method.sha256"
+    part=predict
+fi
 if [[ "$part" == replay ]]; then
     # Replayed N manifests point to three earlier inputs under their standalone names.
     if [[ "$bank" == n ]]; then pins="$repo/docs/$method-replay-n.sha256"; fi

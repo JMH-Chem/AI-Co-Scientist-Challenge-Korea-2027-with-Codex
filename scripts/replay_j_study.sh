@@ -6,6 +6,7 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
+    public) [[ $# == 3 ]] || exit 2 ;;
     check|check-variants|check-bands|check-tilt|check-routed|check-branches|check-fine|check-contact|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
     build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|routed|routed-compact|branches|branches-compact|fine|fine-compact|contact|contact-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
@@ -19,6 +20,7 @@ mode=$1
 final=${mode%-compact}
 follow=()
 case "$final" in
+    public) follow=(tilt symprec); final=bands ;;
     replace|check-replace) follow=(replace); final=bands ;;
     ensemble|check-ensemble) follow=(replace tilt ensemble); final=bands ;;
     symprec|check-symprec) follow=(symprec); final=bands ;;
@@ -28,7 +30,10 @@ case "$final" in
     routed|check-routed) follow=(replace tilt ensemble fine branches symprec routed); final=bands ;;
     tilt|check-tilt) follow=(tilt); final=bands ;;
 esac
-if [[ "$mode" != check* ]]; then
+if [[ "$mode" == public ]]; then
+    dest=$(realpath -ms -- "$3")
+    [[ ! -e "$dest" && ! -L "$dest" ]] || exit 2
+elif [[ "$mode" != check* ]]; then
     inputs=$(realpath -e -- "$3")
     dest=$(realpath -ms -- "$4")
     workers=$5
@@ -40,7 +45,7 @@ fi
 # Compact mode releases only SQLite copies created inside this fresh workspace.
 # Diffraction segments remain available to all subsequent steps.
 compact=false
-[[ "$mode" != *-compact ]] || compact=true
+[[ "$mode" != *-compact && "$mode" != public ]] || compact=true
 release_copy() {
     if [[ "$compact" != true ]]; then return; fi
     local folder=$1
@@ -81,7 +86,9 @@ dest=$PWD
 export XDG_CACHE_HOME="$dest/cache" MPLCONFIGDIR="$dest/cache"
 mkdir base additions proof inputs cache guard
 # Limit the observation view to the two registered files.
-cp -- "$inputs"/{samples.json,profiles.npz} inputs/
+if [[ "$mode" != public ]]; then
+    cp -- "$inputs"/{samples.json,profiles.npz} inputs/
+fi
 cp -- "$repo/scripts/replay_observer.py" guard/sitecustomize.py
 tar --zstd -xkf "$archives/pxrd-db-3983209.tar.zst" -C base
 tar --zstd -xkf "$archives/pxrd-db-extensions.tar.zst" -C additions
@@ -105,6 +112,20 @@ release_copy base
 check proof/bank/union.sha256 4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb
 release_copy proof/hdb
 if [[ "$1" == build ]]; then exit 0; fi
+if [[ "$mode" == public ]]; then
+    # Public files for future observations. Do not require development inputs.
+    # Link exactly the five original dictionaries into the verified source tree.
+    while read -r hash file; do
+        [[ "$hash" =~ ^[a-f0-9]{64}$ && "$file" =~ ^precision/[[:alnum:].-]+$ ]] || exit 2
+        ln -- "proof/$file" "additions/$file"
+    done <"$repo/docs/reindex-inputs.sha256"
+    for pair in variants:variants wyckoff:wyckoff monoclinic:mono symprec:symprec; do
+        tar --zstd -xkf "$archives/pxrd-${pair%:*}-templates.tar.zst" -C additions "precision/${pair#*:}.json"
+    done
+    (cd additions && sha256sum --check --quiet "$repo/docs/reindex-inputs.sha256")
+    echo "Ready for predict_j.sh" "$dest/proof/bank" "$dest/additions"
+    exit 0
+fi
 export PXRD_AUDIT_SCOPE="$dest"
 export PXRD_AUDIT_ALLOW="$dest/base:$dest/additions:$dest/inputs:$dest/proof:$dest/cache:$dest/guard"
 export PYTHONPATH="$dest/guard:${PYTHONPATH:?expected absolute directories for native modules and checkout}"
