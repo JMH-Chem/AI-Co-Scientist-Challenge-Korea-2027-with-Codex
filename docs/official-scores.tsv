@@ -105,3 +105,7 @@ bc794c0449ace093704cf991d0227fab2b9eadb51965fb6213169d7cd8d4990f	jdb/jadequate-r
 6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a	jdb/jvariants-results.json	J · VARIANTS
 d2ab0a6ba53d6589c1a5fca7a53bc19ed3e862a938f3afdf491003084aa0dec7	ndb/nvariants-results.json	N · VARIANTS
 45f3ef3e9a3b1eb9c5ed5e9718e34adaa763140f393241d9a2c58b1e45301dee	xdb/xreconsider-results.json	X · RECONSIDER
+86fd81e58b60a11fbd4a36ccea447b655efffef17608aeb506dcae0a6dd8d39e	jdb/jwyckoff-results.json	J · WYCKOFF
+f937cd507e849b55e37a261ed4f5d009208462c13e8ca9bcb8d40e82d2927dcd	ndb/nwyckoff-results.json	N · WYCKOFF
+358ee5088ac9378e9f96e7d841fad03de05f6bf2db901bcf7f0a9bdecb4b53ed	jdb/jbands-results.json	J · BANDS
+41e68719b4351c7b356b85e66c1f9933a7f519f1c3f90b5a90f8cf48c65d8216	ndb/nbands-results.json	N · BANDS

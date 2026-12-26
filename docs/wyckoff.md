@@ -151,3 +151,36 @@ bash "$repo/scripts/joint_study.sh" predict j 1 wyckoff
 | 입력과 출력 목록 | `a345f48ad123e13f3f2e3490b5d5223b9c52d14206eaa56c98aeda37c2e76364` |
 | 실제 제출 목록 | `93d2322395f231c2b10f2614acba3b6c4394031b40a5bcf88f1b2e2a052a79ed` |
 | 검토 집단 배정 | `8adaab2852b9272641a37d9cfc576387b20798abcd753e16b93c1f916b68edab` |
+
+### J의 WYCKOFF 공식 개발용 채점
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 완전 복원율 | VARIANTS 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| VARIANTS | 947 | 302 | 263 | 253 | 1765 | 88.25% | 0 / 0 |
+| WYCKOFF | 950 | 302 | 263 | 253 | 1768 | 88.40% | 3 / 0 |
+
+### N의 WYCKOFF 공식 개발용 채점
+
+| 방법 | 1상 | 2상 | 3상 | 4상 | 정답 / 2,000 | 완전 복원율 | VARIANTS 대비 얻음 / 잃음 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| VARIANTS | 946 | 300 | 262 | 252 | 1760 | 88.00% | 0 / 0 |
+| WYCKOFF | 949 | 300 | 262 | 252 | 1763 | 88.15% | 3 / 0 |
+
+두 DB에서 교체한 세 건은 각각 모두 이전에 틀렸던 단일상이고, 두 DB에서 공통인 시료다. 한 DB에 대한 양측 정확 McNemar p값은 0.25다. 전체 개발용 표본을 반복 사용한 탐색적 비교이며 두 번의 독립 실험으로 간주할 수 없다. [공동 계획](review.md#대칭-원형결합두-구간-검사의-공동-채점-계획)에서 미리 선정한 BANDS는 이 결과에 관계없이 채점한다.
+
+| DB | 결과 JSON SHA-256 | 독립 제출 ZIP SHA-256 |
+|---|---|---|
+| J | `86fd81e58b60a11fbd4a36ccea447b655efffef17608aeb506dcae0a6dd8d39e` | `72abe11988f86d735ae3ff8091b4d3934f6b68390db69a109b700fb0af19829c` |
+| N | `f937cd507e849b55e37a261ed4f5d009208462c13e8ca9bcb8d40e82d2927dcd` | `fe6a1e2c295e757a6ce512f20aecc182fb67f61736dfedde1ad5047b9a3af137` |
+
+## 로컬 연구용 원형 보관본
+
+기존 [VARIANTS](variants-sources.md)와 [WYCKOFF 출처](wyckoff-sources.md)의 파일을 [보관 도구](../pxrd/prototypes/package.py)로 각각 묶었다. 두 파일 모두 등록한 원형과 출처 문서를 하나씩 담고 있다. 이 원형으로 검색하려면 함께 필요한 공개 좌표와 입력의 해시도 맞춰야 한다. 각 출처의 이용 조건을 확인하고 실행 자료는 Git에 올리지 않는다.
+
+```bash
+# 기존 precision/이 있는 상위 폴더에서, 대상 경로가 비어 있을 때만 사용한다.
+python -m pxrd.prototypes.package variants "$archive_dir/pxrd-variants-templates.tar.zst"
+python -m pxrd.prototypes.package wyckoff "$archive_dir/pxrd-wyckoff-templates.tar.zst"
+```
+
+GNU tar로 읽어 원형과 출처를 원본과 대조했다. 이 환경의 zstd 1.5.7에서 VARIANTS 보관본은 이전과 바이트 단위로 같다. WYCKOFF 보관본은 6,215,798바이트이며 SHA-256은 `e3a79f3fb4dd39217236bd7c5e216e65641e35aa9bfc1a530d89dff15cec5224`이다. 원형 파일만 따로 확인할 때의 SHA-256은 `ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf`이다.

@@ -1,10 +1,14 @@
 # AI Co-Scientist Challenge Korea 2027 · 소재 분과
 
-**개발용 2,000건에서 공식 채점기로 1,765건(88.25%)을 맞혔다.** 기존 1,397건(69.85%)을 재현한 뒤 368건이 늘었다. 목표 1,450건(72.50%)을 315건 넘었다. 대회 개발용 패키지에서 로컬로 채점했다. 같은 자료에 여러 방법을 실험했고 본선 성적은 미측정이다.
+**개발용 2,000건에서 공식 채점기로 1,769건(88.45%)을 맞혔다.** 기존 1,397건(69.85%)을 재현한 뒤 372건이 늘었다. 목표 1,450건(72.50%)을 319건 넘었다. 대회 개발용 패키지에서 로컬로 채점했다. 같은 자료에 여러 방법을 실험했고 본선 성적은 미측정이다.
 
-[연구 인수인계와 판정 근거](docs/continuation.md) · [공식 채점 전체 비교표](docs/development.md) · [107개 결과의 공통 오답과 순위 안정성](docs/score-stability.md) · [원소 치환과 공식 채점](docs/substitution.md) · [개발용 실험 재현](docs/replay.md) · [약한 상 선택과 FBCA](docs/weak-selection.md) · [NOMAD 공개 격자 검색](docs/nomad.md) · [추가 공개 구조와 후보 생성](docs/extension.md) · [공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
+[연구 인수인계와 판정 근거](docs/continuation.md) · [공식 채점 전체 비교표](docs/development.md) · [공통 오답과 순위 안정성](docs/score-stability.md) · [원소 치환과 공식 채점](docs/substitution.md) · [개발용 실험 재현](docs/replay.md) · [약한 상 선택과 FBCA](docs/weak-selection.md) · [NOMAD 공개 격자 검색](docs/nomad.md) · [추가 공개 구조와 후보 생성](docs/extension.md) · [공개 구조 보강·대칭 보정](docs/public-search.md) · [격자 보정·약한 상 실험](docs/recovery.md) · [정밀 회절선과 공개 구조 확장](docs/refit.md) · [개발용 재실험·오답 분석·재현 명령](docs/retry-validation.md) · [합성 템플릿 예비실험](docs/retry-pilot.md) · [연구계획서](docs/materials-proposal.md)
 
-## 공개 구조 4,639,427개와 원자 배치 후보를 결합한 J VARIANTS
+## 공개 구조 4,639,427개와 원자 배치 후보를 결합한 J BANDS
+
+[두 구간을 제외한 비교와 공식 결과](docs/bands.md#j의-bands-공식-개발용-채점) · [공개 대칭 원형](docs/wyckoff.md) · [채점 전 등록](docs/review.md#대칭-원형결합두-구간-검사의-공동-채점-계획) · [검토 집단별 오답](docs/review.md#대칭-원형과-두-구간-검사-결과) · [합성 비교의 중복 확인](docs/synthetic-audit.md)
+
+J BANDS는 생성 구조의 적합이 좋지 않은 49건에서 원자 배치를 다시 찾았다. 기존 공개 구조와 기존 생성물에 비해 가장 유리한 두 개의 2° 구간을 빼도 개선이 남는지 각각 검사했다. 10건의 구조를 바꿔 4건을 얻고 잃은 정답은 없었다. 기준 A에 비해서는 379건을 얻고 7건을 잃어 18.60%p 높아졌다. 단일상 3건은 WYCKOFF도 맞혔다. WYCKOFF와의 차이는 3상 한 건이다. 같은 개발용 자료에서 방법을 고른 결과이므로 이 차이를 새로운 시료에서의 예상 개선 폭으로 해석하기 어렵다.
 
 [VARIANTS의 공식 결과](docs/axial-index.md#j의-variants-공식-개발용-채점) · [공동 채점 계획](docs/review.md#edit와-variants의-공동-채점-계획) · [제출 ZIP 재채점과 재현 명령](docs/replay.md#j-variants-빠른-확인) · [첫 실패 단계와 상별 대응](docs/axial-index.md#j-variants의-오답과-상별-대응) · [오답 검토](docs/review.md#네-방법의-검토-집단별-결과) · [제출 CIF의 피크 기여와 2° 구간별 분석](docs/profile-evidence.md) · [조성 분리 합성 600건의 절차](docs/novelty.md) · [조성·약한 상별 결과](docs/novelty-results.md)
 
@@ -15,9 +19,11 @@
 | WINDOW | 939 | 301 | 261 | 249 | 1,750 | 87.50% |
 | RECONSIDER | 939 | 301 | 261 | 251 | 1,752 | 87.60% |
 | REINDEX | 946 | 302 | 262 | 252 | 1,762 | 88.10% |
-| **VARIANTS** | **947** | **302** | **263** | **253** | **1,765** | **88.25%** |
+| VARIANTS | 947 | 302 | 263 | 253 | 1,765 | 88.25% |
+| WYCKOFF | 950 | 302 | 263 | 253 | 1,768 | 88.40% |
+| **BANDS** | **950** | **302** | **264** | **253** | **1,769** | **88.45%** |
 
-기준 A 대비 375건을 얻고 7건을 잃어 18.40%p 높아졌다. 직전 최고 J REINDEX에 비해 3건이 늘고 잃은 정답은 없었다. N에서 늘어난 3건과 같은 시료다. 방법을 여럿 시험했고 이 차이도 작아 새로운 자료에서의 개선 폭은 아직 불분명하다. 합성 예비 실험의 76.53%는 [템플릿 식별률](docs/retry-pilot.md)이다.
+J VARIANTS는 기준 A 대비 375건을 얻고 7건을 잃어 18.40%p 높아졌다. 직전 최고 J REINDEX에 비해 3건이 늘고 잃은 정답은 없었다. N에서 늘어난 3건과 같은 시료다. 방법을 여럿 시험했고 이 차이도 작아 새로운 자료에서의 개선 폭은 아직 불분명하다. 합성 예비 실험의 76.53%는 [템플릿 식별률](docs/retry-pilot.md)이다.
 
 별도 합성 600건에서 원본이 모두 있는 경우 J VARIANTS는 193/200건을 맞혔다. 원본을 하나씩 가린 400건에서는 J WINDOW 19건, J RECONSIDER 35건, J REINDEX 43건, J VARIANTS 45건이었다. 가린 상 자체가 약한 60건에서 그 상을 맞힌 수는 J VARIANTS 4건이다. [조건별 표](docs/novelty-results.md)는 조성과 원본 보유 여부를 정해 만든 합성 실험에만 해당한다.
 
