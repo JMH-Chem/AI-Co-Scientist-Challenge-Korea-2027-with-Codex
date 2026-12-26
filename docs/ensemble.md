@@ -15,3 +15,21 @@
 ## 구현 확인
 
 [선택 함수](../pxrd/prototypes/ensemble.py)는 후보별 원래 적합, 생성물·공존 행, 변경한 상을 뺀 증거와 두 구간 근거를 검증한다. 첫째 후보가 이미 유리해 보여도 다른 후보의 검사를 생략하지 않는다. 바뀔 수 있는 모든 제출에 대해 생성 CIF를 다시 읽고 공존하는 공개 구조의 원소까지 합쳐 관측 원소와 대조한다. [시험](../tests/test_ensemble.py)에서는 절대 상한 밖의 후보, 동점과 비용 순위, 원래 적합이 다른 경우, WITNESS의 공존 상 근거 누락, 제출 후 원소 불일치와 FB 보존을 확인했다. 이 시점에 모형 시험만 수행했으며 채택할 입력 목록은 단독 실험이 끝난 후 정한다.
+
+## 개별 비교에 따른 입력 확정
+
+[REPLACE](replace.md)와 [TILT](tilt.md)가 개별 기준을 모두 통과했다. [WITNESS](witness.md#출처-제외-합성-조정과-중단)는 출처 제외 조정에서 한 건을 잃어 제외한다. [결합 실행기](../scripts/ensemble_study.sh)에서 REPLACE와 TILT 순으로 두 결정만 사용한다. 합성 예측의 [동결 목록 12개](ensemble-inputs.sha256)를 대조했다. 합성 12행 SHA-256은 `f9c112edf2b528031f1438792d16886fd12095c3918b4ae3fcc37cdb603372d7`이다.
+
+| 분할 | 원본 포함 | 한 원본 제외 | 출처 제외 |
+|---|---:|---:|---:|
+| 조정 최소 정답 수 | 1,181 | 685 | 452 |
+| 별도 점검 최소 정답 수 | 1,190 | 623 | 425 |
+
+각 목록을 동결하고 BANDS·REPLACE·TILT와 별도로 짝지어 평가한다. 모두 같은 시료의 정답 수를 비교한다. WIDE의 별도 점검 미달로 [STAGED](staged.md)는 진행하지 않는다.
+
+```bash
+# precision에서 기존 추론 환경을 사용한다.
+for bank in full miss cross; do
+    bash "$repo/scripts/ensemble_study.sh" tune "$bank" 1 ensemble || exit 1
+done
+```
