@@ -18,6 +18,8 @@
 
 ## 개발용 관측을 요구하지 않는 실행
 
+**이 명령은 기존 J의 수록 범위를 고정한다.** 보관본의 공개 좌표는 처음 수집할 때 [당시 관측의 원소와 일부 회절 신호로 선별했다](acquisition.md). 보관본으로 DB를 병합할 때는 원래 관측 파일을 요구하지 않는다. 새 입력의 관측으로 수록 범위까지 갱신하려면 [기존 공개 자료 선별](public-search.md)과 [격자별 좌표 검색](nomad.md)부터 별도로 수행하고 새 DB 및 모델 파일을 검증해야 한다. 고정 DB에 대한 아래 검사는 이 수집 과정을 반복하지 않는다.
+
 [재현 환경](replay.md#환경)에서 네이티브 모듈과 저장소를 절대 경로로 설정한다. 공개 구조·추가 DB·J·재지표화 원형은 [기본 네 압축본](j-reindex-archives.sha256), 추가 사전은 [VARIANTS](variants-sources.md), [WYCKOFF](wyckoff-sources.md), [단사정계](monoclinic-sources.md)와 [SYMPREC](symprec-sources.md)를 사용한다. 입력이나 정답 없이 보관본을 한 번 풀고 DB를 병합한다. 이미 사용한 작업 경로에는 덮어쓰지 않는다.
 
 ```bash
