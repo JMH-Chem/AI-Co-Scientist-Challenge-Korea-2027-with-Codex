@@ -64,3 +64,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 replace || exit 1
 done
 ```
+
+## 원본 포함 별도 합성 점검
+
+표시한 공개 조합 141건에서 기기 재적합 뒤 127건을 확인하고 한 상 제거 결과로 8건을 선택했다. 96회 탐색하고 459개를 적합했으나 좌표 보정으로 넘어간 후보는 없었다. REPLACE·상한 대조·BANDS의 결정 파일이 바이트 단위로 같았다. 전체 1,190/1,200건을 맞혔고 상 수별 정답은 600·200·196·194건이다. 동결 목록 SHA-256은 `ec049890b6b5f8b6262fec2aa3d077ab233e638965df1b3af0c226995505e1fb`다.
