@@ -25,3 +25,5 @@ python -W ignore -m pxrd.prototypes.wyckoff expanded.db donor-mask.bin inclined.
 ## 원형 추출 개시
 
 [TILT의 별도 합성 점검](tilt.md#출처-제외-별도-합성-점검과-판정)이 끝났다. 조정의 1,181 이상·681 초과·452 이상을 모두 만족하면 별도 점검 기준은 이제 1,190 이상·622 초과·425 이상이다. 보조로 쓰는 BANDS의 정답 수와 구분한다.
+
+기존 [TILT의 여섯 동결 목록](tilt-inputs.sha256)과 각 목록 안의 파일을 모두 재검증했다. 새 사전의 출력을 먼저 동결하고 나서 이 목록과 대조한다. 사전 추가를 제외한 공통 입력, 같은 BANDS 결정 및 TILT의 원래 예측이 일치해야 한다.
