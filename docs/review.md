@@ -431,3 +431,31 @@ sha256sum ablation-plan.json
 현재까지 개발용 채점을 마친 107개 동결 기록과 함께 [기존의 공동 대조](../pxrd/refit/batch.py)를 유지한다. 이번의 비교 순서를 사전에 **J WYCKOFF → N WYCKOFF → J COMBINED → N COMBINED → J BANDS → N BANDS**로 고정한다. [WYCKOFF](wyckoff.md), [COMBINED](combined.md), [BANDS](bands.md)에서 각각 합성 조정과 별도 점검을 모두 통과한 경우만 순서에 남긴다. 공동 대조 중에는 이전에 채점했거나 앞에서 채점 대상으로 지정된 모든 예측과 시료별 제출 CIF 다중집합이 각각 최소 두 건 달라야 한다. 한 건 차이 또는 같은 답은 보류한다.
 
 현재 ABLATION이 두 합성 분할을 통과했지만 J와 N 모두 한 건만 달라 개발용 채점을 보류한 상태다. ABLATION은 공개 조합만 바꾸고 WYCKOFF는 생성물을 쓴 시료만 바꾼다. 따라서 두 방법만 결합했을 때, 같은 DB의 WYCKOFF가 먼저 채점 대상으로 지정된다면 해당 COMBINED는 한 건 차이로 보류될 수 있다. 이 경우에도 다른 방법의 결과를 보고 순서를 바꾸지 않는다. 이 순서를 정할 때 WYCKOFF는 출처 제외 별도 점검 중이었고 BANDS는 조정 중이었다.
+
+### 대칭 원형·결합·두 구간 검사의 공동 채점 계획
+
+세 방법 모두 기존 합성 분할의 조건을 만족했다. [WYCKOFF](wyckoff.md)와 [BANDS](bands.md)는 J, N에서 각각 별도로 채점한다. [COMBINED](combined.md)는 전부 같은 DB의 WYCKOFF와 하나만 달라 두 경우 모두 채점하지 않는다. 상 수 변경은 한 건도 없다. 이 순서는 채점 결과를 열기 전에 결정했다.
+
+[등록 목록](official-scores.tsv)의 앞 107개 예측과 아래 순서에서 허용된 이전 예측을 [함께 대조](../pxrd/refit/batch.py)했다. 공통 계획 SHA-256은 `e4c33641997ec21c955b06a9a0d62c07c4ecefc7405b76992a0c894df8bbf676`이다.
+
+| 방법 | 가장 가까운 예측 | 변경한 시료 | 상 수 변경 | 처리 | 제출 동결 목록 SHA-256 |
+|---|---|---:|---:|---|---|
+| J WYCKOFF | J · VARIANTS | 3 | 0 | 채점 | `6e6d3d7965b13988df2556a8e3cd73d712a8651f43fea8ecadb3b313d27a00d2` |
+| N WYCKOFF | N · VARIANTS | 3 | 0 | 채점 | `93d2322395f231c2b10f2614acba3b6c4394031b40a5bcf88f1b2e2a052a79ed` |
+| J COMBINED | j-WYCKOFF | 1 | 0 | 보류 | `77562d2556b058a1c5453dcf630fe283e97f0a48d76a0d1366e0198eb0ee34b2` |
+| N COMBINED | n-WYCKOFF | 1 | 0 | 보류 | `2b1c51b8f246b99ca8dfe0c19195a73bd4d9fc780e4d3eed0ec70d81152304fc` |
+| J BANDS | j-WYCKOFF | 7 | 0 | 채점 | `235d2882e57accd3963c4735550e1f60db8d96d94a64195232cad7568ed730dd` |
+| N BANDS | n-WYCKOFF | 8 | 0 | 채점 | `f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7` |
+
+```bash
+head -n107 "$repo/docs/official-scores.tsv" > physicsnext-earlier.tsv
+python -m pxrd.refit.batch physicsnext-earlier.tsv \
+    428711d66947da6ace12ac944628b1b3c39df46af4ade1b7b4a9221d873905e0 \
+    --candidate j WYCKOFF 6e6d3d7965b13988df2556a8e3cd73d712a8651f43fea8ecadb3b313d27a00d2 \
+    --candidate n WYCKOFF 93d2322395f231c2b10f2614acba3b6c4394031b40a5bcf88f1b2e2a052a79ed \
+    --candidate j COMBINED 77562d2556b058a1c5453dcf630fe283e97f0a48d76a0d1366e0198eb0ee34b2 \
+    --candidate n COMBINED 2b1c51b8f246b99ca8dfe0c19195a73bd4d9fc780e4d3eed0ec70d81152304fc \
+    --candidate j BANDS 235d2882e57accd3963c4735550e1f60db8d96d94a64195232cad7568ed730dd \
+    --candidate n BANDS f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7 > physicsnext-plan.json
+sha256sum physicsnext-plan.json
+```

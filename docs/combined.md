@@ -104,3 +104,7 @@ bash "$repo/scripts/combined_study.sh" predict j 1 combined
 | 입력과 출력 목록 | `825272719002261486ec2c467c6c677207bb43eb721b29e34ab39c11048ddfbc` |
 | 제출 목록 | `2b1c51b8f246b99ca8dfe0c19195a73bd4d9fc780e4d3eed0ec70d81152304fc` |
 | 검토 집단 배정 | `98aeb6345bc696aab45d0ac93fea8c5491dfb20126d00df2622ef3643d6011c9` |
+
+## 공동 대조 결과
+
+[등록한 순서의 대조](review.md#대칭-원형결합두-구간-검사의-공동-채점-계획)에서 J·N 모두 WYCKOFF가 채점 대상으로 선정됐다. COMBINED는 각각 WYCKOFF와 1건만 달라 개발용 채점을 보류한다. 두 방법의 개별 정오를 조합해 점수를 추정하지 않는다.
