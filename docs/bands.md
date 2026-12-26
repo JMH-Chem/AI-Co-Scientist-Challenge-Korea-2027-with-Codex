@@ -78,3 +78,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" test "$bank" 1 bands || exit 1
 done
 ```
+
+## 별도 합성 점검
+
+원본 포함 1,200건에서 재탐색 조건에 걸린 시료가 없었다. 상한 대조와 BANDS는 모두 기존 VARIANTS의 1,190건을 유지했다. 1~4상별 600·200·196·194건이다. 동결 목록의 SHA-256은 `d29320d8a8f0e35c208e5024e0ea2bc317d6a548c77384b1e210c5ca60925150`이다. 두 예측 파일은 동일했고 SHA-256은 `81472fe0445a40ec30c7d545634bc4f9287a9cf405934874cf7da4c7f989dd4c`이다.
