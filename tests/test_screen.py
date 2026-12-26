@@ -62,6 +62,7 @@ class ScreenTest(unittest.TestCase):
             "axial": np.array([[1, 0, 0], [-0.5, np.sqrt(0.75), 0], [0, 0, 1.45]]),
             "ortho": np.diag([0.9, 1.13, 1.52]),
             "oblique": np.array([[1, 0, 0], [0, 1.3, 0], [-0.33, 0, 1.4]]),
+            "triclinic": np.array([[1, 0, 0], [0.19, 1.1, 0], [0.27, -0.31, 1.36]]),
         }
         a = cells[name]
         f = np.array([[0, 0, 0], [0.5, 0.5, 0.5]])

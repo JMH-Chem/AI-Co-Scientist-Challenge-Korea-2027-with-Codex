@@ -34,3 +34,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 triclinic || exit 1
 done
 ```
+
+## 전체 회귀 점검
+
+첫 실행은 628개 중 [부분 구조 인자 대조 시험](../tests/test_screen.py)의 원형 표에 새 결정계가 없어 `KeyError`가 났다. 세 각이 모두 직각에서 벗어나는 격자를 표에 추가했다. 두 원소 배치에서 빠른 선별의 피크 위치와 정규화한 강도를 전체 원자를 사용한 회절 계산과 대조했다. 기존 허용오차를 유지했다. 수정 후 [CPU 시험](../scripts/check_refit.sh) 628개가 모두 통과했다.
