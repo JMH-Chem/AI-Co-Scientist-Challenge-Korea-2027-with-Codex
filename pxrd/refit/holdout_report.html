@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PXRD · 공개 구조가 빠졌을 때의 복원</title>
+<style>
+:root{--ink:#102f3c;--soft:#536b74;--sea:#00685b;--paper:#f3f6f5;--rule:#d7e1df;--back:#dae8e4;--clay:#9c422c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:16px/1.53 system-ui,"Noto Sans CJK KR",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:1030px;padding:38px 28px;margin:auto}
+p,h1,h2,h3{margin:0}h1{font-size:clamp(25px,4.5vw,40px);letter-spacing:-.045em;line-height:1.24;margin:8px 0 12px}h2{font-size:22px;letter-spacing:-.03em}
+button,select{font:inherit;font-weight:600;border-radius:7px;border:1px solid #bdccc9;color:var(--ink);background:white;min-height:41px;padding:7px 15px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d08936;outline-offset:3px}
+small,.muted{color:var(--soft);font-size:14px}
+.kicker{font-weight:700;color:var(--sea);letter-spacing:.04em;font-size:13px}
+.top,.row,.tabs,.headings{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.top,.headings{justify-content:space-between}
+.tabs{margin:27px 0 0}.top button{font-size:14px;color:var(--sea);background:transparent}
+section{margin-top:20px;border-radius:12px;background:white;border:1px solid var(--rule);padding:25px 27px}
+.section-title{font-size:15px;font-weight:600;color:var(--soft);margin-bottom:5px}
+#fixed{background:var(--ink);color:white;border:0;margin-top:12px}
+#fixed .section-title,#fixed .muted{color:#c7dfdb}
+#fixed .values{display:grid;grid-template-columns:1fr 1fr 1.12fr;gap:16px;margin:16px 0}
+.values>div{display:flex;flex-direction:column;border-left:1px solid #4c6971;padding-left:17px}
+.values>div:first-child{border:0;padding:0}.values strong{font-size:clamp(20px,3vw,31px);font-weight:660;color:#a6f0dc;line-height:1.2;margin:7px 0}
+#interval{font-size:16px;letter-spacing:-.02em}
+.note{font-size:14px;color:var(--soft);margin-top:13px;line-height:1.7}
+.filters{margin-top:17px;display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+label{display:flex;flex-direction:column;gap:4px;color:var(--soft);font-weight:600;font-size:13px;flex:1}
+select{font-size:15px;min-width:0;width:100%}
+#explain{min-height:24px;margin:14px 0;font-size:15px}
+#chart{margin:17px 0 12px}
+.barline{display:grid;grid-template-columns:120px 1fr 185px;align-items:center;gap:13px;padding:9px 0}
+.name{font-weight:650;font-size:14px}.num{text-align:right;font-size:14px}.num b{display:inline-block;font-size:16px;min-width:78px;color:var(--ink)}
+.track{position:relative;height:13px;background:var(--paper);border-radius:2px;overflow:hidden}
+.track i{display:block;height:100%;background:#86a7a3}
+.aim .track i{background:var(--sea)}.ref .track i{background:var(--ink)}.aim .name,.aim .num b{color:var(--sea)}
+.leg{display:flex;gap:13px;font-size:13px;color:var(--soft);align-items:center;flex-wrap:wrap}
+.leg b:before{display:inline-block;width:11px;height:11px;border-radius:2px;background:var(--sea);margin-right:6px;content:""}.leg b+ b:before{background:var(--ink)}
+.detail{margin-top:22px;border-top:1px solid var(--rule);padding-top:18px}
+#changes{font-weight:650;line-height:1.6} .rise{color:var(--sea)}.fall{color:var(--clay)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:10px 4px;border-bottom:1px solid var(--rule)}th:first-child,td:first-child{text-align:left}
+th{color:var(--soft);font-size:13px}td:first-child{font-weight:650}
+details{padding:16px 0;font-size:14px;color:var(--soft)}summary{cursor:pointer;font-weight:650;color:var(--ink)}
+details p{margin:10px 0}code{overflow-wrap:anywhere;word-break:break-all}
+@media(max-width:650px){
+ main{padding:22px 14px}section{padding:18px 16px}h2{font-size:19px}
+ .kicker{font-size:12px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:17px}
+ button{padding:7px;font-size:14px}#fixed .values{grid-template-columns:1fr 1fr;gap:13px}
+ .values>div:last-child{grid-column:1/-1;border:0;border-top:1px solid #4c6971;padding:11px 0 0}
+ .values strong{font-size:21px}.values>div{padding-left:12px}
+ .filters{display:grid;grid-template-columns:1fr}.barline{grid-template-columns:1fr auto;gap:3px}
+ .track{grid-row:2;grid-column:1/-1;height:9px} .name,.num{font-size:13px}.num b{font-size:14px;min-width:66px}
+ .top button{min-height:35px;font-size:13px}td,th{padding:10px 2px;font-size:12px}
+}
+@media print{button,select,.filters,.tabs{display:none} section{break-inside:avoid}body{print-color-adjust:exact}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="top"><span class="kicker">PXRD　/　별도 합성 점검</span><button id="download">전체 집계 CSV ↓</button></div>
+<h1>공개 구조가 빠졌을 때의 복원</h1>
+<p class="muted">조성이 겹치지 않는 두 합성 실험에서 J 검색 결과를 비교합니다. 개발용 공식 점수와 별도로 보세요.</p>
+<div class="tabs" role="group" aria-label="실험 선택">
+<button data-test="0" aria-pressed="true">여러 결정계 · 1,200건</button>
+<button data-test="1" aria-pressed="false">단사정계 · 600건</button>
+</div>
+</header>
+<section id="fixed" aria-live="polite">
+<div class="section-title" id="population"></div>
+<h2 id="pair"></h2>
+<div class="values">
+<div><span id="aName"></span><strong id="aRate"></strong><span id="aN" class="muted"></span></div>
+<div><span id="bName"></span><strong id="bRate"></strong><span id="bN" class="muted"></span></div>
+<div><span>완전 복원율 차이</span><strong id="diff"></strong><span id="interval"></span></div>
+</div>
+<p class="muted" id="proof"></p>
+</section>
+<section>
+<div class="headings"><h2>조건별 비교</h2><div class="leg"><b>주 비교</b><b>기준</b><span>나머지는 보조 방법</span></div></div>
+<div class="filters">
+<label>구조 DB에 남은 정보<select id="group"></select></label>
+<label>실제 상 수<select id="depth"></select></label>
+<label>복원 단위<select id="metric">
+<option value="complete">시료 전체</option>
+<option value="matches">개별 상</option>
+<option value="hidden">가린 상만</option>
+</select></label>
+</div>
+<p id="explain"></p>
+<div id="chart" aria-live="polite"></div>
+<p class="note" id="scale"></p>
+<div class="detail">
+<div id="changes"></div>
+<table>
+<thead><tr><th>방법</th><th>완전 정답</th><th>얻음</th><th>잃음</th><th>순증</th></tr></thead>
+<tbody id="body"></tbody>
+</table>
+<p id="base" class="note"></p>
+</div>
+</section>
+<details><summary>실험 설계와 재현 정보</summary>
+<p>J의 검색에는 공개 구조와 관측 원소·회절 곡선을 사용했습니다. 원본을 지닌 더 큰 X 자료에서 별도로 구조를 대조했습니다. 한 시료의 모든 상과 그 개수가 일치하면 완전 정답입니다. 개별 상은 일대일로 대응한 수입니다.</p>
+<p>단사정계 비교에서는 누락된 상만 단사정계로 제한했습니다. 두 실험의 원본 포함 대조군에는 이 제한이 없습니다. 가린 상의 최대 피크 높이가 가장 강한 상의 10% 미만이면 약한 상으로 분류합니다.</p>
+<p>주 비교의 95% 구간은 실제 상 수를 유지해 10,000회 짝지어 복원추출했습니다. 여러 결정계 실험은 화학식 수록 여부도 유지했습니다. 양측 정확 McNemar 검정은 정오가 달라진 시료를 비교합니다. 차이가 관측되지 않아 구간이 한 점으로 좁아져도 동등함이 입증되는 것은 아닙니다.</p>
+<p>집단 구성과 가린 상의 비율은 실험에서 정했습니다. 이 결과로 본선의 점수나 누락 비율을 추정할 수 없습니다. 아래의 두 값은 선택한 실험의 SHA-256입니다.</p>
+<p>예측 등록 파일<br><code id="seal"></code></p>
+<p>채점 집계 파일<br><code id="digest"></code></p>
+</details>
+</main>
+<script id="reported" type="application/json">__AGGREGATES__</script>
+<script>
+"use strict";
+const panels=JSON.parse(document.getElementById("reported").textContent);
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString("ko-KR");
+const percent=(x,n)=>(100*x/n).toFixed(2)+"%";
+const signed=(n,d=0)=>(n>0?"+":n<0?"−":"")+Math.abs(n).toFixed(d);
+const pop={"missing":"원본 한 상 없음","hidden-weak":"가린 상이 약함","related":"같은 화학식 있음","unseen":"같은 화학식도 없음","common":"원본 모두 있음"};
+const info={
+"missing":"가린 상과 같은 구조가 J에 없는 시료입니다.",
+"hidden-weak":"가린 상의 최대 피크 높이가 가장 강한 상의 10% 미만입니다.",
+"related":"화학식은 J에 있지만 같은 구조는 없는 상을 하나 가렸습니다.",
+"unseen":"J에 화학식도 없는 상을 하나 가렸습니다.",
+"common":"필요한 모든 구조를 J에서 찾을 수 있는 대조군입니다."
+};
+let idx=0;
+function pick(i){
+ idx=i;
+ document.querySelectorAll("[data-test]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.test===idx)));
+ const p=panels[i],r=p.rows.missing,e=p.primary,a=e.reference,b=e.method;
+ $("population").textContent="사전 지정한 주 비교　·　한 상이 없는 "+fmt(e.n)+"건";
+ $("pair").textContent=i?"단사정계 원형으로 공개 상 한 개 교체":"두 구간을 제외해 생성 상 교체 근거 확인";
+ for(const [key,arm] of [["a",a],["b",b]]){
+  $(key+"Name").textContent=arm;
+  $(key+"Rate").textContent=percent(r[arm],e.n);
+  $(key+"N").textContent=fmt(r[arm])+" / "+fmt(e.n)+"건";
+ }
+ $("diff").textContent=signed(e.pp,2)+"%p";
+ $("interval").textContent="95% 구간  "+e.interval_pp.map(x=>signed(x,2)).join(" ~ ")+"%p";
+ $("proof").textContent=a+" 대비 "+b+"가 "+fmt(e.gain)+"건을 얻고 "+fmt(e.loss)+"건을 잃었습니다. 양측 정확 검정 p = "+Number(e.p.toPrecision(5))+".";
+ $("digest").textContent=p.sha256;
+ $("seal").textContent=p.frozen;
+ $("group").replaceChildren(...Object.keys(pop).filter(k=>p.rows[k]).map(k=>new Option(pop[k],k)));
+ $("metric").value="complete";
+ chooseGroup();
+}
+function chooseGroup(){
+ const key=$("group").value;
+ const rows=panels[idx].rows;
+ const choices=[new Option("전체","")];
+ for(let i=1;i<=4;i++)if(rows[key+"-"+i])choices.push(new Option(i+"상",String(i)));
+ $("depth").replaceChildren(...choices);
+ $("depth").disabled=choices.length===1;
+ const noHidden=key==="common";
+ $("metric").querySelector('[value="hidden"]').disabled=noHidden;
+ if(noHidden&&$("metric").value==="hidden")$("metric").value="complete";
+ draw();
+}
+function draw(){
+ const p=panels[idx],a=p.primary.reference,b=p.primary.method;
+ const k=$("group").value,d=$("depth").value,t=$("metric").value;
+ const row=p.rows[d?k+"-"+d:k],total=t==="matches"?row.phases:row.n,suffix=t==="complete"?"":"_"+t;
+ $("explain").textContent=info[k]+"　"+fmt(row.n)+"개 시료 · "+fmt(row.phases)+"개 상";
+ $("chart").replaceChildren();
+ $("body").replaceChildren();
+ for(const arm of p.arms){
+  const ok=row[arm+suffix],gain=row[arm+"_gain"],loss=row[arm+"_loss"];
+  const line=document.createElement("div");line.className="barline"+(arm===b?" aim":arm===a?" ref":"");
+  line.innerHTML='<span class="name">'+arm+'</span><span class="track"><i style="width:'+100*ok/total+'%"></i></span><span class="num">'+fmt(ok)+' / '+fmt(total)+' <b>'+percent(ok,total)+'</b></span>';
+  $("chart").appendChild(line);
+  const tr=document.createElement("tr");
+  for(const value of [arm,fmt(row[arm]),arm===a?"기준":gain,arm===a?"–":loss,arm===a?"–":signed(gain-loss)]){
+   const cell=document.createElement("td");cell.textContent=value;tr.appendChild(cell);
+  }
+  $("body").appendChild(tr);
+ }
+ const unit=t==="complete"?"모든 상과 개수가 맞은 시료":t==="matches"?"일대일로 대응한 개별 상":"가린 상 자체를 맞힌 시료";
+ $("scale").textContent="막대는 0~100%입니다. "+unit+"의 비율을 표시합니다.";
+ $("changes").textContent="같은 시료의 완전 정답 변화";
+ $("base").textContent="정답 변화는 "+a+" 기준입니다. 위에서 복원 단위를 바꿔도 이 표는 시료 전체로 비교합니다.";
+}
+$("group").onchange=chooseGroup;
+$("metric").onchange=$("depth").onchange=draw;
+document.querySelectorAll("[data-test]").forEach(b=>b.onclick=()=>pick(+b.dataset.test));
+$("download").onclick=()=>{
+ const rows=[["실험","조건","방법","기준","시료 수","전체 상","완전 정답","개별 상 일치","가린 상 일치","얻음","잃음","순증"]];
+ panels.forEach((p,i)=>{
+  for(const [key,r] of Object.entries(p.rows))for(const a of p.arms){
+   const x=r[a+"_gain"],y=r[a+"_loss"];
+   rows.push([i?"단사정계":"여러 결정계",key,a,p.primary.reference,r.n,r.phases,r[a],r[a+"_matches"],key.startsWith("common")?"":r[a+"_hidden"],x,y,x-y]);
+  }
+ });
+ const href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}));
+ const link=document.createElement("a");link.href=href;link.download="pxrd-public-coverage.csv";link.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+};
+pick(0);
+</script>
+</body>
+</html>

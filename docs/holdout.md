@@ -60,3 +60,14 @@ python -W ignore -m pxrd.refit.holdout holdout --freeze "$draw" "$primary" "${ad
 ```
 
 [검증 시험](../tests/test_holdout.py)은 예측 전용 경로에서의 등록과 중간 파일 변경, 미등록 방법, 구조가 없는 상을 공개 검색으로 맞힌 모순, 집계 합과 짝지은 통계의 재현을 다룬다.
+
+## 두 합성 점검의 독립 집계 확인
+
+[오프라인 비교 화면 생성기](../pxrd/refit/holdout_report.py)는 이 1,200건과 [단사정계 600건](oblique-check.md)의 집계를 각각 하나씩 받는다. 두 실험의 기준은 서로 다르다. 첫 비교는 VARIANTS 대비 BANDS, 두 번째는 BANDS 대비 TILT다. 두 집단의 정답을 합산한 점수는 만들지 않는다. 고정한 각 집계의 SHA-256을 검증한 뒤 전체, 실제 상 수별, 조성 수록 여부별 합계와 얻음·잃음, 약한 상의 부분집합을 대조하고 원래의 짝지은 주 비교와 95% 구간을 다시 계산한다. [검사 사례](../tests/test_holdout_report.py)에는 한 결정계 자료에서 화학식 집단 일부가 비는 경우와 기준의 정답 수가 0인데 얻음과 잃음이 모두 기록된 잘못된 예가 포함돼 있다.
+
+```bash
+# 두 점검이 전부 종료되고 score.json 두 파일의 SHA-256을 등록한 뒤에만 실행한다.
+python -m pxrd.refit.holdout_report "$general_score" "$oblique_score" coverage.html
+```
+
+[화면](../pxrd/refit/holdout_report.html)은 집계와 해시만 담는다. 화면 위의 주 비교는 고정이고 아래에서는 시료 전체, 개별 상, 가린 상의 복원율을 따로 볼 수 있다. 원본을 모두 보유한 집단에는 가린 상 선택이 없다. CSV에 내보내는 부분집합들은 서로 겹치므로 합산하지 않는다.
