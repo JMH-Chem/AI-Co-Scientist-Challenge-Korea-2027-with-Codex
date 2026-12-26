@@ -13,6 +13,7 @@ from pxrd.refit.report import TOTAL, read, score
 
 # Pair the frozen ZIP with the hash of its independently reproduced official decisions.
 SCORED = {
+    "56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859": "358ee5088ac9378e9f96e7d841fad03de05f6bf2db901bcf7f0a9bdecb4b53ed",
     "18b8e6d6340b7d9f9284a2b89e2e31da2ce63b267a8d7e475432c2480a3ad50b": "6e3f13cc95b7a6a8f929fc1214008a3fa4acbb624b7a2bbb17e9e2ca9fed327a",
 }
 
