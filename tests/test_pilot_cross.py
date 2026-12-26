@@ -10,6 +10,24 @@ from pxrd.search import pilot, pilot_cross
 
 
 class PilotNumerics(unittest.TestCase):
+    def test_pair_training_features_after_permutations(self):
+        a = (
+            np.array([[1, 2], [1, 3], [1, 4]]),
+            np.array([1, 0, 0]),
+            [2, 1],
+            np.array([[4], [6], [4]]),
+        )
+        b = (a[0][[1, 0, 2]], a[1][[1, 0, 2]], [2, 1], a[3][[1, 0, 2]])
+        b[0][1, 0] += 1
+        report = pilot_cross.aligned(a, b)
+        self.assertEqual(report["matched"], 3)
+        self.assertEqual((report["shifted"], report["shifted_groups"]), (2, 1))
+        self.assertEqual(report["by_column"], [1, 0])
+        self.assertEqual(report["changed_labels"], 0)
+        b[3][0] = b[3][1]
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            pilot_cross.aligned(a, b)
+
     def test_logged_pool_has_the_same_order_and_labels(self):
         expected = pilot.train_case((2027, 0))
         recorded = list(pilot_cross.collect(0))

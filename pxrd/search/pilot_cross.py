@@ -176,6 +176,36 @@ def differences(first, second):
     return dict(counts)
 
 
+def aligned(first, second):
+    """Compare common features by group and path, without changing training order."""
+
+    def positions(values):
+        _, _, sizes, paths = values
+        group = np.repeat(np.arange(len(sizes)), sizes)
+        keys = np.column_stack([group, paths])
+        mapping = {tuple(row): i for i, row in enumerate(keys)}
+        if len(mapping) != len(paths):
+            raise ValueError("duplicate path in a training group")
+        return mapping
+
+    a, b = positions(first), positions(second)
+    common = sorted(a.keys() & b.keys())
+    if not common:
+        raise ValueError("no shared training candidates")
+    left, right = np.array([a[k] for k in common]), np.array([b[k] for k in common])
+    delta = np.abs(first[0][left].astype(float) - second[0][right])
+    return dict(
+        matched=len(common),
+        shifted=int((left != right).sum()),
+        shifted_groups=len({k[0] for k in common if a[k] != b[k]}),
+        changed_labels=int((first[1][left] != second[1][right]).sum()),
+        different_rows=int(delta.any(axis=1).sum()),
+        different_cells=int(np.count_nonzero(delta)),
+        by_column=np.count_nonzero(delta, axis=0).tolist(),
+        maxima=delta.max(axis=0).tolist(),
+    )
+
+
 def report(folder):
     verify(folder)
     a, b = (matrix(folder, n) for n in ENV)
@@ -187,11 +217,7 @@ def report(folder):
     changes = sum(u["signal"] != v["signal"] for u, v in zip(*fitted, strict=True))
     same = {key: bool(np.array_equal(u, v)) for key, u, v in zip(FIELDS, a, b, strict=True)}
     result = dict(training_equal=same, different_signals=changes)
-    if same["sizes"] and same["paths"]:
-        delta = np.abs(a[0].astype(float) - b[0])
-        result["by_column"] = np.count_nonzero(delta, axis=0).tolist()
-        result["different_rows"] = int(np.any(delta, axis=1).sum())
-        result["maxima"] = delta.max(axis=0).tolist()
+    result["aligned"] = aligned(a, b)
     for limit in LIMITS:
         rows = {
             f"{fit}_{test}": [v[f"{fit}{limit}"] for v in data]
