@@ -31,3 +31,21 @@ TILT의 반복 합성 점검에서는 공개 원본 하나를 제외했을 때 B
 # 이전 공개 행 목록 두 개의 해시를 등록한 뒤 기본 DB 폴더에서 시작한다.
 python -W ignore -m pxrd.refit.oblique_draw oblique "$extra_rows" "$holdout_rows" --workers 2
 ```
+
+## 원본을 읽지 않는 등록과 별도 채점
+
+[공통 추론 스크립트](../scripts/holdout_predict.sh)의 `oblique`는 새 입력에 대해 공개 DB 연결, 피크 추출, 상 수·기기 예측과 구조 적합부터 다시 수행한다. 선행 1,200건은 기본 인수로 계속 실행한다. 두 경로에는 서로 다른 원본·관측과 별도 동결 목록을 사용한다. 단사정계 비교의 주 경로에는 WYCKOFF 단독 방법을 추가하지 않는다. BANDS에 필요한 원형 사전은 그대로 사용한다.
+
+[등록 시 검사](../pxrd/refit/holdout.py)에서 추론 로그와 해시, 제출물을 확인하고 TILT가 이미 생성한 상을 건드리지 않았는지, 원래 상 수와 FB 보존 조건이 유지되는지 대조한다. 변경된 시료마다 직전 공개 적합, 구간 밖 근거, 실제 CIF 내용과 한 상 교체를 검사한다. [시험](../tests/test_oblique.py)에서 상 수와 두 개의 CIF를 바꾼 경우, 생성한 구조를 제출하지 않은 경우, 보호 대상 변경과 잘못 집계한 층을 거부했다. 원래 합성 설계의 여덟 층과 이번 네 층을 구분한다.
+
+```bash
+bash "$repo/scripts/holdout_predict.sh" "$PWD" "$draw" 2 oblique
+optional=()
+# INCLINED가 여섯 조건을 모두 통과한 경우에만 아래 두 줄도 실행한다.
+# bash "$repo/scripts/holdout_predict.sh" "$PWD" "$draw" 2 inclined
+# optional=(--additional "$inclined")
+python -m pxrd.refit.holdout oblique --oblique --freeze "$draw" "$primary" "${optional[@]}"
+# frozen.json의 해시를 등록한 후에만 합성 원본을 확인한다.
+(cd xdb && python -W ignore -m pxrd.refit.holdout ../oblique --oblique --score "$frozen" --workers 2) \
+    > oblique/score.json
+```

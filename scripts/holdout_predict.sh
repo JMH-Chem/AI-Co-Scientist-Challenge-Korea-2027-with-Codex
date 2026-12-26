@@ -8,8 +8,14 @@ draw=${2:?registered holdout draw digest}
 jobs=${3:-2}
 phase=${4:-primary}
 [[ "$jobs" =~ ^[1-9][0-9]*$ && "$draw" =~ ^[a-f0-9]{64}$ ]] || exit 2
-case "$phase" in primary|symprec) ;; *) exit 2 ;; esac
-cd "$root/holdout"
+panel=holdout
+case "$phase" in
+    primary|symprec) ;;
+    oblique) panel=oblique; phase=primary ;;
+    inclined) panel=oblique ;;
+    *) exit 2 ;;
+esac
+cd "$root/$panel"
 trial=$PWD
 [[ ! -e score.json && ! -e frozen.json && ! -L frozen.json ]] || exit 2
 printf '%s  draw.sha256\n' "$draw" | sha256sum --quiet --check -
@@ -25,9 +31,15 @@ if [[ "$phase" == primary ]]; then
         donor-mask.bin anrl.json alex.json ordered.json axis-templates.json variants.json wyckoff.json; do
         ln -- "$(realpath -e -- "$root/precision/$file")" "precision/$file"
     done
+    if [[ "$panel" == oblique ]]; then
+        ln -- "$(realpath -e -- "$root/precision/mono.json")" precision/mono.json
+    fi
 else
     sha256sum --quiet --check primary.sha256
-    ln -- "$(realpath -e -- "$root/precision/symprec.json")" precision/symprec.json
+    ln -- "$(realpath -e -- "$root/precision/$phase.json")" "precision/$phase.json"
+fi
+if [[ "$panel" == oblique ]]; then
+    echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  precision/mono.json" | sha256sum --check --quiet -
 fi
 sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256"
 sha256sum --quiet --check - <<'SHA'
@@ -56,11 +68,13 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
         bash "$repo/scripts/pool_study.sh" predict j "$jobs" prepare
         bash "$repo/scripts/pool_study.sh" predict j "$jobs" protect
         bash "$repo/scripts/reconsider_study.sh" predict j "$jobs"
-        for arm in reindex variants wyckoff bands; do
+        methods=(reindex variants wyckoff bands)
+        if [[ "$panel" == oblique ]]; then methods=(reindex variants bands tilt); fi
+        for arm in "${methods[@]}"; do
             bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$arm"
         done
     else
-        bash "$repo/scripts/joint_study.sh" predict j "$jobs" symprec
+        bash "$repo/scripts/joint_study.sh" predict j "$jobs" "$phase"
     fi
 } >"$phase.log" 2>&1
 [[ "$(realpath pxrd-challenge/inputs)" == "$trial/inputs" ]] || exit 2
@@ -69,7 +83,12 @@ if grep -Eq 'PXRD_AUDIT_(DENIED|CONFIGURATION_ERROR)' "$phase.log"; then exit 2;
 grep -c PXRD_AUDIT_ACTIVE "$phase.log"
 cd ..
 sha256sum --quiet --check - <<<"$inputs"
-if [[ "$phase" == primary ]]; then
+if [[ "$panel" == oblique && "$phase" == primary ]]; then
+    sha256sum draw.sha256 j/primary.log j/runs/j{fb,bands,tilt}.sha256 j/rm-j.jsonl \
+        j/balance-j.jsonl j/{bands,tilt}-j/final.jsonl > primary.sha256
+elif [[ "$phase" == inclined ]]; then
+    sha256sum primary.sha256 j/inclined.log j/runs/jinclined.sha256 j/inclined-j/final.jsonl > inclined.sha256
+elif [[ "$phase" == primary ]]; then
     sha256sum draw.sha256 j/primary.log j/runs/j{fb,window,reindex,variants,wyckoff,bands}.sha256 > primary.sha256
 else
     sha256sum primary.sha256 j/symprec.log j/runs/jsymprec.sha256 > symprec.sha256
