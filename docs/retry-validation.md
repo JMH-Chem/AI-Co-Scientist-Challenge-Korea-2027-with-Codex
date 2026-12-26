@@ -220,3 +220,18 @@ python -m pxrd.refit.retry_grade "$archive_dir/pxrd-retry-submissions.zip" \
 | W80 | 1,475 | 73.75% | 17 | 일치 |
 
 초기 7개 결과에 대응하는 [공식 목록](official-scores.tsv)의 앞 7줄 SHA-256은 `e02083c7e671a1e3e31f39aa4896541212e32de51dec1857476c066a85be4d28`이다. 이 작업은 기존 입력에 대한 점검이다. 같은 예측은 [전체 비교표](development.md)에 별도 실험으로 다시 세지 않았다.
+
+### 정답 폴더 없이 DB 보관본에서 일곱 방법을 다시 생성하기
+
+[분리 실행 스크립트](../scripts/replay_retry.sh)는 기본 DB 보관본 한 개와 개발용 관측 `samples.json`, `profiles.npz`를 검증하고 새 경로에서 시작한다. 기존 [전체 비교](../scripts/paired.sh)와 [예측 코드](../scripts/paired_predict.sh)를 공유한다. 합성 상 수 학습과 4,200개 구조를 고르는 목록 생성부터 다시 수행한다. 기존 학습 파일, 예측 목록·모형이나 공식 채점 패키지를 추론 경로에 복사하지 않는다.
+
+[빌드 및 경로 설정](replay.md#환경)을 마친 뒤 다음과 같이 실행한다. 첫 명령은 채점 없이 등록한 학습 목록, 10개 단계의 공동 동결 목록 및 마지막 7개 예측 묶음의 해시가 모두 일치하는지 검사한다. 시작 단계에서는 DB와 색인 정보가 등록한 다섯 파일과 같아야 한다. 중간 탐색 결과의 해시도 `bank/replay.sha256`에 남긴다. [접근 관찰기](../scripts/replay_observer.py)의 범위와 한계는 J 재현 때와 같다.
+
+```bash
+bash "$repo/scripts/replay_retry.sh" "$archive_dir/pxrd-db-3983209.tar.zst" \
+    "$dev/inputs" "$root/isolated-retry" 2
+python -m pxrd.refit.retry_grade "$root/isolated-retry/bank/pxrd-retry-submissions.zip" \
+    "$dev" "$root/score/bin/python" "$root/grade-isolated-retry"
+```
+
+이미 존재하는 새 출력 경로, 잘못된 관측 파일, 이전 실행에서 남은 예측 중간 파일과 끊어진 링크에 대한 거부 동작을 [시험](../tests/test_replay_retry.py)했다. 전체 검증은 원천 데이터의 내려받기 이후 DB 보관본에서 시작하며 과거 Windows 실행에 대한 바이트 대조로 보지 않는다.
