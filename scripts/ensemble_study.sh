@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
-# Require exactly the qualified public replacements in their registered order.
+# Combine only independently frozen decisions in their registered order.
 set -euo pipefail
-[[ $# == 4 && $4 == ensemble && $3 =~ ^[1-9][0-9]*$ ]] || exit 2
+[[ $# == 4 && $3 =~ ^[1-9][0-9]*$ ]] || exit 2
+method=$4
+options=()
+case "$method" in
+    ensemble) arms=(replace tilt) ;;
+    branches) arms=(fine ensemble); options=(--branches) ;;
+    *) exit 2 ;;
+esac
 part=$1
 bank=$2
 jobs=$3
@@ -25,15 +32,14 @@ case "$part" in
         key="$bank"
         inputs=pxrd-challenge/inputs
         fit="rm-$key.jsonl"
-        for step in rm fb fcav fbv substitution window protected reconsider reindex variants bands replace tilt; do
+        for step in rm fb fcav fbv substitution window protected reconsider reindex variants bands "${arms[@]}"; do
             sha256sum --check --quiet "runs/$bank$step.sha256"
         done ;;
     *) exit 2 ;;
 esac
-out="ensemble-$key"
+out="$method-$key"
 primary="bands-$key/final.jsonl"
 prior="bands-$key/frozen.sha256"
-arms=(replace tilt)
 public=()
 files=("$fit" "$primary" "$prior" "$inputs/samples.json" "$inputs/profiles.npz")
 if [[ "$part" == predict ]]; then
@@ -43,10 +49,16 @@ fi
 common=("${files[@]}")
 for arm in "${arms[@]}"; do
     listing="$arm-$key/frozen.sha256"
-    grep -Fqx "$(sha256sum "$listing")" "$repo/docs/ensemble-inputs.sha256"
+    grep -Fqx "$(sha256sum "$listing")" "$repo/docs/$method-inputs.sha256"
     sha256sum --check --quiet "$listing"
     for item in "${common[@]}" "$arm-$key/final.jsonl"; do
-        grep -Fqx "$(sha256sum "$item")" "$listing"
+        # FINE cannot change a public fit. Its separate submission manifest
+        # verifies the common FB fallback, which never enters that search.
+        if [[ "$arm" == fine && "$item" == "balance-$key.jsonl" ]]; then
+            grep -Fqx "$(sha256sum "$item")" "runs/${bank}fine.sha256"
+        else
+            grep -Fqx "$(sha256sum "$item")" "$listing"
+        fi
     done
     files+=("$listing" "$arm-$key/final.jsonl")
 done
@@ -54,12 +66,12 @@ sha256sum --check --quiet "$prior"
 mkdir "$out"
 sha256sum "${files[@]}" >"$out/frozen.sha256"
 python -W ignore -m pxrd.prototypes.ensemble "$key" "$inputs/samples.json" "$fit" \
-    "$out/final.jsonl" "${arms[@]}" "${public[@]}"
+    "$out/final.jsonl" "${arms[@]}" "${public[@]}" "${options[@]}"
 sha256sum "$out/final.jsonl" >>"$out/frozen.sha256"
 sha256sum --check --quiet "$out/frozen.sha256"
 sha256sum "$out/frozen.sha256"
 if [[ "$part" == predict ]]; then
-    tag="${bank}ensemble"
+    tag="${bank}${method}"
     python -W ignore -m pxrd.prototypes.freeze "$out/final.jsonl" --tag "$tag" --evidence "$fit" \
         --fallback "f-$bank.jsonl" "balance-$bank.jsonl" --method balanced --fraction 0.60
     sha256sum --check --quiet "runs/$tag.sha256"
@@ -82,4 +94,5 @@ else
                 --shift "$shift_kind" --workers "$jobs"
         ) >"$out/$arm.json"
     done
+    if [[ "$method" == branches ]]; then python -m pxrd.prototypes.branches "$out"; fi
 fi

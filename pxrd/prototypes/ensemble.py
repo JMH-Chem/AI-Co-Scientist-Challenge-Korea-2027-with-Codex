@@ -86,7 +86,7 @@ def check_elements(db, log, item, required):
         raise ValueError("co-phases and generated CIF do not explain the observed elements")
 
 
-def combine(samples, fits, baseline, arms, db, fallback=None):
+def combine(samples, fits, baseline, arms, db, fallback=None, *, selector=choose):
     ids = [sample["sample_id"] for sample in samples]
     if (
         not ids
@@ -100,7 +100,7 @@ def combine(samples, fits, baseline, arms, db, fallback=None):
     for sample, sid in zip(samples, ids, strict=True):
         options = {name: group[sid] for name, group in arms.items()}
         base, log = baseline[sid], fits[sid]
-        name, records[sid], n = choose(log, base, options, protected=sid in protected)
+        name, records[sid], n = selector(log, base, options, protected=sid in protected)
         for item in options.values():
             if item != base:
                 check_elements(db, log, item, sample["elements"])
@@ -111,7 +111,14 @@ def combine(samples, fits, baseline, arms, db, fallback=None):
 
 
 def main(args):
-    if args.arms != [name for name in PRIORITY if name in args.arms] or len(args.arms) < 2:
+    selector = choose
+    if args.branches:
+        from pxrd.prototypes import branches
+
+        if tuple(args.arms) != branches.ARMS:
+            raise ValueError("wrong disjoint comparison inputs")
+        selector = branches.choose
+    elif args.arms != [name for name in PRIORITY if name in args.arms] or len(args.arms) < 2:
         raise ValueError("expected unique eligible methods in the registered order")
     if (args.key in ("j", "n")) != (args.public is not None):
         raise ValueError("public fallback required for development only")
@@ -127,6 +134,7 @@ def main(args):
             {name: load(name) for name in args.arms},
             db,
             read(args.public) if args.public else None,
+            selector=selector,
         )
     with args.output.open("x") as out:
         for sid, item in records.items():
@@ -143,6 +151,7 @@ if __name__ == "__main__":
     )
     for field in ("samples", "fits", "output"):
         parser.add_argument(field, type=Path)
-    parser.add_argument("arms", nargs="+", choices=PRIORITY)
+    parser.add_argument("arms", nargs="+", choices=(*PRIORITY, "fine", "ensemble"))
+    parser.add_argument("--branches", action="store_true")
     parser.add_argument("--public", type=Path)
     main(parser.parse_args())
