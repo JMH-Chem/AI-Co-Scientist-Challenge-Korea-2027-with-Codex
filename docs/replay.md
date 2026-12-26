@@ -816,3 +816,24 @@ for name in core phase; do
     PYTHONPATH="$repo" work/bin/python -m unittest discover -s "$repo/tests" -p "test_$name.py" -v
 done
 ```
+
+## 여섯 압축본부터 J BANDS까지 전체 재실행
+
+[빠른 확인](#j-bands-빠른-확인)의 `bands-compact`를 별도 작업 경로에서 처음부터 실행했다. 추론에 사용한 `pxrd`와 `scripts`의 358개 파일은 [8fee9fc](https://github.com/JMH-Chem/AI-Co-Scientist-Challenge-Korea-2027-with-Codex/tree/8fee9fc)와 전부 일치했다. 기존에 병합한 J나 저장해 둔 예측 폴더에서 시작하지 않았다. 등록한 압축본 여섯 개를 검증하고 공식 입력 두 파일을 복사했다. 기본 공개 DB와 검색 색인에서 N, H, J를 차례로 만들었다. 압축본에는 공개 원형, 마스크와 합성 학습 자료도 포함된다.
+
+작업자 두 개로 경과 254분 53초, 사용자 CPU 224분 20초, 시스템 CPU 6분 43초였다. 다른 계산이 동시에 실행된 시간이다. WINDOW·RECONSIDER·REINDEX·VARIANTS·BANDS에서 CPython 관찰기를 44·12·3·3·3회 시작했다. 거부와 설정 오류 기록은 없었다. 이 실행은 [시스템 호출 검사](#자식-프로세스와-네이티브-파일-열기-점검)를 포함하지 않았다.
+
+| 검증한 파일 | SHA-256 |
+|---|---|
+| J 병합 목록 | `4f350586963510db6e193d163f7a2b0385efcc895fa3033d972e5fc2991f6efb` |
+| RECONSIDER 재현 기록 | `bb6679dc88928ffc8073cf17670b5e43080db85ed4ad71e17f6701e2ebeacc05` |
+| REINDEX 재현 기록 | `9189b1c767eb44cc49452b10097d2d34382de6764b055f78d5d9010f60e4e611` |
+| VARIANTS 재현 기록 | `3380f9af77a9240465cae1a5e8adcf61f0d14282393717c8e50403fa28215275` |
+| BANDS 재현 기록 | `9c4448736228e5bb6921c538c353c79155516f3b764af5aac4437a5094a9d9cf` |
+| 최종 결정 | `3bbcf737d0d3516b5a0fd8ee568a8482da1a0373c15a29752d68de55e82bfbdd` |
+| 동결 목록 | `1a119c70a2cdb668e701e6efaab5cdd9651753acbf821fbd1e8017fbb321656a` |
+| 제출 목록 | `235d2882e57accd3963c4735550e1f60db8d96d94a64195232cad7568ed730dd` |
+| 제출 ZIP | `56e2ba775d350c06238bdd3674e4c4b9586485453f1a70fdd061fa18fd78c859` |
+| 공식 채점 JSON | `358ee5088ac9378e9f96e7d841fad03de05f6bf2db901bcf7f0a9bdecb4b53ed` |
+
+네 재현 기록은 앞서 병합된 J에서 시작한 재실행과 바이트 단위로 일치했다. 병합 목록·최종 결정·동결 목록·제출 목록·2,852,998바이트의 ZIP은 최초 예측과 같았다. 재생성한 ZIP을 별도로 풀고 공식 환경과 채점 자료를 확인한 뒤 **1,769/2,000건(88.45%)**을 얻었다. 1~4상별 950·302·264·253건, 시료별 정오를 포함한 결과 전체가 최초와 일치했다. CIF 좌표 반올림 경고는 18회였고 재채점에 2분 57초가 걸렸다. 같은 2,000건의 재현이므로 별도 성능 표본으로 세지 않는다.
