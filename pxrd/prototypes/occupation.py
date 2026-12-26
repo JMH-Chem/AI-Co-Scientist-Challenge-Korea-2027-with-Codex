@@ -110,8 +110,10 @@ def primitive(cell, frac, z):
     return matrix, points % 1, np.asarray(numbers, "u1")
 
 
-def generate(atom, elements, fixed):
+def generate(atom, elements, fixed, *, methods=METHODS):
     """Produce the three families in a deterministic order from one predicted phase."""
+    if not methods or set(methods) - set(METHODS):
+        raise ValueError("invalid family selection")
     if not atom.is_ordered or not 1 <= len(atom) <= 64:
         raise ValueError("expected a small fully occupied input")
     if not all(0 < i < len(SYMBOL) for i in elements):
@@ -125,8 +127,12 @@ def generate(atom, elements, fixed):
     if info is not None:
         orbits = list(groups(z, info.equivalent_atoms))
         for count, method in enumerate(METHODS[:2], 1):
+            if method not in methods:
+                continue
             stream = patterns(z, orbits, elements, count)
             yield from checked(method, cell, frac, stream, elements, fixed)
+    if "double" not in methods:
+        return
     base = primitive(cell, frac, z)
     if base is None:
         return

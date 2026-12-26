@@ -43,10 +43,12 @@ case "$task" in
                 sha256sum --quiet --check "runs/$bank$stage.sha256"
             done
         fi ;;
-    fourier|geometry)
+    fourier|geometry|coupled)
         if [[ "$task" == geometry ]]; then
             [[ "$part" == tune ]] || exit 2
             flags=(--edit)
+        elif [[ "$task" == coupled ]]; then
+            flags=(--coupled)
         else
             flags=(--fourier)
         fi
