@@ -49,3 +49,13 @@ for bank in full miss cross; do
     bash "$repo/scripts/ensemble_study.sh" tune "$bank" 1 routed || exit 1
 done
 ```
+
+### 조정 결과
+
+| 조건 | BRANCHES | SYMPREC | ROUTED | BANDS 대비 변경 | 얻음 / 잃음 | 동결 목록 SHA-256 |
+|---|---:|---:|---:|---:|---:|---|
+| 원본 포함 1,200 | 1181 | 1181 | 1181 | 0 | 0 / 0 | `ac78f75333e4f9c77a3f2e495b6933d8ea004840e92214bdb05046608b36234b` |
+| 한 원본 제외 1,200 | 692 | 679 | 693 | 97 | 16 / 1 | `df4478e68fa2034a0c2fdc73661f15e4e40253c13080b354a5ed7a9163afb4e9` |
+| 출처 제외 600 | 460 | 453 | 461 | 31 | 10 / 1 | `7b05f20f1e1d09b5df4de6cdb1e7b3100b1bf56d092435caf436a7d6f350e85f` |
+
+BRANCHES 대비 한 원본 제외, 출처 제외에서 각각 한 관측의 정오가 오답에서 정답으로 바뀌었다. 원본 포함 전체에는 변경이 없었다. 이 두 차이는 각 분할에서 이미 확인한 SYMPREC의 변경과 같다. 조정 세 조건을 모두 충족해 별도 합성 점검을 수행한다.
