@@ -23,3 +23,7 @@ for bank in full miss cross; do
     bash "$repo/scripts/joint_study.sh" tune "$bank" 1 fine || exit 1
 done
 ```
+
+## 원본 포함 합성 조정
+
+기존 생성 상 중 6건이 두 번 모두 적합 상한 이내였다. 161개 후보를 적합해 30개를 선별하고 25회 확인했다. 최종 교체는 없었고 BANDS와 같은 594·197·195·195건, 합계 1,181/1,200건이었다. 동결 목록 SHA-256은 `e050dbebb86336781fbc9f3e49ba0d591560d5fd70591b559ed5961ba3acb48c`이고 두 방법의 최종 파일은 같은 `35f073b711e3f109a7f728e67cbf84d74590a7fa4fc7dc59458c072a4780f62e`다.
