@@ -154,6 +154,10 @@ def read(path, pin):
     return models
 
 
+def libraries(path, pin):
+    return variants.blocks(read(path, pin))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("bank", "mask", "output"):

@@ -30,3 +30,11 @@
 # precision에서 실행하며 기존 DB와 공개 자료 행 마스크의 SHA-256을 확인한다.
 python -W ignore -m pxrd.prototypes.symprec expanded.db donor-mask.bin symprec.json --workers 2
 ```
+
+## 후보 대조 절차
+
+[같은 진단 코드](../pxrd/prototypes/wyckoff_reach.py)에서 기존 출력은 그대로 두고, `--symprec`를 지정하면 기준 사전에 WYCKOFF까지 포함한다. 각 사전에서 따로 선별한 후보를 합집합으로 비교한다. 같은 관측에서 앞선 사전이 도달한 경우를 중복해 세지 않는지 검사했다. 원형 동결 직후 아래를 실행한다.
+
+```bash
+python -W ignore -m pxrd.prototypes.wyckoff_reach "$pin" --symprec > symprec-reach.json
+```

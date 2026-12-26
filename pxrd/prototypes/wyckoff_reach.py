@@ -18,9 +18,10 @@ def record(stats, previous, ordinary, extra, name="wyckoff"):
 
 
 class Reach:
-    def __init__(self, pin, *, name="wyckoff", loader=wyckoff.libraries):
+    def __init__(self, pin, *, name="wyckoff", loader=wyckoff.libraries, include_wyckoff=False):
         self.name = name
         self.loader = loader
+        self.include_wyckoff = include_wyckoff
         self.pin = pin
         self.groups = None
 
@@ -30,9 +31,12 @@ class Reach:
             ortho.initialize(Path("alex.json"))
             extra = variants.libraries(Path("variants.json"))
             public = self.loader(Path(f"{self.name}.json"), self.pin)
-            self.groups = (
-                (cells.library, extra[0].library, public[0].library),
-                (ortho.library, extra[1].library, public[1].library),
+            baseline = [extra]
+            if self.include_wyckoff:
+                baseline.append(wyckoff.libraries(Path("wyckoff.json"), wyckoff.DIGEST))
+            self.groups = tuple(
+                (primary.library, *(v[i].library for v in baseline), public[i].library)
+                for i, primary in enumerate((cells, ortho))
             )
         support = frozenset(model["elements"])
         engine = ortho if tag == "ortho" else cells
@@ -44,10 +48,18 @@ class Reach:
             any(motif_reach.match(target, m, c) and m.plausible(c) for m, c in group)
             for group in lists
         ]
-        record(stats, previous, any(hits[:2]), hits[2], self.name)
+        record(stats, previous, any(hits[:-1]), hits[-1], self.name)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pin")
-    metric_reach.main(Reach(parser.parse_args().pin))
+    parser.add_argument("--symprec", action="store_true")
+    args = parser.parse_args()
+    if args.symprec:
+        from pxrd.prototypes import symprec
+
+        diagnosis = Reach(args.pin, name="symprec", loader=symprec.libraries, include_wyckoff=True)
+    else:
+        diagnosis = Reach(args.pin)
+    metric_reach.main(diagnosis)

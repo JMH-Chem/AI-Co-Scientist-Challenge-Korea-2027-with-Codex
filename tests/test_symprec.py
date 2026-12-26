@@ -7,6 +7,8 @@ import unittest
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -32,6 +34,32 @@ class RestoreTests(unittest.TestCase):
         model = list(wyckoff.choose(b[0], [(-b[1], b[2])], Counter()))[0]
         self.assertAlmostEqual(np.linalg.det(model["cell"]), 1.0)
         self.assertEqual(set(model["sites"]), {0, 1})
+
+    def test_increment_over_union_includes_previous_public_cells(self):
+        from pxrd.prototypes import wyckoff_reach as wr
+
+        def load(_path, _pin):
+            return [SimpleNamespace(library=i) for i in (7, 8)]
+
+        def offered(_co, _support, bank):
+            return [(SimpleNamespace(plausible=lambda cell: True), bank)]
+
+        solver = wr.Reach("pin", name="symprec", loader=load, include_wyckoff=True)
+        incumbent = dict(elements=["Ti"], cif="placeholder")
+        counts = Counter()
+        solver.groups = ((1, 3, 5, 7), (2, 4, 6, 8))
+        with (
+            patch.object(wr.cells, "proposals", side_effect=offered),
+            patch.object(wr.Structure, "from_str"),
+            patch.object(wr.motif_reach.MATCHER, "fit", return_value=False),
+            patch.object(wr.motif_reach, "match", side_effect=lambda target, m, c: c in target),
+        ):
+            solver(None, incumbent, "square", None, {5, 7}, counts)
+            self.assertEqual(counts["new_other"], 0)
+            solver(None, incumbent, "square", None, {7}, counts)
+            self.assertEqual(counts["new_other"], 1)
+        self.assertEqual(counts["baseline"], 1)
+        self.assertEqual(counts["symprec"], 2)
 
     def test_mask_precedes_source_extraction(self):
         with closing(sqlite3.connect(":memory:")) as db:
