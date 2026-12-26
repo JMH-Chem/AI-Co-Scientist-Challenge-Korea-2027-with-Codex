@@ -36,3 +36,17 @@ python -W ignore -m pxrd.refit.acquisition --scratch "$scratch" --workers 1 >nom
 python -W ignore -m pxrd.refit.acquisition --scratch "$scratch" --workers 1 \
     --registry "$repo/docs/official-scores.tsv" --sha256 "$ledger_sha" >pooled-acquisition.json
 ```
+
+## 정오를 열기 전의 목록 복원
+
+이전 합집합과 세 해시가 모두 일치했다. 첫 요청의 한도 합은 92,450개였고 빈 순위 등을 빼면 실제 시료별 요청의 합은 91,872개다. 두 번째 요청에서는 격자 5,852개, 근사 강도 23,553개로 시료별 합이 29,405개였다.
+
+| 공개 좌표를 고른 경로 | 시료별 요청 합 | 공개 ID 수 | 시료 둘 이상에서 요청한 ID 수 | J의 새 대표 행 수 |
+|---|---:|---:|---:|---:|
+| NOMAD 첫 번째 | 91,872 | 77,198 | 10,103 | 27,734 |
+| COD | 442 | 435 | 7 | 342 |
+| NOMAD 두 번째 | 29,405 | 21,384 | 3,185 | 16,931 |
+
+첫 번째의 27,734개에는 XML에서 복구한 90개가 포함된다. 세 경로의 대표 행은 모두 **45,007개**로 J 4,639,427개 중 약 0.97%다. 동일한 좌표가 더 먼저 추가된 자료에 있을 수 있다. 이 숫자는 제출에서 사용한 상의 비율을 나타내지 않는다.
+
+CPU 작업자 1개를 사용하고 다른 실험과 병행한 경과 시간은 12분 2초, 사용자 CPU 시간은 3분 25초였다. 집계 JSON SHA-256은 `1eaed60c32667ad6dd51e3c5fa5cac816a78c2a024562f5cc77406e18cc3f188`이다.
