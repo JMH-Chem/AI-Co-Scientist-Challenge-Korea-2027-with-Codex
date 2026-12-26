@@ -21,3 +21,7 @@ TILT의 한 원본 제외 합성 조정 및 별도 점검에서 BANDS보다 각�
 python -W ignore -m pxrd.prototypes.wyckoff expanded.db donor-mask.bin inclined.json \
     --workers 1 --monoclinic
 ```
+
+## 원형 추출 개시
+
+[TILT의 별도 합성 점검](tilt.md#출처-제외-별도-합성-점검과-판정)이 끝났다. 조정의 1,181 이상·681 초과·452 이상을 모두 만족하면 별도 점검 기준은 이제 1,190 이상·622 초과·425 이상이다. 보조로 쓰는 BANDS의 정답 수와 구분한다.
