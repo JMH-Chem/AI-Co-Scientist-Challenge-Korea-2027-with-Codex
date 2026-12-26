@@ -62,6 +62,7 @@ RUNS.update(
     PARTITIONS=("partitions", ""),
     BANDS=("bands", ""),
     TILT=("tilt", ""),
+    REPLACE=("replace", ""),
     COMBINED=("combined", ""),
     RECONSIDER=("reconsider", ""),
     COLOR=("color", ""),

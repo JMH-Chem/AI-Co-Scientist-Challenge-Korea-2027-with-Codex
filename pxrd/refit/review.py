@@ -41,6 +41,7 @@ VARIANTS = (
     "partitions",
     "bands",
     "tilt",
+    "replace",
     "combined",
     "edit",
 )
