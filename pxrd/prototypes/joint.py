@@ -309,9 +309,9 @@ def main(args):
         raise ValueError("unmatched observations")
     solver = propose
     preserve = set()
-    if args.public is not None and not (args.replace or args.tilt):
-        raise ValueError("the public fallback check is specific to REPLACE and TILT")
-    if args.replace or args.tilt:
+    if args.public is not None and not (args.replace or args.tilt or args.witness):
+        raise ValueError("the public fallback check is specific to public replacement trials")
+    if args.replace or args.tilt or args.witness:
         from functools import partial
 
         from pxrd.prototypes import ablation, replace
@@ -324,8 +324,13 @@ def main(args):
             mono.initialize(args.library)
             family = (mono,)
         else:
-            family = replace.libraries(args.library, *args.replace)
-        solver = partial(ablation.ablation, wide=True)
+            family = replace.libraries(args.library, *(args.replace or args.witness))
+        if args.witness:
+            from pxrd.prototypes import witness
+
+            solver = witness.propose
+        else:
+            solver = partial(ablation.ablation, wide=True)
     elif args.centering:
         from pxrd.prototypes import centering, ortho, variants
 
@@ -479,7 +484,14 @@ if __name__ == "__main__":
     metrics.add_argument(
         "--tilt", action="store_true", help="test a monoclinic phase in a public-only mixture"
     )
-    p.add_argument("--public", type=Path, help="preserve differing FB choices in REPLACE and TILT")
+    metrics.add_argument(
+        "--witness",
+        type=Path,
+        nargs=3,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF"),
+        help="allow new public co-phases witnessed by the same observation",
+    )
+    p.add_argument("--public", type=Path, help="preserve differing FB choices")
     metrics.add_argument("--ablation", action="store_true", help="replace a weak public component")
     metrics.add_argument("--ortho", action="store_true", help="use only orthorhombic metrics")
     metrics.add_argument("--reindex", type=Path, metavar="ORTHO_LIBRARY", help="revisit RECONSIDER")

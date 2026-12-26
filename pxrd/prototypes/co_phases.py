@@ -101,7 +101,7 @@ def rank_partners(scan, shape, proposals):
     return outputs
 
 
-def plan(scan, shape, log, elements, symbols, done):
+def plan(scan, shape, log, elements, symbols, done, *, changed_from=None):
     groups = list(witnesses(log))
     for row in sorted(set().union(*groups) - symbols.keys()):
         entry = scan.db.execute("select numbers from systems where id=?", (row + 1,)).fetchone()
@@ -112,6 +112,16 @@ def plan(scan, shape, log, elements, symbols, done):
             raise ValueError("inadmissible public chemistry")
         symbols[row] = support
     proposals = hypotheses(groups, elements, symbols, done)
+    if changed_from is not None:
+        original = set(changed_from)
+        if len(original) != len(changed_from) or not 2 <= len(original) <= 4:
+            raise ValueError("a new public co-phase requires a multi-phase baseline")
+        # Filter before truncation, so unchanged parents cannot consume the budget.
+        proposals = {
+            parents: options
+            for parents, options in proposals.items()
+            if len(parents) == len(original) - 1 and set(parents) - original
+        }
     for parents, support in rank_partners(scan, shape, proposals):
         witness = next(
             g for g in groups if len(g) - len(parents) in (0, 1) and set(parents) <= set(g)

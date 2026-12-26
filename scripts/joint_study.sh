@@ -14,7 +14,7 @@ fi
 flags=()
 extra=()
 case "$task" in
-    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|replace|tilt|partitions) ;;
+    joint|reindex|variants|residual|marginal|mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|replace|tilt|witness|partitions) ;;
     ortho) flags=(--ortho) ;;
     *) exit 2 ;;
 esac
@@ -54,11 +54,11 @@ if [[ "$task" == reindex ]]; then
             sha256sum --check --quiet "runs/$bank$stage.sha256"
         done
     fi
-elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|replace|tilt|partitions)$ ]]; then
+elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|wyckoff|bands|wide|replace|tilt|witness|partitions)$ ]]; then
     control="variants-$key"
     flags=("--$task")
     extra=("$control/frozen.sha256")
-    if [[ "$task" =~ ^(replace|tilt)$ ]]; then
+    if [[ "$task" =~ ^(replace|tilt|witness)$ ]]; then
         control="bands-$key"
         extra=("$control/frozen.sha256")
         if [[ "$part" == predict ]]; then
@@ -67,10 +67,10 @@ elif [[ "$task" =~ ^(mono|ablation|root|fisher|overlap|centering|prefit|shared|w
             if [[ "$task" == tilt ]]; then flags+=( --public "balance-$key.jsonl" ); fi
         fi
     fi
-    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|replace)$ ]]; then
-        if [[ "$task" =~ ^(bands|wide|replace)$ ]]; then
+    if [[ "$task" =~ ^(root|fisher|overlap|centering|prefit|shared|bands|wide|replace|witness)$ ]]; then
+        if [[ "$task" =~ ^(bands|wide|replace|witness)$ ]]; then
             flags+=( "$lib/alex.json" "$lib/variants.json" "$lib/wyckoff.json" )
-            if [[ "$part" == predict && "$task" == replace ]]; then
+            if [[ "$part" == predict && "$task" =~ ^(replace|witness)$ ]]; then
                 flags+=( --public "balance-$key.jsonl" )
             fi
             extra+=( "$lib/wyckoff.json" )

@@ -45,6 +45,7 @@ class TiltTest(unittest.TestCase):
                 public="fb",
                 library="mono",
                 tilt=True,
+                witness=None,
                 replace=None,
                 workers=1,
                 output=Path(folder) / "output.jsonl",
