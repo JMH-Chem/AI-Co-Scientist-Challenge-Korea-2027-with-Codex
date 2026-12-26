@@ -70,3 +70,12 @@ J에서는 기존 공개 조합을 바꾼 ENSEMBLE 20건과 생성 상을 바꾼
 | 오답 검토 집단 배정 | `ff8126c5ce36350e44ea12c7e334a9582edee9c77634616c568edfe5a7ce411d` | `1db8b6b9615b752777c04fb7fee66167f0e88711a8c9505959f1677779606f97` |
 
 [전체 재현](../scripts/replay_j_study.sh)에서는 `check-branches`, `branches`, `branches-compact`를 사용할 수 있다. BANDS 뒤에 REPLACE, TILT, ENSEMBLE, FINE, BRANCHES를 실행한다. [분리 실행](../scripts/replay_motifs.sh)에서 N의 경우 [두 입력의 독립 재현 목록](branches-replay-n.sha256)과 BANDS를 먼저 대조한다. 재현 환경 경로를 사용했을 때의 동결 목록 SHA-256은 `b63553b47533e7c6dce6d16db234a6ba1058db7851ac85729a2eb03c5dc492e9`로 예상했다. 원래 목록과도 비교한다.
+
+### 독립 경로 대조
+
+독립 복원한 FINE과 ENSEMBLE에서 실행했다. 각각 최초 개발용 예측과 최종 결정, 제출 목록, ZIP이 바이트 단위로 일치했다. N에서 상위 경로가 다른 세 목록의 해시는 예상과 같았다. CPython 관찰기가 J와 N에서 각각 세 번 시작했고 접근 거부나 설정 오류가 없었다.
+
+| DB | 병행 경과 시간 | 재현 목록 SHA-256 |
+|---|---:|---|
+| J | 2분 6초 | `5ca8c21eba6257d6ac3fd0f3ffcdc44d49d9f490aae23a6c70d87b47a64f148c` |
+| N | 1분 41초 | `fc0c5fc44f774b0897d9a55efe2b474b6833087cf29b20a4cbcc56e445a645f8` |

@@ -86,3 +86,12 @@ J에서 ENSEMBLE 20건, FINE 9건, SYMPREC 4건을 합쳐 33건이 BANDS와 달�
 | 오답 검토 집단 배정 | `ff8126c5ce36350e44ea12c7e334a9582edee9c77634616c568edfe5a7ce411d` | `1db8b6b9615b752777c04fb7fee66167f0e88711a8c9505959f1677779606f97` |
 
 [분리 실행기](../scripts/replay_motifs.sh)는 J와 N의 BANDS, BRANCHES와 SYMPREC 목록의 경로와 해시를 각각 검사한다. [N 독립 재현의 입력 해시](routed-replay-n.sha256)로 예상한 동결 목록의 SHA-256은 `cd363c1c67e1676cce71fa0f8bbafa6adec57c8869345430938ac31fb5ab9da9`이다. [전체 실행기](../scripts/replay_j_study.sh)는 `check-routed`, `routed`, `routed-compact`를 지원한다. BANDS의 여섯 보관본과 [단사정계](tilt.md), [대칭 허용차](symprec.md) 보관본을 요구한다. 독립 실행에서는 BANDS 뒤에 REPLACE·TILT·ENSEMBLE·FINE·BRANCHES·SYMPREC·ROUTED 순으로 재현한다.
+
+### 독립 경로 대조
+
+각 DB의 [BRANCHES 재현](branches.md#독립-경로-대조)에서 이어서 실행했다. J와 N 모두 최초 예측과 최종 결정, 제출 목록, ZIP이 바이트 단위로 일치했다. N의 세 상위 동결 목록을 대조했고 경로만 다른 경우의 동결 목록 해시도 사전 계산과 일치했다. CPython 관찰기는 DB별로 세 번 시작했으며 접근 거부나 설정 오류가 없었다. 이 실험까지 반영해 CPU 환경에서 회귀 시험 689건을 통과했다.
+
+| DB | 병행 경과 시간 | 재현 목록 SHA-256 |
+|---|---:|---|
+| J | 1분 23초 | `a75f29b4f0a2f6094d7125c46902c0fd06d7c4c0e641e99d6061bbd5fa932839` |
+| N | 1분 27초 | `bf7346cc5431e3fad9840672011a0e1946223c61f4041058e67efd8aac4db8d8` |
