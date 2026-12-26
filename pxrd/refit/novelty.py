@@ -152,6 +152,51 @@ def previous_formulas(root, x):
     return formulas
 
 
+def available(x, j, spans, used, rng, *, missing, monoclinic=False):
+    """Traverse one public pool. The caller adds accepted formulas to used."""
+    matcher = StructureMatcher(ltol=0.2, stol=0.3, angle_tol=5)
+    if missing:
+        low, high, origins = PREFIX, len(spans), xbank.CORE + xbank.OPTIONAL
+    else:
+        low, high, origins = transfer.START, transfer.END, transfer.OLD
+    for row in rng.permutation(np.arange(low, high)).tolist():
+        if not spans["size"][row]:
+            continue
+        source, formula, *values = x.execute(
+            "select source,formula,numbers,positions,cell from systems where id=?", (row + 1,)
+        ).fetchone()
+        if source not in origins:
+            raise ValueError("unexpected public bank ordering")
+        if formula in used:
+            continue
+        numbers = np.frombuffer(values[0], "<i4")
+        if reduced(numbers.tolist()) != formula:
+            raise ValueError("incorrect reduced formula")
+        elements = frozenset(SYMBOL[i] for i in numbers)
+        if (
+            len(numbers) > 80
+            or len(elements) > 4
+            or not elements.issubset(ATOMIC_SCATTERING_PARAMS)
+        ):
+            continue
+        group = prototype(values)
+        if group is None or partition(group) != 6:
+            continue
+        if row < PREFIX:
+            name = "common"
+            other = j.execute(
+                "select numbers,positions,cell from systems where id=?", (row + 1,)
+            ).fetchone()
+            if tuple(values) != other:
+                raise ValueError("common source mismatch")
+        else:
+            if monoclinic and not 3 <= group[0] <= 15:
+                continue
+            name = classify(j, x, formula, row + 1, matcher)
+        if name:
+            yield row, source, formula, elements, group, name
+
+
 def draw(x, j, spans, excluded, rng, *, needed=None):
     used = set(excluded)
     groups = {k: Counter() for k in GROUPS}
@@ -161,44 +206,11 @@ def draw(x, j, spans, excluded, rng, *, needed=None):
     if set(needed) != set(GROUPS) or not all(type(n) is int and n > 0 for n in needed.values()):
         raise ValueError("invalid catalogue group sizes")
     sources = {k: Counter() for k in GROUPS}
-    matcher = StructureMatcher(ltol=0.2, stol=0.3, angle_tol=5)
-    for low, high, origins in [
-        (transfer.START, transfer.END, transfer.OLD),
-        (PREFIX, len(spans), xbank.CORE + xbank.OPTIONAL),
-    ]:
-        for row in rng.permutation(np.arange(low, high)).tolist():
-            if not spans["size"][row]:
-                continue
-            source, formula, *values = x.execute(
-                "select source,formula,numbers,positions,cell from systems where id=?", (row + 1,)
-            ).fetchone()
-            if source not in origins:
-                raise ValueError("unexpected public bank ordering")
-            if formula in used:
-                continue
-            numbers = np.frombuffer(values[0], "<i4")
-            if reduced(numbers.tolist()) != formula:
-                raise ValueError("incorrect reduced formula")
-            elements = frozenset(SYMBOL[i] for i in numbers)
-            if (
-                len(numbers) > 80
-                or len(elements) > 4
-                or not elements.issubset(ATOMIC_SCATTERING_PARAMS)
-            ):
-                continue
-            group = prototype(values)
-            if group is None or partition(group) != 6:
-                continue
-            if row < PREFIX:
-                name = "common"
-                other = j.execute(
-                    "select numbers,positions,cell from systems where id=?", (row + 1,)
-                ).fetchone()
-                if tuple(values) != other:
-                    raise ValueError("common source mismatch")
-            else:
-                name = classify(j, x, formula, row + 1, matcher)
-            if not name or groups[name][group] >= CAP or len(chosen[name]) == needed[name]:
+    for missing in (False, True):
+        for row, source, formula, elements, group, name in available(
+            x, j, spans, used, rng, missing=missing
+        ):
+            if groups[name][group] >= CAP or len(chosen[name]) == needed[name]:
                 continue
             used.add(formula)
             groups[name][group] += 1
@@ -261,7 +273,7 @@ def groups_for(case, marker):
     return groups, missing
 
 
-def evaluate(job):
+def evaluate(job, *, baseline="j-WINDOW"):
     case, marker, exports = job
     groups, missing = groups_for(case, marker)
     refs = [audit.parse(row + 1) for row in case]
@@ -281,8 +293,8 @@ def evaluate(job):
             if name in ("j-P", "j-FB") and missing in certain:
                 raise ValueError("public J retrieval matched an excluded phase")
     for name, ok in result.items():
-        counts[name + "-gain"] = int(ok and not result["j-WINDOW"])
-        counts[name + "-loss"] = int(not ok and result["j-WINDOW"])
+        counts[name + "-gain"] = int(ok and not result[baseline])
+        counts[name + "-loss"] = int(not ok and result[baseline])
     return groups, counts
 
 
