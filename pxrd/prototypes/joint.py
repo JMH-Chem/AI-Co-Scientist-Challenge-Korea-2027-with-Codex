@@ -145,8 +145,9 @@ def reindex(
     share_elements=False,
     test_bands=False,
     wide=False,
+    fine=False,
 ):
-    """Change only a poorly explained generated phase from the frozen baseline.
+    """Reindex generated phases in one predeclared fit range at a time.
 
     Re-index from the input after conditioning on the incumbent co-phases.
     Only SHARED can reconsider the element support of this phase.
@@ -156,7 +157,9 @@ def reindex(
     validate_decisions(log, base)
     if wide and (not test_bands or len(generator) != 6):
         raise ValueError("WIDE requires both comparisons and six motif libraries")
-    if not reconsider.inadequate(base):
+    if fine and (wide or not test_bands or len(generator) != 6):
+        raise ValueError("FINE requires the original BANDS search")
+    if base["model"] is None or reconsider.inadequate(base) == fine:
         return base, Counter(preserved=1)
     if sum(map(bool, (share_elements, integrate, simultaneous, test_bands))) > 1:
         raise ValueError("cannot combine with other experimental checks")
@@ -168,7 +171,7 @@ def reindex(
         raise ValueError("unexpected generated element support")
     old = confirm.setup(y, db)
     fit = confirm.indexed(old, model)
-    if not fit.active or fit.dev + prior(fit.shape) <= adequacy.LIMIT:
+    if not fit.active or (fit.dev + prior(fit.shape) <= adequacy.LIMIT) != fine:
         return base, stats
     stats["reopened"] = 1
     supports = (support,)
@@ -206,7 +209,7 @@ def reindex(
     if test_bands:
         from pxrd.prototypes import bands
 
-        return bands.decide(old, fit, level, log, base, proposal, label, stats)
+        return bands.decide(old, fit, level, log, base, proposal, label, stats, fine=fine)
     if integrate:
         from pxrd.prototypes import marginal
 
@@ -347,6 +350,7 @@ def main(args):
     elif (
         args.wide
         or args.bands
+        or args.fine
         or args.root
         or args.fisher
         or args.overlap
@@ -357,14 +361,14 @@ def main(args):
 
         from pxrd.prototypes import ortho, variants
 
-        if args.bands or args.wide:
-            rect, extra, catalogue = args.bands or args.wide
+        if args.bands or args.wide or args.fine:
+            rect, extra, catalogue = args.bands or args.wide or args.fine
         else:
             rect, extra = args.root or args.fisher or args.overlap or args.prefit or args.shared
         cells.initialize(args.library)
         ortho.initialize(rect)
         family = (cells, ortho, *variants.libraries(extra))
-        if args.bands or args.wide:
+        if args.bands or args.wide or args.fine:
             from pxrd.prototypes import wyckoff
 
             family = (*family, *wyckoff.libraries(catalogue, wyckoff.DIGEST))
@@ -382,7 +386,8 @@ def main(args):
             reindex,
             simultaneous=bool(args.fisher),
             share_elements=bool(args.shared),
-            test_bands=bool(args.bands or args.wide),
+            test_bands=bool(args.bands or args.wide or args.fine),
+            fine=bool(args.fine),
             wide=bool(args.wide),
         )
     elif args.ablation:
@@ -472,6 +477,13 @@ if __name__ == "__main__":
         nargs=3,
         metavar=("ORTHO", "EXTRA", "WYCKOFF"),
         help="exclude two bands",
+    )
+    metrics.add_argument(
+        "--fine",
+        type=Path,
+        nargs=3,
+        metavar=("ORTHO", "EXTRA", "WYCKOFF"),
+        help="reindex BANDS generated phases only if both baseline fits meet the ceiling",
     )
     metrics.add_argument(
         "--wide",

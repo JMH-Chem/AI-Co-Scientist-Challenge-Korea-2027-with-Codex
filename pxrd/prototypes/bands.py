@@ -28,10 +28,10 @@ def wide_check(a, old, model, comparison):
     return both["outside"]
 
 
-def validate(log, base, item):
+def validate(log, base, item, *, fine=False):
     """Check the recorded comparison to both competitors and return ceiling status."""
-    if not reconsider.inadequate(base) or item["model"] is None:
-        raise ValueError("only an inadequate generated phase can be reindexed")
+    if base["model"] is None or item["model"] is None or reconsider.inadequate(base) == fine:
+        raise ValueError("wrong starting fit for generated-phase reindexing")
     joint.assert_same_support(base["model"], item["model"])
     label, _ = adequacy.decision(log, dict(base, model=None), item)
     if label not in ("added", "rejected"):
@@ -41,7 +41,7 @@ def validate(log, base, item):
         not all(
             math.isfinite(replaced[key]) for key in ("old", "new", "stressed", "outside", "penalty")
         )
-        or replaced["old"] <= adequacy.LIMIT
+        or (replaced["old"] <= adequacy.LIMIT) != fine
         or replaced["new"] != item["confirmation"]["new"]
         or replaced["penalty"] != item["confirmation"]["penalty"]
         or not window.strong(replaced["old"], replaced["new"], replaced["penalty"])
@@ -57,10 +57,12 @@ def validate(log, base, item):
             or item[key]["outside"] - replaced["penalty"] <= 40
         ):
             raise ValueError("insufficient evidence after two intervals")
+    if fine and label != "added":
+        raise ValueError("a better fit than an adequate generated phase must meet the ceiling")
     return label == "added"
 
 
-def decide(old, fit, level, log, base, proposal, label, stats):
+def decide(old, fit, level, log, base, proposal, label, stats, *, fine=False):
     """Apply both one- and two-interval checks before any ceiling comparison."""
     if label not in ("added", "rejected"):
         return base, stats
@@ -83,7 +85,7 @@ def decide(old, fit, level, log, base, proposal, label, stats):
         replacement=replacement,
         two_bands=dict(confirmation=original, replacement=remaining),
     )
-    within = validate(log, base, result)
+    within = validate(log, base, result, fine=fine)
     if within != (label == "added"):
         raise ValueError("inconsistent original ceiling decision")
     stats["under_limit" if within else "over_limit"] += 1
