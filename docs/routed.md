@@ -95,3 +95,28 @@ J에서 ENSEMBLE 20건, FINE 9건, SYMPREC 4건을 합쳐 33건이 BANDS와 달�
 |---|---:|---|
 | J | 1분 23초 | `a75f29b4f0a2f6094d7125c46902c0fd06d7c4c0e641e99d6061bbd5fa932839` |
 | N | 1분 27초 | `bf7346cc5431e3fad9840672011a0e1946223c61f4041058e67efd8aac4db8d8` |
+
+## 새 조성 관측 600건 등록
+
+예정한 공개 원본 1,200개를 55,612개 기약 조성의 중복 제외 후 추출했다. 공통 구조 720개, J에 기약 조성만 있는 240개, 조성도 없는 240개이다. 각 풀의 익명 유형 수는 214·48·76개였으며 유형당 최대 24개였다. 공통 풀은 Alexandria PBEsol 664개와 MP 56개이고, 나머지 두 풀에서는 `vcollections`와 `vnomad`가 각각 82·156개와 113·119개였다. 구조 유형과 DB 출처까지 분리됐다는 의미는 아니다. 대칭 추출 중 spglib의 정확 위치 찾기 실패 경고가 있었고, 유형을 확인할 수 없는 후보를 건너뛰는 기존 절차를 유지했다.
+
+[추출](../pxrd/refit/regimes_draw.py)에 병행 경과 시간 23분 35초가 걸렸다. 별도의 관측 폴더에서 두 파일만 확인했다. 600개 식별자와 원소·파장 필드, 1.54184 Å, 각도 순서, 600 × 8,501의 `float32` 강도와 유한성, 0~1 범위를 점검했다. 생성 직후와 재개봉한 배열의 원시 바이트 SHA-256은 `c098db71acd100f8ae990a37d0cfb9361615a59a8df60fb78910b3433ed9d374`로 일치했다.
+
+| 파일 | SHA-256 |
+|---|---|
+| `draw.sha256` | `872357b34711671e3bfde3b0b676f83f91ad9b60b0521df883d7c270ad1dfc29` |
+| `cases.json` | `864f9ff44e380ff8504f88aed8ce5812d1f248a8f616c146dfc2215f4494e1fb` |
+| `stress.json` | `8a741520ec00742f9e1f711b6d1cff9ef85045ea7c6573c8fc491024f9cd691d` |
+| `inputs/samples.json` | `6635cc3c9935151af0a8e4e8776861ace33e6395ea6c330d5ec03e618210e5ac` |
+| `inputs/profiles.npz` | `730e1dcb98f65175fec2b985045ceb2e84189b2191939057e638b3247cf06c51` |
+| `groups.json` | `aeb1692e77ec4b7d91cd7025b4531b2a253dccbffc0bc239814c25e9275c9ec1` |
+
+```bash
+# 공개 DB 폴더(jdb, xdb 등)가 있는 작업 경로에서 새 폴더로 실행한다.
+python -W ignore -m pxrd.refit.regimes_draw regimes \
+    7c2e56e464670893d134846f2fc79c170a5caf20aa8ca221b5d24f590dd3516e \
+    f0e0795a9f5e61d3a51bc1ac1ed83091b4cb322b800e9801bc12645a1fb091cb \
+    b322c19637c6a51bd5dd2a0030e37cd402462de05412d6f5c49e154465eb720b \
+    7dc0fbe4699d13150e75d9d30a44cd38a7a528cc1593102ffe4a87d72539cde3 --workers 1
+bash "$repo/scripts/holdout_predict.sh" "$PWD" 872357b34711671e3bfde3b0b676f83f91ad9b60b0521df883d7c270ad1dfc29 1 regimes
+```
