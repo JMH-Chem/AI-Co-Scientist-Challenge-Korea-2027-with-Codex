@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Run in a clean VARIANTS replay folder. Both alternatives start at VARIANTS.
+# Replay an approved single-library or multi-library search after VARIANTS or BANDS.
 set -euo pipefail
 umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 bank=${1:?n or j}
-arm=${2:?wyckoff or bands}
+arm=${2:?registered search}
 workers=${3:-1}
 [[ $# -le 3 && "$workers" =~ ^[1-9][0-9]*$ ]] || exit 2
 case "$bank" in
@@ -21,6 +21,21 @@ case "$bank" in
         original="$source" ;;
     *) exit 2 ;;
 esac
+upstream=variants
+case "$arm" in
+    tilt) upstream=bands ;;
+esac
+if [[ "$upstream" == bands ]]; then
+    if [[ "$bank" == j ]]; then
+        prior=235d2882e57accd3963c4735550e1f60db8d96d94a64195232cad7568ed730dd
+        source=1a119c70a2cdb668e701e6efaab5cdd9651753acbf821fbd1e8017fbb321656a
+        original="$source"
+    else
+        prior=f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7
+        source=2190d969df3f16afe30038429e06392104f8738c8833c32795e05eae3313cec3
+        original=8f4c4148e98aa58a59474fdb6b02f7480f17090a5db303ad6ea85987e0ceb711
+    fi
+fi
 tag="$bank$arm"
 replayed=
 case "$tag" in
@@ -42,34 +57,46 @@ case "$tag" in
         freeze=8f4c4148e98aa58a59474fdb6b02f7480f17090a5db303ad6ea85987e0ceb711
         result=f83b391358caa76b528d216e3d883583f19e0a09ca40bfae7f09c39275b515f7
         zip=3a0b075cda9e747930476c2ad7d3d2569272f7b0adf3b10a930ad80b80561be4 ;;
+    jtilt)
+        freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
+        result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
+        zip=99c6cd19782a80f551bb403935543b2a72e29fa6675b51c76034c08b1ecfe8cb ;;
+    ntilt)
+        replayed=025feb7b2ea8b250f3b5d87a4bfce7e117bec1b2fe770010e2c78c2a0671a886
+        freeze=55eccffbfa9bb9226c9f9f8bea5b6ed9208b4e868254378aed65d45fc657388c
+        result=8944598af13131a43ecd3c1120d59808f9c888ac2578d59ee2971713fff8cfa5
+        zip=76d24dd109b8d0cc80fe6ac649b230325738cba7250e1d3cd70c1bee783351d7 ;;
     *) exit 2 ;;
 esac
-before="runs/${bank}variants.sha256"
+before="runs/${bank}${upstream}.sha256"
 out="$arm-$bank"
 for item in pxrd-challenge/reference "$out" "runs/$tag" "runs/$tag.sha256" "$tag.zip" "$tag.zip.partial"; do
     if [[ -e "$item" || -L "$item" ]]; then
-        echo "Unexpected file in VARIANTS replay: $item" >&2
+        echo "Unexpected file in $upstream replay: $item" >&2
         exit 2
     fi
 done
 printf '%s  %s\n' \
-    "$database" union.sha256 "$prior" "$before" "$source" "variants-$bank/frozen.sha256" \
+    "$database" union.sha256 "$prior" "$before" "$source" "${upstream}-$bank/frozen.sha256" \
     b47407f23fa5d0f13e8f3119dd2ab962cad049d12dae739331de168a4d066af7 pxrd-challenge/inputs/samples.json \
     087821c0038a6fcde1d460bf52a68546b491a44d60423cbfdaf1825bac27bb09 pxrd-challenge/inputs/profiles.npz \
     55336bd6aab14564f30d03e599cf5936c1c96d1dd167bee9a875b726a563c9f3 ../precision/variants.json \
     ba8c1f96d41fce5b82bf70ecb5e286fe719cf9cd079842c0b9aa34067b70f6bf ../precision/wyckoff.json |
     sha256sum --quiet --check -
 (cd .. && sha256sum --quiet --check "$repo/docs/reindex-inputs.sha256")
-sha256sum --quiet --check union.sha256 "$before" "variants-$bank/frozen.sha256"
-for file in "rm-$bank.jsonl" "variants-$bank/final.jsonl" "f-$bank.jsonl" "balance-$bank.jsonl"; do
+sha256sum --quiet --check union.sha256 "$before" "${upstream}-$bank/frozen.sha256"
+for file in "rm-$bank.jsonl" "${upstream}-$bank/final.jsonl" "f-$bank.jsonl" "balance-$bank.jsonl"; do
     grep -Fqx "$(sha256sum "$file")" "$before"
 done
+if [[ "$arm" == tilt ]]; then
+    echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  ../precision/mono.json" | sha256sum --check --quiet -
+fi
 bash "$repo/scripts/joint_study.sh" predict "$bank" "$workers" "$arm"
 # Check the actual replay as written. Independently reproduce the original digest
 # by replacing exactly one verified upstream digest in memory, never in a file.
 printf '%s  %s\n' "${replayed:-$freeze}" "$out/frozen.sha256" "$result" "runs/$tag.sha256" | sha256sum --quiet --check -
 sha256sum --quiet --check "$out/frozen.sha256"
-entry="  variants-$bank/frozen.sha256"
+entry="  ${upstream}-$bank/frozen.sha256"
 canonical=$(awk -v observed="$source$entry" -v previous="$original$entry" '
     $0 == observed { print previous; count++; next }
     { print }

@@ -134,3 +134,14 @@ J는 16분 11초, N은 16분 48초가 걸렸다. 각각 CPython 관찰기가 3�
 | 동결 `frozen.sha256` | `9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131` | `55eccffbfa9bb9226c9f9f8bea5b6ed9208b4e868254378aed65d45fc657388c` |
 | 제출 목록 | `af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd` | `8944598af13131a43ecd3c1120d59808f9c888ac2578d59ee2971713fff8cfa5` |
 | 검토 집단 배정 | `2eec1f71ecca93ba0a63f7193ac3b4e471acc2120a0e349e06da2c6f13e4808d` | `d13147b715db4d07ca79aae5e702bdd39a103383eb806a75e81371400471c580` |
+
+### 분리된 예측 경로에서 대조할 항목
+
+[기존 재실행](replay.md)의 J 또는 N BANDS를 마친 별도 경로에서 위의 단사정계 사전을 푼다. [실행기](../scripts/replay_motifs.sh)는 입력 관측, DB, 상위 단계와 사전의 해시를 확인한 뒤 출력이 없는 경로에서만 예측을 만든다. N의 별도 실행에서 난 경로 차이는 이미 검증한 BANDS의 동결 목록 한 줄에만 허용하고, 실제·원래 두 해시 모두 확인한다. [시험](../tests/test_replay_j_study.py)에서 중복 경로, 다른 파일의 변경이나 기존 예측이 있을 때 거부하는지 점검했다.
+
+```bash
+# bank는 j 또는 n, proof는 해당 BANDS 재현 경로다.
+(cd "$proof/bank" && bash "$repo/scripts/replay_motifs.sh" "$bank" tilt 1)
+```
+
+예측 ZIP의 SHA-256은 J `99c6cd19782a80f551bb403935543b2a72e29fa6675b51c76034c08b1ecfe8cb`, N `76d24dd109b8d0cc80fe6ac649b230325738cba7250e1d3cd70c1bee783351d7`다. 각각 2,000건에서 서로 다른 CIF 파일을 4,000개·4,004개 저장한다. 시료 간에 같은 CIF를 사용한 경우 참조하는 총 상 수와 달라진다.

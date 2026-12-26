@@ -99,28 +99,43 @@ class RegisteredReplayTest(unittest.TestCase):
     def test_replay_checks_only_one_upstream_path_change(self):
         script = (ROOT / "scripts/replay_motifs.sh").read_text()
         block = script[
-            script.index('entry="  variants-') : script.index("python -m pxrd.refit.bundle")
+            script.index('entry="  ${upstream}-') : script.index("python -m pxrd.refit.bundle")
         ]
-        record = "a" * 64 + "  variants-n/frozen.sha256\n"
-        other = "c" * 64 + "  bands-n/final.jsonl\n"
-        digest = hashlib.sha256(("b" * 64 + record[64:] + other).encode()).hexdigest()
-        setup = f"set -euo pipefail; out=.; source={'a' * 64}; original={'b' * 64}; bank=n; freeze={digest}\n"
-        with tempfile.TemporaryDirectory() as tmp:
-            manifest = Path(tmp) / "frozen.sha256"
-            for body, valid in [
-                (record + other, True),
-                (other, False),
-                (record * 2 + other, False),
-                (record.replace("variants", "unregistered") + other, False),
-                (record + other.replace("final", "changed"), False),
-            ]:
-                with self.subTest(body=body):
-                    manifest.write_text(body)
-                    result = subprocess.run(
-                        ["bash", "-c", setup + block], cwd=tmp, capture_output=True
-                    )
-                    self.assertEqual(result.returncode == 0, valid)
-                    self.assertEqual(manifest.read_text(), body)
+        for prior, proposal in (("variants", "bands"), ("bands", "tilt")):
+            record = "a" * 64 + f"  {prior}-n/frozen.sha256\n"
+            other = "c" * 64 + f"  {proposal}-n/final.jsonl\n"
+            digest = hashlib.sha256(("b" * 64 + record[64:] + other).encode()).hexdigest()
+            setup = (
+                f"set -euo pipefail; out=.; source={'a' * 64}; original={'b' * 64}; "
+                f"bank=n; upstream={prior}; freeze={digest}\n"
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                manifest = Path(tmp) / "frozen.sha256"
+                for body, valid in [
+                    (record + other, True),
+                    (other, False),
+                    (record * 2 + other, False),
+                    (record.replace(prior, "unregistered") + other, False),
+                    (record + other.replace("final", "changed"), False),
+                ]:
+                    with self.subTest(prior=prior, body=body):
+                        manifest.write_text(body)
+                        result = subprocess.run(
+                            ["bash", "-c", setup + block], cwd=tmp, capture_output=True
+                        )
+                        self.assertEqual(result.returncode == 0, valid)
+                        self.assertEqual(manifest.read_text(), body)
+
+    def test_tilt_cannot_reuse_previous_prediction(self):
+        for bank in ("n", "j"):
+            with self.subTest(bank=bank), tempfile.TemporaryDirectory() as tmp:
+                script = ROOT / "scripts/replay_motifs.sh"
+                path = Path(tmp, f"tilt-{bank}")
+                path.symlink_to("missing")
+                task = subprocess.run(["bash", script, bank, "tilt"], cwd=tmp, capture_output=True)
+                self.assertIn(b"Unexpected file in bands replay", task.stderr)
+                self.assertEqual(task.returncode, 2)
+                self.assertTrue(path.is_symlink())
 
     def test_only_registered_banks_enter_grading(self):
         script = SCORE.read_text()
