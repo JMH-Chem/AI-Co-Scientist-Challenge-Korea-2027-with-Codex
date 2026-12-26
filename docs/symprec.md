@@ -119,3 +119,26 @@ done
 # J와 N 각각의 DB 폴더에서 bank=j 또는 bank=n
 bash "$repo/scripts/joint_study.sh" predict "$bank" 1 symprec
 ```
+
+## 정답 대조 전에 동결한 J·N 개발용 예측
+
+두 DB에서 기존 BANDS가 생성 상을 제출한 121건(J)·124건(N) 중 각각 46건과 51건을 다시 적합했다. J는 399개를 적합해 245개를 선별하고 309회 정밀 확인했다. N은 같은 순서로 432개, 273개, 349회였다. 공개 기준을 통과한 각각 35개와 40개에서 기존 생성 상과의 비교도 이긴 것은 각각 4건이었다. 모두 절대 상한 밖이었고 이 방법은 상대적 개선으로 채택한다.
+
+실제 제출의 상 수는 J에서 총 4,004개, N에서 총 4,008개로 각각 보존됐다. 시료별 CIF 바이트의 다중집합을 각 DB의 BANDS와 비교할 때 **두 방법에서 동일한 네 시료**만 바뀌었다. 서로 다른 관측 8건으로 세지 않는다. 경과 시간은 각각 10분 50초, 16분 16초였다. 두 실행 모두 CPython 파일 접근 관찰기가 3회 시작했고 거부 기록이 없었다. 정답과의 대조는 다른 적격 예측까지 동결하고 기존 제출과 비교한 뒤 진행한다.
+
+| 대상 | J SHA-256 | N SHA-256 |
+|---|---|---|
+| 추론 동결 목록 | `e3a2ec52a912afebce174ee16eee41bd5a6b322f40abab9ddf650881b20e1cdc` | `5fb2a6d51942ebc2906df22722de25e0f41f8ecda281fa02b7a3ee171d98daf9` |
+| 최종 결정 | `abbdbf266dc475006c6146c8ff23b404e0463d5417ac9489e169726240258e90` | `080f7597e24ac7f01349227334afeeea6f8ef087f266ea2af5d0c35940c7bc94` |
+| 제출 목록 | `706ef10a2b7c6a3b86655e480e05b2c8f5847aea8f12718c39ef71acfdbaed0e` | `c92ee9eea9d2fc7499377061c6195fa82982020d859105dac35e1185ec9d8aa4` |
+| 예측 ZIP | `f1fef26d105706739640de6d3c145c4c95d4db701a13c756763742915219fb75` | `fdb1e1ee81ed7155b3183f2d80fecf39313aeeeaae97cdd35d25a4048f7d7acd` |
+| 오답 검토 집단 배정 | `4d00bd5f6dae8457e2a15946aab0709b0661894d47804e329aef48bc0dc358e6` | `8adaab2852b9272641a37d9cfc576387b20798abcd753e16b93c1f916b68edab` |
+
+[전체 재현](../scripts/replay_j_study.sh)에서는 BANDS의 여섯 보관본에 위의 SYMPREC 보관본을 더해 7개를 검사한다. 단계별 실행 시 [BANDS를 이전 단계로 고정](../scripts/replay_motifs.sh)하고, N에서 이미 확인한 경로명 차이만 허용한다.
+
+```bash
+bash "$repo/scripts/replay_j_study.sh" check-symprec "$archives"
+bash "$repo/scripts/replay_j_study.sh" symprec-compact "$archives" "$inputs" "$new_dir" 2
+```
+
+`check-symprec`로 보관본 7개의 해시를 확인했다. [승인된 파일을 한정하는 시험](../tests/test_observe_replay.py)에 SYMPREC 추가분을 빠뜨린 경우와 포함한 경우를 넣었다. [CPU 시험](../scripts/check_refit.sh) 672개가 모두 통과했다.

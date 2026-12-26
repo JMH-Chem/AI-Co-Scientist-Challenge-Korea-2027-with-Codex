@@ -29,6 +29,7 @@ MONO = "pxrd-monoclinic-templates.tar.zst"
 RESOURCES = {
     "retry": ARCHIVES[:1],
     "bands": ARCHIVES,
+    "symprec": (*ARCHIVES, "pxrd-symprec-templates.tar.zst"),
     "ensemble": (*ARCHIVES, MONO),
     "replace": ARCHIVES,
     "tilt": (*ARCHIVES, MONO),

@@ -23,7 +23,7 @@ case "$bank" in
 esac
 upstream=variants
 case "$arm" in
-    tilt|replace|ensemble) upstream=bands ;;
+    tilt|replace|ensemble|symprec) upstream=bands ;;
 esac
 if [[ "$upstream" == bands ]]; then
     if [[ "$bank" == j ]]; then
@@ -76,6 +76,15 @@ case "$1" in
         freeze=edc979c7403bc8e7c26d14165b5ac9ba241f072154623c828dcf407a3a8c6417
         result=e8186614aa50ae25d304d5ce06f69b99de653abaaeedb0aa4eb3c942a242342b
         zip=a7db5f8e6dee8ba23e3294097207a3ee30b6909821bb5aad1c1d8b0a77c74ade ;;
+    jsymprec)
+        freeze=e3a2ec52a912afebce174ee16eee41bd5a6b322f40abab9ddf650881b20e1cdc
+        result=706ef10a2b7c6a3b86655e480e05b2c8f5847aea8f12718c39ef71acfdbaed0e
+        zip=f1fef26d105706739640de6d3c145c4c95d4db701a13c756763742915219fb75 ;;
+    nsymprec)
+        replayed=ff72b64ac45afb6f6c490f2eee7450ea81bb53674abce90b62283182da7fdf03
+        freeze=5fb2a6d51942ebc2906df22722de25e0f41f8ecda281fa02b7a3ee171d98daf9
+        result=c92ee9eea9d2fc7499377061c6195fa82982020d859105dac35e1185ec9d8aa4
+        zip=fdb1e1ee81ed7155b3183f2d80fecf39313aeeeaae97cdd35d25a4048f7d7acd ;;
     jtilt)
         freeze=9f114547d20e4de3ce1e3ec297e96f9b4a4cb6eae2d24659a29ef083f8828131
         result=af76e3078a5cc5e6ec905544d81d8978ec76f804487c0693d88b5fce977126dd
@@ -111,6 +120,9 @@ for file in "rm-$bank.jsonl" "${upstream}-$bank/final.jsonl" "f-$bank.jsonl" "ba
 done
 if [[ "$arm" == tilt ]]; then
     echo "078c20417f5466c483f03bb987858423379db2bfd8f43b30694c35dce6becf46  ../precision/mono.json" | sha256sum --check --quiet -
+fi
+if [[ "$arm" == symprec ]]; then
+    echo "c0fe81199537d2d2c6bbaa818ea4ebc22f9287dc042f545b1f8dfdc3f5f89302  ../precision/symprec.json" | sha256sum --check --quiet -
 fi
 parents=()
 case "$arm" in

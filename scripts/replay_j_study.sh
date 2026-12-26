@@ -6,8 +6,8 @@ umask 077
 repo=$(cd "$(dirname "$0")/.." && pwd -P)
 archives=$(realpath -e -- "${2:?directory with the registered archives}")
 case "$1" in
-    check|check-variants|check-bands|check-tilt|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
-    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
+    check|check-variants|check-bands|check-tilt|check-symprec|check-ensemble|check-replace) [[ $# == 2 ]] || exit 2 ;;
+    build|all|variants|variants-compact|wyckoff|wyckoff-compact|bands|bands-compact|tilt|tilt-compact|symprec|symprec-compact|ensemble|ensemble-compact|replace|replace-compact) [[ $# == 5 ]] || { echo "Expected archive directory, input directory, new path, worker count" >&2; exit 2; } ;;
     *) exit 2 ;;
 esac
 check() {
@@ -21,6 +21,7 @@ follow=()
 case "$final" in
     replace|check-replace) follow=(replace); final=bands ;;
     ensemble|check-ensemble) follow=(replace tilt ensemble); final=bands ;;
+    symprec|check-symprec) follow=(symprec); final=bands ;;
     tilt|check-tilt) follow=(tilt); final=bands ;;
 esac
 if [[ "$mode" != check* ]]; then
@@ -58,6 +59,10 @@ fi
 if [[ " ${follow[*]} " == *" tilt "* ]]; then
     check "$archives/pxrd-monoclinic-templates.tar.zst" 46335dd590274a30a4394645670f86ef022db1acc2faeb8e40cd1c1f3bf0c2dd
     echo "pxrd-monoclinic-templates.tar.zst: OK"
+fi
+if [[ " ${follow[*]} " == *" symprec "* ]]; then
+    check "$archives/pxrd-symprec-templates.tar.zst" 43c789b4d8026af52d6a2f81b29e784caad9367827432fba41d25fb6914f0741
+    echo "pxrd-symprec-templates.tar.zst: OK"
 fi
 if [[ "$mode" == check* ]]; then exit 0; fi
 export PYTHONSAFEPATH=1 PYTHONDONTWRITEBYTECODE=1 PXRD_MAP_PARTS=1
@@ -122,6 +127,9 @@ if [[ "$final" == wyckoff || "$final" == bands ]]; then
 fi
 if [[ " ${follow[*]} " == *" tilt "* ]]; then
     tar --zstd -xkf "$archives/pxrd-monoclinic-templates.tar.zst" -C "$dest/proof" precision/mono.json
+fi
+if [[ " ${follow[*]} " == *" symprec "* ]]; then
+    tar --zstd -xkf "$archives/pxrd-symprec-templates.tar.zst" -C "$dest/proof" precision/symprec.json
 fi
 for arm in "${follow[@]}"; do
     stage "$arm" "$repo/scripts/replay_motifs.sh" j "$arm" "$workers"
